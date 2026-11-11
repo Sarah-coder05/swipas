@@ -1,9 +1,10 @@
-// POST /api/waitlist — saves a waitlist signup to Supabase.
+// POST /api/waitlist            — saves a waitlist signup to Supabase.
+// GET  /api/waitlist?email=...   — tells the form whether that email is already on the list.
 //
-// The Supabase table is locked (no public read/write). The only public entry point is the
-// `join_waitlist` database function, which validates input, inserts one row and ignores
-// duplicate emails. The publishable key below is designed to be public; it can only call
-// that function.
+// The Supabase table is locked (no public read/write). The only public entry points are two
+// database functions: `join_waitlist` (validates input, inserts one row, ignores duplicate
+// emails) and `waitlist_has_email` (returns true/false only). The publishable key below is
+// designed to be public; it can only call those functions.
 import { NextResponse } from 'next/server';
 import { EMAIL_RE, NAME_RE, ROLES, normEmail, normName, type JoinResult, type Role } from '@/lib/waitlist';
 
@@ -11,6 +12,29 @@ const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://hnbgwiyjukkahxynmldx.s
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_xWOXvz8EsUBROsohLPQQBw_Zyp21p4d';
 
 const json = (body: JoinResult, status = 200) => NextResponse.json(body, { status });
+
+export async function GET(req: Request) {
+  const email = normEmail(new URL(req.url).searchParams.get('email') ?? '');
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return NextResponse.json({ ok: false, error: 'invalid_email' }, { status: 400 });
+  }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/waitlist_has_email`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_email: email }),
+      cache: 'no-store',
+    });
+    const data: unknown = await res.json().catch(() => null);
+    if (res.ok && typeof data === 'boolean') {
+      return NextResponse.json({ ok: true, exists: data }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    console.error('waitlist: unexpected Supabase response to email check', res.status);
+  } catch (err) {
+    console.error('waitlist: email check failed', err);
+  }
+  return NextResponse.json({ ok: false, error: 'server_error' }, { status: 502 });
+}
 
 export async function POST(req: Request) {
   let body: unknown;
