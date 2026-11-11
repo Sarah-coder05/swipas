@@ -26,7 +26,9 @@ public/              fonts (Saprona, Inter, Inter Tight, Phosphor icons) and ima
 ```
 
 ## Notes
-- The waitlist currently only saves to `localStorage` — see the `TODO` in
-  `components/site/GwWaitlist.tsx` to post signups to a real backend.
+- Waitlist signups are saved to Supabase (project `swipas`, table `public.waitlist`) via
+  `POST /api/waitlist` → the `join_waitlist` database function. The table has no public
+  read/write access; view or export signups in the Supabase dashboard (Table Editor → waitlist).
+  Optional env vars `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` override the built-in defaults.
 - The site renders client-side only (it depends on window size, scroll and live clocks);
   the logo loader covers the page until it mounts.

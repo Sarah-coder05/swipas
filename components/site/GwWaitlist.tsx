@@ -2,14 +2,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, SubNavPill, TextInput } from '../ds';
 import { GwSwipeCap, type CapState } from './GwSwipeCap';
+import { EMAIL_RE, NAME_RE, type JoinResult, type Role } from '@/lib/waitlist';
 
-type Role = 'Buy' | 'Sell' | 'Both';
-interface Signup { name: string; email: string; role?: Role }
-interface Errors { name?: string; email?: string; cap?: string | null }
+interface Signup { name: string; email: string; role?: Role; already?: boolean }
+interface Errors { name?: string; email?: string; cap?: string | null; submit?: string }
 
+/** Remembers the signup on this device so returning visitors see the confirmation. */
 const STORE_KEY = 'swipas-waitlist';
-const NAME_RE = /^[A-Za-z'-]{2,}( +[A-Za-z'-]{2,})+$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const loadSignup = (): Signup | null => {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
@@ -23,6 +22,7 @@ export function GwWaitlist() {
   const [err, setErr] = useState<Errors>({});
   const [hp, setHp] = useState(''); // honeypot
   const [cap, setCap] = useState<CapState>('idle');
+  const [sending, setSending] = useState(false);
   const t0 = useRef(0);
 
   useEffect(() => { setDone(loadSignup()); t0.current = Date.now(); }, []);
@@ -39,8 +39,9 @@ export function GwWaitlist() {
     setCap(Date.now() - t0.current < 1500 || dur < 60 ? 'fail' : 'ok');
   };
 
-  const submit = (e?: FormEvent) => {
+  const submit = async (e?: FormEvent) => {
     e?.preventDefault();
+    if (sending) return;
     const n = name.trim(), m = email.trim();
     const x: Errors = {};
     if (!n) x.name = 'Enter your full name.';
@@ -52,8 +53,28 @@ export function GwWaitlist() {
     if (hp) { setDone({ name: n || 'there', email: m }); return; }
     setErr(x);
     if (Object.keys(x).length) return;
-    const rec: Signup = { name: n, email: m, role };
-    // TODO: send `rec` to your backend / mailing-list provider.
+
+    setSending(true);
+    let res: JoinResult;
+    try {
+      const r = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: n, email: m, role, company: hp }),
+      });
+      res = await r.json();
+    } catch {
+      res = { ok: false, error: 'server_error' };
+    }
+    setSending(false);
+
+    if (!res.ok) {
+      if (res.error === 'invalid_name') setErr({ name: 'Add your first and last name.' });
+      else if (res.error === 'invalid_email') setErr({ email: 'Check your email address.' });
+      else setErr({ submit: 'Something went wrong on our side. Please try again in a moment.' });
+      return;
+    }
+    const rec: Signup = { name: n, email: m, role, already: res.status === 'already_joined' };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(rec)); } catch { /* storage unavailable */ }
     setDone(rec);
   };
@@ -70,7 +91,7 @@ export function GwWaitlist() {
       {done ? (
         <div className="gzw-wl-done" role="status">
           <i className="ph ph-check-circle"></i>
-          <h3>You’re on the list, {String(done.name).split(' ')[0]}.</h3>
+          <h3>{done.already ? 'You’re already on the list' : 'You’re on the list'}, {String(done.name).split(' ')[0]}.</h3>
           <p>We’ll email {done.email} when Swipas opens.</p>
           <button type="button" className="gzw-wl-link" onClick={reset}>Use a different email</button>
         </div>
@@ -91,7 +112,8 @@ export function GwWaitlist() {
             <GwSwipeCap state={cap} err={!!err.cap} onDone={check} disabled={!ready} />
             {err.cap && <div className="gzw-wl-err">{err.cap}</div>}
           </div>
-          <Button variant="dark" type="submit" style={{ width: '100%' }}>Join waitlist</Button>
+          {err.submit && <div className="gzw-wl-err" role="alert">{err.submit}</div>}
+          <Button variant="dark" type="submit" disabled={sending} style={{ width: '100%' }}>{sending ? 'Joining…' : 'Join waitlist'}</Button>
           <p className="gzw-wl-note">No spam. One email when we launch.</p>
         </form>
       )}
