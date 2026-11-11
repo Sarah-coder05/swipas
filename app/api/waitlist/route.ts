@@ -22,10 +22,13 @@ export async function POST(req: Request) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
   if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_request' }, 400);
-  const { name, email, role, company } = body as Record<string, unknown>;
+  const { name, email, role, swp_trap } = body as Record<string, unknown>;
 
-  // Honeypot: bots fill the hidden "company" field. Pretend it worked, store nothing.
-  if (typeof company === 'string' && company.trim()) return json({ ok: true, status: 'joined' });
+  // Honeypot: bots fill the hidden "swp_trap" field. Pretend it worked, store nothing.
+  if (typeof swp_trap === 'string' && swp_trap.trim()) {
+    console.warn('waitlist: honeypot triggered, signup discarded');
+    return json({ ok: true, status: 'joined' });
+  }
 
   if (typeof name !== 'string' || !NAME_RE.test(normName(name))) return json({ ok: false, error: 'invalid_name' }, 400);
   if (typeof email !== 'string' || !EMAIL_RE.test(normEmail(email)) || email.length > 254) return json({ ok: false, error: 'invalid_email' }, 400);

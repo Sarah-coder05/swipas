@@ -7,8 +7,10 @@ import { EMAIL_RE, NAME_RE, type JoinResult, type Role } from '@/lib/waitlist';
 interface Signup { name: string; email: string; role?: Role; already?: boolean }
 interface Errors { name?: string; email?: string; cap?: string | null; submit?: string }
 
-/** Remembers the signup on this device so returning visitors see the confirmation. */
-const STORE_KEY = 'swipas-waitlist';
+/** Remembers the signup on this device so returning visitors see the confirmation.
+ *  v2: earlier versions only saved locally (never reached the database), so those
+ *  records are ignored and the visitor is asked again. */
+const STORE_KEY = 'swipas-waitlist-v2';
 
 const loadSignup = (): Signup | null => {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
@@ -60,7 +62,7 @@ export function GwWaitlist() {
       const r = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: n, email: m, role, company: hp }),
+        body: JSON.stringify({ name: n, email: m, role, swp_trap: hp }),
       });
       res = await r.json();
     } catch {
@@ -107,7 +109,10 @@ export function GwWaitlist() {
               {(['Buy', 'Sell', 'Both'] as const).map((r) => <SubNavPill key={r} tone="light" active={role === r} onClick={() => setRole(r)}>{r}</SubNavPill>)}
             </div>
           </div>
-          <input className="gzw-wl-hp" type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} />
+          {/* Bot trap: hidden from people. Named so browser/password-manager autofill never fills it. */}
+          <div className="gzw-wl-hp" aria-hidden="true">
+            <input type="text" name="swp_trap" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" value={hp} onChange={(e) => setHp(e.target.value)} />
+          </div>
           <div className="gzw-wl-cap-wrap">
             <GwSwipeCap state={cap} err={!!err.cap} onDone={check} disabled={!ready} />
             {err.cap && <div className="gzw-wl-err">{err.cap}</div>}
