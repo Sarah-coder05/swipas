@@ -24,11 +24,9 @@ export async function POST(req: Request) {
   if (!body || typeof body !== 'object') return json({ ok: false, error: 'bad_request' }, 400);
   const { name, email, role, swp_trap } = body as Record<string, unknown>;
 
-  // Honeypot: bots fill the hidden "swp_trap" field. Pretend it worked, store nothing.
-  if (typeof swp_trap === 'string' && swp_trap.trim()) {
-    console.warn('waitlist: honeypot triggered, signup discarded');
-    return json({ ok: true, status: 'joined' });
-  }
+  // Honeypot: bots tend to fill the hidden "swp_trap" field. We still save the signup
+  // (a real person's browser may have autofilled it) but mark it flagged for review.
+  const flagged = typeof swp_trap === 'string' && swp_trap.trim() !== '';
 
   if (typeof name !== 'string' || !NAME_RE.test(normName(name))) return json({ ok: false, error: 'invalid_name' }, 400);
   if (typeof email !== 'string' || !EMAIL_RE.test(normEmail(email)) || email.length > 254) return json({ ok: false, error: 'invalid_email' }, 400);
@@ -38,7 +36,7 @@ export async function POST(req: Request) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/join_waitlist`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_name: normName(name), p_email: normEmail(email), p_role: r }),
+      body: JSON.stringify({ p_name: normName(name), p_email: normEmail(email), p_role: r, p_flagged: flagged }),
       cache: 'no-store',
     });
     const data: unknown = await res.json().catch(() => null);

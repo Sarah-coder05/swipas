@@ -52,7 +52,6 @@ export function GwWaitlist() {
     if (!m) x.email = 'Enter your email.';
     else if (!EMAIL_RE.test(m)) x.email = 'Check your email address.';
     if (cap !== 'ok' && !x.name && !x.email) x.cap = 'Pull the heart back to confirm you’re human.';
-    if (hp) { setDone({ name: n || 'there', email: m }); return; }
     setErr(x);
     if (Object.keys(x).length) return;
 
