@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import SiteClient from '@/components/SiteClient';
 
-export const metadata: Metadata = { title: 'Swipas. Gone in 24 hours.' };
+// Post-launch preview of the homepage; kept out of search results until the apps are out.
+export const metadata: Metadata = { robots: { index: false, follow: true } };
 
 /** Post-launch variant: same page, but the closing section links to the app stores. */
 export default function Live() {

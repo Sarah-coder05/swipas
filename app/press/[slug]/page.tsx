@@ -13,7 +13,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const n = find((await params).slug);
-  return n ? { title: n[1] + ' · Swipas', description: GWP_BODIES[n[5]]?.dek } : {};
+  return n ? { title: n[1], description: GWP_BODIES[n[5]]?.dek, alternates: { canonical: '/press/' + (await params).slug }, openGraph: { type: 'article', title: n[1], description: GWP_BODIES[n[5]]?.dek } } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

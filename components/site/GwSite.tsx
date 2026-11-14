@@ -6,14 +6,8 @@ import { Button, DownloadTile, NavBar } from '../ds';
 import { GwPhone } from '../phone/GwPhone';
 import { GwWaitlist } from './GwWaitlist';
 import { GwFooter, GwLang } from './chrome';
+import { GW_CH } from '@/lib/site';
 
-const GW_CH = [
-  { word: 'Swipe.', sub: 'Right to save. Left to pass.', body: 'Every card is something a neighbour wants gone today. Save what you like and skip the rest.' },
-  { word: 'Pick.', sub: 'See the full story.', body: "Photos, condition, why it's for sale and when the seller can meet." },
-  { word: 'Chat.', sub: 'Make an offer.', body: 'Agree a price and a public meeting spot. Your number stays private.' },
-  { word: 'Pay.', sub: 'Inspect, then release.', body: 'Your money waits in escrow. Check the item at the meetup, then release payment to the seller.' },
-  { word: 'Rate.', sub: 'Close the deal.', body: 'Rate the meetup so the next buyer knows who to trust.' },
-];
 /** Scroll progress at which each chapter (hero + 5) becomes active. */
 const GW_AT = [0, 0.6, 1.95, 2.97, 3.97, 4.97];
 /** Where the rail / nav jumps to for each chapter. */
