@@ -6,7 +6,7 @@ import { Button, DownloadTile, NavBar } from '../ds';
 import { GwPhone } from '../phone/GwPhone';
 import { GwWaitlist } from './GwWaitlist';
 import { GwFooter, GwLang } from './chrome';
-import { GW_CH } from '@/lib/site';
+import { useT } from '@/lib/i18n';
 
 /** Scroll progress at which each chapter (hero + 5) becomes active. */
 const GW_AT = [0, 0.6, 1.95, 2.97, 3.97, 4.97];
@@ -33,6 +33,7 @@ const GW_DREAM = [
 const GW_ICONS = ['cards', 'hand-tap', 'chat-circle-dots', 'credit-card', 'star'];
 
 function GwRail({ idx, go, narrow }: { idx: number; go: (q: number) => void; narrow: boolean }) {
+  const GW_CH = useT().home.ch;
   const dc = GW_DREAM[idx] || GW_DREAM[0];
   const a = Math.max(0, idx - 1), S = narrow ? 48 : 56, G = narrow ? 10 : 14, d = a * (S + G);
   const t = `translateX(${d}px)`;
@@ -48,7 +49,7 @@ function GwRail({ idx, go, narrow }: { idx: number; go: (q: number) => void; nar
         {['head', 'mid', 'tail', 'drip'].map((k) => <span key={k} className={'gzw-drop ' + k} style={{ transform: t }}></span>)}
       </div>
       {GW_CH.map((c, i) => {
-        const label = c.word.replace('.', '');
+        const label = c.word.replace(/[.。]$/, '');
         return (
           <button key={c.word} className={'gzw-ico' + (a === i && idx > 0 ? ' on' : '')} onClick={() => go(GW_JUMP[i + 1])} aria-label={label} title={label}>
             <i className={'ph' + (a === i ? '-fill' : '') + ' ph-' + GW_ICONS[i]}></i>
@@ -60,6 +61,7 @@ function GwRail({ idx, go, narrow }: { idx: number; go: (q: number) => void; nar
 }
 
 function GwSound({ idx }: { idx: number }) {
+  const t = useT().home;
   // Sound is on by default (as in the design). Browsers only start audio after the
   // visitor's first click/tap/keypress, so the first swoosh plays after that.
   const [on, setOn] = useState(true);
@@ -86,7 +88,7 @@ function GwSound({ idx }: { idx: number }) {
     else void currentAC()?.suspend();
   };
   return (
-    <button className="gzw-sound" onClick={toggle} aria-pressed={on} aria-label={on ? 'Mute swipe sounds' : 'Turn on swipe sounds'} title={on ? 'Sound on' : 'Sound off'}>
+    <button className="gzw-sound" onClick={toggle} aria-pressed={on} aria-label={on ? t.mute : t.unmute} title={on ? t.soundOn : t.soundOff}>
       <i className={'ph ph-speaker-' + (on ? 'high' : 'slash')}></i>
     </button>
   );
@@ -101,7 +103,8 @@ export interface GwSiteProps {
 
 export default function GwSite({ wait, onReady }: GwSiteProps) {
   useEffect(() => { onReady?.(); }, [onReady]);
-  const CTA = wait ? 'Join waitlist' : 'Start swiping';
+  const T = useT(), t = T.home, GW_CH = t.ch;
+  const CTA = wait ? T.nav.join : T.nav.start;
   const story = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -168,11 +171,11 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
         <NavBar
           style={{ background: 'transparent' }}
           brand={<img src="/assets/swipas-logo.svg" alt="Swipas" style={{ height: 24, width: 'auto', display: 'block' }} />}
-          links={narrow ? [] : ['How it works', 'Sell']}
+          links={narrow ? [] : [T.nav.how, T.nav.sell]}
           cta={CTA}
           onCta={toEnd}
           globe={<GwLang />}
-          onNav={(l) => (l === 'home' ? scrollTo({ top: 0, behavior: 'smooth' }) : l === 'How it works' ? go(GW_JUMP[1]) : l === 'Safety' ? go(GW_JUMP[4]) : toEnd())}
+          onNav={(l) => (l === 'home' ? scrollTo({ top: 0, behavior: 'smooth' }) : l === T.nav.how ? go(GW_JUMP[1]) : toEnd())}
         />
       </div>
       <section className="gzw-story" ref={story}>
@@ -190,11 +193,11 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
               <GwSound idx={idx} />
               <div className="gzw-copy">
                 <div className={cls(0)}>
-                  <h1 className="gzw-word">Gone in <span style={{ whiteSpace: 'nowrap' }}>24 hours.</span></h1>
-                  <p className="gzw-body">Swipe deals nearby. Every listing ends in 24 hours.</p>
+                  <h1 className="gzw-word">{t.h1a} <span style={{ whiteSpace: 'nowrap' }}>{t.h1b}</span></h1>
+                  <p className="gzw-body">{t.lede}</p>
                   <div className="gzw-btns">
                     <Button variant="dark" onClick={toEnd}>{CTA}</Button>
-                    <Button variant="outline-light" onClick={() => go(GW_JUMP[1])}>How it works</Button>
+                    <Button variant="outline-light" onClick={() => go(GW_JUMP[1])}>{t.how}</Button>
                   </div>
                 </div>
                 {GW_CH.map((c, i) => (
@@ -216,7 +219,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
               <div className="gzw-phone" style={{ transform: `scale(${s})` }}><GwPhone p={p} /></div>
             </div>
             <div className="gzw-cue" style={{ opacity: 1 - gwSeg(p, 0, 0.3) }}>
-              <i className="ph ph-arrow-down"></i><span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>Scroll to explore</span>
+              <i className="ph ph-arrow-down"></i><span style={{ fontSize: 15, whiteSpace: 'nowrap' }}>{t.cue}</span>
             </div>
           </div>
         </div>
@@ -225,8 +228,8 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
         <GwWaitlist />
       ) : (
         <section className="gzw-close" id="get">
-          <h2>Start swiping.</h2>
-          <p>New listings every day. Each one gone in 24 hours.</p>
+          <h2>{t.liveH}</h2>
+          <p>{t.liveP}</p>
           <div className="gzw-tiles"><DownloadTile store="apple" /><DownloadTile store="google" /></div>
         </section>
       )}

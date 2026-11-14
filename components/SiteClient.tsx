@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { Loader } from './Loader';
 import { FOOT_LINKS } from './site/chrome';
 import { GW_CH } from '@/lib/site';
+import { en } from '@/lib/i18n/en';
 
 const GwSite = dynamic(() => import('./site/GwSite'), { ssr: false });
 
@@ -28,7 +29,7 @@ function StaticCopy({ wait }: { wait: boolean }) {
         <h2>{wait ? 'Be first to swipe.' : 'Start swiping.'}</h2>
         <p>{wait ? 'Swipas launches soon in Abuja. Join the waitlist and we’ll tell you the day it goes live.' : 'New listings every day. Each one gone in 24 hours.'}</p>
       </section>
-      <nav aria-label="Footer">{FOOT_LINKS.map(([l, h]) => <Link key={l} href={h}>{l}</Link>)}</nav>
+      <nav aria-label="Footer">{FOOT_LINKS.map(([k, h]) => <Link key={k} href={h}>{en.foot.links[k]}</Link>)}</nav>
     </div>
   );
 }

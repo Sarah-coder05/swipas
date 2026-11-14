@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { SITE_DESC, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
+import { LangProvider } from '@/lib/i18n';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'Organization', '@id': SITE_URL + '/#org', name: SITE_NAME, url: SITE_URL, logo: SITE_URL + '/assets/swipas-logo.svg', description: SITE_DESC, email: 'support@swipas.com' },
+    { '@type': 'Organization', '@id': SITE_URL + '/#org', name: SITE_NAME, url: SITE_URL, logo: SITE_URL + '/assets/swipas-logo.svg', description: SITE_DESC, email: 'support@swipas.com', sameAs: ['https://www.instagram.com/swipas_24hr/', 'https://www.tiktok.com/@swipas_24hr', 'https://x.com/Swipas_24hr', 'https://www.facebook.com/profile.php?id=61596453635015'] },
     { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: SITE_NAME, alternateName: 'Swipas marketplace', url: SITE_URL, publisher: { '@id': SITE_URL + '/#org' } },
   ],
 };
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        {children}
+        <LangProvider>{children}</LangProvider>
       </body>
     </html>
   );

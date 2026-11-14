@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, SubNavPill, TextInput } from '../ds';
 import { GwSwipeCap, type CapState } from './GwSwipeCap';
 import { EMAIL_RE, NAME_RE, normEmail, type JoinResult, type Role } from '@/lib/waitlist';
+import { useT } from '@/lib/i18n';
 
 interface Signup { name: string; email: string; role?: Role }
 
-const DUP_MSG = 'This email is already on the waitlist.';
 interface Errors { name?: string; email?: string; cap?: string | null; submit?: string }
 
 /** Remembers the signup on this device so returning visitors see the confirmation.
@@ -19,6 +19,7 @@ const loadSignup = (): Signup | null => {
 };
 
 export function GwWaitlist() {
+  const T = useT(), t = T.wl, DUP_MSG = t.dup;
   const [done, setDone] = useState<Signup | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -67,13 +68,13 @@ export function GwWaitlist() {
     if (sending) return;
     const n = name.trim(), m = email.trim();
     const x: Errors = {};
-    if (!n) x.name = 'Enter your full name.';
-    else if (!/^[A-Za-z][A-Za-z' -]*$/.test(n)) x.name = 'Use letters only.';
-    else if (!NAME_RE.test(n.replace(/\s+/g, ' '))) x.name = 'Add your first and last name.';
-    if (!m) x.email = 'Enter your email.';
-    else if (!EMAIL_RE.test(m)) x.email = 'Check your email address.';
+    if (!n) x.name = t.errName;
+    else if (!/^[A-Za-z][A-Za-z' -]*$/.test(n)) x.name = t.errLetters;
+    else if (!NAME_RE.test(n.replace(/\s+/g, ' '))) x.name = t.errFull;
+    if (!m) x.email = t.errEmail;
+    else if (!EMAIL_RE.test(m)) x.email = t.errEmailBad;
     else if (emailTaken) x.email = DUP_MSG;
-    if (cap !== 'ok' && !x.name && !x.email) x.cap = 'Pull the heart back to confirm you’re human.';
+    if (cap !== 'ok' && !x.name && !x.email) x.cap = t.errCap;
     setErr(x);
     if (Object.keys(x).length) return;
 
@@ -92,9 +93,9 @@ export function GwWaitlist() {
     setSending(false);
 
     if (!res.ok) {
-      if (res.error === 'invalid_name') setErr({ name: 'Add your first and last name.' });
-      else if (res.error === 'invalid_email') setErr({ email: 'Check your email address.' });
-      else setErr({ submit: 'Something went wrong on our side. Please try again in a moment.' });
+      if (res.error === 'invalid_name') setErr({ name: t.errFull });
+      else if (res.error === 'invalid_email') setErr({ email: t.errEmailBad });
+      else setErr({ submit: t.errServer });
       return;
     }
     if (res.status === 'already_joined') {
@@ -114,25 +115,25 @@ export function GwWaitlist() {
 
   return (
     <section className="gzw-close gzw-wl" id="get">
-      <h2>Be first to swipe.</h2>
-      <p>Swipas launches soon. Join the waitlist and we’ll tell you the day it goes live.</p>
+      <h2>{t.h}</h2>
+      <p>{t.p}</p>
       {done ? (
         <div className="gzw-wl-done" role="status">
           <i className="ph ph-check-circle"></i>
-          <h3>You’re on the list, {String(done.name).split(' ')[0]}.</h3>
-          <p>We’ll email {done.email} when Swipas opens.</p>
-          <button type="button" className="gzw-wl-link" onClick={reset}>Use a different email</button>
+          <h3>{t.doneH(String(done.name).split(' ')[0])}</h3>
+          <p>{t.doneP(done.email)}</p>
+          <button type="button" className="gzw-wl-link" onClick={reset}>{t.other}</button>
         </div>
       ) : (
         <form className="gzw-wl-form" onSubmit={submit} noValidate>
           <div className="gzw-wl-row">
-            <TextInput label="Full name" placeholder="Ada Okafor" value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
-            <TextInput label="Email" type="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr((x) => ({ ...x, email: undefined })); }} error={err.email || (emailTaken ? DUP_MSG : undefined)} />
+            <TextInput label={t.name} placeholder={t.namePh} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
+            <TextInput label={t.email} type="email" placeholder={t.emailPh} value={email} onChange={(e) => { setEmail(e.target.value); if (err.email) setErr((x) => ({ ...x, email: undefined })); }} error={err.email || (emailTaken ? DUP_MSG : undefined)} />
           </div>
           <div className="gzw-wl-role">
-            <span>I want to</span>
+            <span>{t.iWant}</span>
             <div className="gzw-wl-pills">
-              {(['Buy', 'Sell', 'Both'] as const).map((r) => <SubNavPill key={r} tone="light" active={role === r} onClick={() => setRole(r)}>{r}</SubNavPill>)}
+              {(['Buy', 'Sell', 'Both'] as const).map((r) => <SubNavPill key={r} tone="light" active={role === r} onClick={() => setRole(r)}>{t.roles[r]}</SubNavPill>)}
             </div>
           </div>
           {/* Bot trap: hidden from people. Named so browser/password-manager autofill never fills it. */}
@@ -144,15 +145,15 @@ export function GwWaitlist() {
             {err.cap && <div className="gzw-wl-err">{err.cap}</div>}
           </div>
           {err.submit && <div className="gzw-wl-err" role="alert">{err.submit}</div>}
-          <Button variant="dark" type="submit" disabled={sending} style={{ width: '100%' }}>{sending ? 'Joining…' : 'Join waitlist'}</Button>
-          <p className="gzw-wl-note">No spam. One email when we launch.</p>
+          <Button variant="dark" type="submit" disabled={sending} style={{ width: '100%' }}>{sending ? t.joining : t.join}</Button>
+          <p className="gzw-wl-note">{t.note}</p>
         </form>
       )}
       <div className="gzw-wl-soon">
-        <span className="gzw-wl-soon-k">Apps coming soon</span>
+        <span className="gzw-wl-soon-k">{T.dl.soon}</span>
         <div className="gzw-tiles">
-          {[['apple-logo', 'App Store'], ['google-play-logo', 'Google Play']].map(([i, l]) => (
-            <div key={l} className="gzw-wl-tile" aria-disabled="true"><i className={'ph-fill ph-' + i}></i><span><small>Coming soon to</small><b>{l}</b></span></div>
+          {[['apple-logo', T.dl.apple], ['google-play-logo', T.dl.google]].map(([i, l]) => (
+            <div key={l} className="gzw-wl-tile" aria-disabled="true"><i className={'ph-fill ph-' + i}></i><span><small>{T.dl.soonK}</small><b>{l}</b></span></div>
           ))}
         </div>
       </div>

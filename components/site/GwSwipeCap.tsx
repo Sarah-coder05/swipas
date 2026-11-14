@@ -2,6 +2,7 @@
 // "Pull the heart back and let go" slingshot used as a lightweight human check.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { currentAC, getAC, noise, soundOn, SOUND_EVENT, tone } from '@/lib/sound';
+import { useT } from '@/lib/i18n';
 
 interface Stretch { o: OscillatorNode; lfo: OscillatorNode; lp: BiquadFilterNode; g: GainNode }
 let stretch: Stretch | null = null;
@@ -78,6 +79,7 @@ interface Physics {
 const T = 56; // knob size
 
 export function GwSwipeCap({ state, err, onDone, disabled }: { state: CapState; err: boolean; onDone: (dur: number) => void; disabled: boolean }) {
+  const L = useT();
   const track = useRef<HTMLDivElement>(null);
   const st = useRef<Physics>({ x: 0, v: 0, r: 0, max: 0, px: 0, drag: null, raf: 0, target: null, fire: null, dur: 0, lastX: 0, lastT: 0 });
   const [live, setLive] = useState(false), [smash, setSmash] = useState(0), [flying, setFlying] = useState(false), [rest, setRest] = useState(true);
@@ -161,7 +163,8 @@ export function GwSwipeCap({ state, err, onDone, disabled }: { state: CapState; 
       e.preventDefault(); setRest(false); st.current.x = st.current.max; paint(); setTimeout(() => fire(999), 120);
     }
   };
-  const label = disabled ? 'Fill in your name and email to unlock' : ok ? 'Human confirmed. Nice shot.' : state === 'fail' ? 'Too quick. Pull back slower' : 'Pull the heart back and let go';
+  const tc = L.wl.cap;
+  const label = disabled ? tc.locked : ok ? tc.ok : state === 'fail' ? tc.fail : tc.idle;
   const cls = ['gzw-sc', state, err && 'err', live && 'live', flying && 'flying', smash && 'hit', rest && !live && !flying && 'rest', disabled && 'off'].filter(Boolean).join(' ');
 
   return (
@@ -181,7 +184,7 @@ export function GwSwipeCap({ state, err, onDone, disabled }: { state: CapState; 
           {SHARDS.map((p, i) => <i key={i} className={p.heart ? 'ph-fill ph-heart' : 'gzw-sc-bit'} style={{ '--dx': p.dx + 'px', '--dy': p.dy + 'px', '--rr': p.r + 'deg', '--ss': p.s }}></i>)}
         </span>
       )}
-      <button type="button" role="slider" aria-label="Pull the heart back and let go to prove you’re human" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ok ? 100 : 0} className="gzw-sc-card" disabled={disabled} onKeyDown={key}>
+      <button type="button" role="slider" aria-label={tc.aria} aria-valuemin={0} aria-valuemax={100} aria-valuenow={ok ? 100 : 0} className="gzw-sc-card" disabled={disabled} onKeyDown={key}>
         <i key={smash} className={disabled ? 'ph-fill ph-lock-simple' : 'ph-fill ph-heart'}></i>
       </button>
     </div>

@@ -5,8 +5,10 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { NavBar } from '../ds';
 import { GwFooter, GwLang } from '../site/chrome';
 import { GWP_LOOK, type Look } from '@/lib/pages-data';
+import { useT } from '@/lib/i18n';
 
 export function GwpShell({ children }: { children: ReactNode }) {
+  const t = useT().nav;
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const r = () => setNarrow(innerWidth <= 900);
@@ -19,11 +21,11 @@ export function GwpShell({ children }: { children: ReactNode }) {
       <div className="gzw-navwrap">
         <NavBar
           brand={<img src="/assets/swipas-logo.svg" alt="Swipas" style={{ height: 24, width: 'auto', display: 'block' }} />}
-          links={narrow ? [] : ['How it works', 'Sell']}
-          cta="Join waitlist"
+          links={narrow ? [] : [t.how, t.sell]}
+          cta={t.join}
           onCta={() => home('#get')}
           globe={<GwLang />}
-          onNav={(l) => home(l === 'home' ? '' : l === 'How it works' ? '#how' : '#get')}
+          onNav={(l) => home(l === 'home' ? '' : l === t.how ? '#how' : '#get')}
         />
       </div>
       <main>{children}</main>

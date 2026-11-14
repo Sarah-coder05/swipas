@@ -1,5 +1,6 @@
 'use client';
 // Cobalt design-system components used by the Swipas site (ported from the bundled DS).
+import { useT } from '@/lib/i18n';
 import { useId, useState, type ButtonHTMLAttributes, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
 
 /* ── Button ─────────────────────────────────────────── */
@@ -70,13 +71,13 @@ export function SubNavPill({ active, tone = 'dark', onClick, children, style }: 
 
 /* ── DownloadTile ───────────────────────────────────── */
 export function DownloadTile({ store = 'apple', href = '#', style }: { store?: 'apple' | 'google'; href?: string; style?: CSSProperties }) {
-  const a = store === 'apple';
+  const a = store === 'apple', t = useT().dl;
   return (
     <a href={href} style={{ display: 'inline-flex', alignItems: 'center', gap: 12, height: 56, padding: '12px 20px', boxSizing: 'border-box', background: 'var(--gray-50)', borderRadius: 'var(--radius-md)', color: 'var(--ink)', textDecoration: 'none', fontFamily: 'var(--font-body)', ...style }}>
       <i className={'ph-fill ' + (a ? 'ph-apple-logo' : 'ph-google-play-logo')} style={{ fontSize: 24 }}></i>
       <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{a ? 'Download on the' : 'Get it on'}</span>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{a ? 'App Store' : 'Google Play'}</span>
+        <span style={{ fontSize: 11, color: 'var(--mute)' }}>{a ? t.appleK : t.googleK}</span>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{a ? t.apple : t.google}</span>
       </span>
     </a>
   );

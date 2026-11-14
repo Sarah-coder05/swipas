@@ -3,21 +3,30 @@
 // homepage (GwSite) and the info pages (About, Press, Safety, …).
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { LANGS, useLang, useT } from '@/lib/i18n';
 
-export const FOOT_LINKS = [
-  ['About', '/about'],
-  ['Press', '/press'],
-  ['Safety centre', '/safety'],
-  ['Prohibited items', '/prohibited'],
-  ['Terms', '/terms'],
-  ['Privacy', '/privacy'],
+/** Swipas social accounts: [icon, name, link]. */
+export const SOCIALS = [
+  ['instagram-logo', 'Instagram', 'https://www.instagram.com/swipas_24hr/'],
+  ['tiktok-logo', 'TikTok', 'https://www.tiktok.com/@swipas_24hr'],
+  ['x-logo', 'X', 'https://x.com/Swipas_24hr'],
+  ['facebook-logo', 'Facebook', 'https://www.facebook.com/profile.php?id=61596453635015'],
 ] as const;
 
-const GW_LANGS = [['ENG', 'English'], ['FRA', 'Français'], ['SPA', 'Español'], ['CHI', '中文']] as const;
+/** Footer pages: [text key, address]. The visible names come from the current language. */
+export const FOOT_LINKS = [
+  ['about', '/about'],
+  ['press', '/press'],
+  ['safety', '/safety'],
+  ['prohibited', '/prohibited'],
+  ['terms', '/terms'],
+  ['privacy', '/privacy'],
+] as const;
 
 export function GwLang() {
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState('ENG');
+  const { lang, setLang } = useLang();
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -28,12 +37,12 @@ export function GwLang() {
   }, [open]);
   return (
     <div className="gzw-lang" ref={ref}>
-      <button className="gzw-lang-btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button className="gzw-lang-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={t.nav.language} onClick={() => setOpen((o) => !o)}>
         <i className="ph ph-globe"></i><span>{lang}</span><i className={'ph ph-caret-down gzw-lang-caret' + (open ? ' up' : '')}></i>
       </button>
       {open && (
         <ul className="gzw-lang-menu" role="listbox">
-          {GW_LANGS.map(([k, l]) => (
+          {LANGS.map(([k, l]) => (
             <li key={k} role="option" aria-selected={k === lang} className={k === lang ? 'on' : ''} onClick={() => { setLang(k); setOpen(false); }}>
               <span className="gzw-lang-k">{k}</span><span>{l}</span>{k === lang && <i className="ph ph-check"></i>}
             </li>
@@ -45,21 +54,22 @@ export function GwLang() {
 }
 
 export function GwFooter() {
+  const t = useT();
   return (
     <footer className="gzw-foot">
       <div className="gzw-foot-in">
         <div className="gzw-foot-main">
           <div className="gzw-foot-brand"><img src="/assets/swipas-logo-white.svg" alt="Swipas" style={{ height: 34, width: 'auto', display: 'block' }} /></div>
-          <p className="gzw-foot-legal">Connecting buyers and sellers near you</p>
-          <div className="gzw-foot-copy">© Swipas, 2026. All rights reserved.</div>
+          <p className="gzw-foot-legal">{t.foot.tag}</p>
+          <div className="gzw-foot-copy">{t.foot.copy}</div>
         </div>
-        <nav className="gzw-foot-links" aria-label="Footer">{FOOT_LINKS.map(([l, h]) => <Link key={l} href={h}>{l}</Link>)}</nav>
+        <nav className="gzw-foot-links" aria-label="Footer">{FOOT_LINKS.map(([k, h]) => <Link key={k} href={h}>{t.foot.links[k]}</Link>)}</nav>
         <div className="gzw-foot-contact">
-          <address>12 Admiralty Way,<br />Lekki Phase 1, Lagos, Nigeria.</address>
+          <address>{t.foot.address[0]}<br />{t.foot.address[1]}</address>
           <a href="mailto:support@swipas.com">support@swipas.com</a>
           <a href="tel:+2348000000000">+234 800 000 0000</a>
           <div className="gzw-foot-social">
-            {[['instagram-logo', 'Instagram'], ['tiktok-logo', 'TikTok'], ['x-logo', 'X'], ['facebook-logo', 'Facebook']].map(([i, l]) => <a key={i} href="#" aria-label={l}><i className={'ph ph-' + i}></i></a>)}
+            {SOCIALS.map(([i, l, h]) => <a key={i} href={h} target="_blank" rel="noopener noreferrer" aria-label={'Swipas on ' + l}><i className={'ph ph-' + i}></i></a>)}
           </div>
         </div>
       </div>
