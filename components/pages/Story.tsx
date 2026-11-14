@@ -43,7 +43,7 @@ export function GwpStory({ id }: { id: string }) {
           <aside className="gwp-art-aside">
             <h5>Writing about Swipas?</h5>
             <p>Get quotes, images and background from our press team.</p>
-            <a href="mailto:press@swipas.app">press@swipas.app</a>
+            <a href="mailto:support@swipas.com">support@swipas.com</a>
           </aside>
         </div>
       </div>

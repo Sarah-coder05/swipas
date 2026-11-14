@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'Organization', '@id': SITE_URL + '/#org', name: SITE_NAME, url: SITE_URL, logo: SITE_URL + '/assets/swipas-logo.svg', description: SITE_DESC },
+    { '@type': 'Organization', '@id': SITE_URL + '/#org', name: SITE_NAME, url: SITE_URL, logo: SITE_URL + '/assets/swipas-logo.svg', description: SITE_DESC, email: 'support@swipas.com' },
     { '@type': 'WebSite', '@id': SITE_URL + '/#site', name: SITE_NAME, alternateName: 'Swipas marketplace', url: SITE_URL, publisher: { '@id': SITE_URL + '/#org' } },
   ],
 };

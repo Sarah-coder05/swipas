@@ -56,7 +56,7 @@ export function GwFooter() {
         <nav className="gzw-foot-links" aria-label="Footer">{FOOT_LINKS.map(([l, h]) => <Link key={l} href={h}>{l}</Link>)}</nav>
         <div className="gzw-foot-contact">
           <address>12 Admiralty Way,<br />Lekki Phase 1, Lagos, Nigeria.</address>
-          <a href="mailto:hello@swipas.app">hello@swipas.app</a>
+          <a href="mailto:support@swipas.com">support@swipas.com</a>
           <a href="tel:+2348000000000">+234 800 000 0000</a>
           <div className="gzw-foot-social">
             {[['instagram-logo', 'Instagram'], ['tiktok-logo', 'TikTok'], ['x-logo', 'X'], ['facebook-logo', 'Facebook']].map(([i, l]) => <a key={i} href="#" aria-label={l}><i className={'ph ph-' + i}></i></a>)}

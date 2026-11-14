@@ -34,7 +34,7 @@ export function GwpPress() {
       <section className="gwp-sec"><div className="gwp-wrap">
         <div className="gwp-cta">
           <div><h3>Media enquiries</h3><p>We reply to press requests within one working day.</p></div>
-          <Button variant="dark" icon={<i className="ph ph-envelope-simple" style={{ fontSize: 20 }}></i>} onClick={mail('press@swipas.app')}>press@swipas.app</Button>
+          <Button variant="dark" icon={<i className="ph ph-envelope-simple" style={{ fontSize: 20 }}></i>} onClick={mail('support@swipas.com')}>support@swipas.com</Button>
         </div>
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
@@ -113,7 +113,7 @@ export function GwpSafety() {
         </div>
         <div className="gwp-cta">
           <div><h3>Report a problem</h3><p>Tap the flag on any listing or profile, or email us. Our safety team reviews every report.</p></div>
-          <Button variant="dark" onClick={mail('safety@swipas.app')}>Contact safety team</Button>
+          <Button variant="dark" onClick={mail('support@swipas.com')}>Contact safety team</Button>
         </div>
       </div></section>
     </>
@@ -146,7 +146,7 @@ export function GwpProhibited() {
       <section className="gwp-sec"><div className="gwp-wrap">
         <div className="gwp-cta">
           <div><h3>Seen something that shouldn’t be here?</h3><p>Tap the flag on the listing, or send us the link.</p></div>
-          <Button variant="dark" onClick={mail('safety@swipas.app')}>Report a listing</Button>
+          <Button variant="dark" onClick={mail('support@swipas.com')}>Report a listing</Button>
         </div>
       </div></section>
     </>
@@ -209,12 +209,12 @@ export function GwpAbout() {
         <p className="gwp-sub">We’re hiring. Don’t see your role? Send us a note anyway.</p>
         <div className="gwp-roles">
           {GWP_ROLES.map(([t, team, loc]) => (
-            <a key={t} href={'mailto:careers@swipas.app?subject=' + encodeURIComponent(t)}>
+            <a key={t} href={'mailto:support@swipas.com?subject=' + encodeURIComponent(t)}>
               <span className="gwp-role-t">{t}</span><span className="gwp-role-m">{team}</span><span className="gwp-role-m">{loc}</span><i className="ph-bold ph-arrow-up-right"></i>
             </a>
           ))}
         </div>
-        <div style={{ marginTop: 32 }}><Button variant="dark" onClick={mail('careers@swipas.app')}>careers@swipas.app</Button></div>
+        <div style={{ marginTop: 32 }}><Button variant="dark" onClick={mail('support@swipas.com')}>support@swipas.com</Button></div>
       </div></section>
     </>
   );
