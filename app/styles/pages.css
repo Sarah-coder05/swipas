@@ -210,3 +210,6 @@
 .gwp-story:hover .gwp-story-img .gwp-ph{transform:scale(1.04)}
 .gwp-art-cover .gwp-ph i{font-size:120px}
 .gwp-seg a{display:inline-flex;align-items:center;text-decoration:none}
+
+/* Tighter gap between the page header and the first section (a bit less than the design's 88px). */
+.gwp-hero+.gwp-sec{padding-top:40px}
