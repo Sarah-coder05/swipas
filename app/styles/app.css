@@ -347,3 +347,4 @@
 .gz-lsum-t.exp{background:color-mix(in oklch,var(--danger) 9%,white)}.gz-lsum-t.exp .gz-display{color:var(--danger-text)}
 .gz-chip.exp:not(.on){color:var(--danger-text);border-color:color-mix(in oklch,var(--danger) 35%,white)!important;background:color-mix(in oklch,var(--danger) 6%,white)}.gz-chip.exp.on{background:var(--danger-text);border-color:var(--danger-text)!important;color:#fff}
 .gz-exp-tag{display:inline-flex;padding:2px 8px;border-radius:999px;background:color-mix(in oklch,var(--danger) 12%,white);color:var(--danger-text);font-size:12px;font-weight:600}
+.gz-sheet::after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:240px;background:var(--white);pointer-events:none}
