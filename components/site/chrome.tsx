@@ -51,7 +51,6 @@ export function GwFooter() {
         <div className="gzw-foot-main">
           <div className="gzw-foot-brand"><img src="/assets/swipas-logo-white.svg" alt="Swipas" style={{ height: 34, width: 'auto', display: 'block' }} /></div>
           <p className="gzw-foot-legal">Connecting buyers and sellers near you</p>
-          <div className="gzw-foot-badges">{['Licence badge', 'Partner badge', 'Security badge'].map((b) => <span key={b} className="gzw-foot-badge">{b}</span>)}</div>
           <div className="gzw-foot-copy">© Swipas, 2026. All rights reserved.</div>
         </div>
         <nav className="gzw-foot-links" aria-label="Footer">{FOOT_LINKS.map(([l, h]) => <Link key={l} href={h}>{l}</Link>)}</nav>
