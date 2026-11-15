@@ -10,3 +10,7 @@ next-env.d.ts
 
 # Original favicon exports (copies live in public/favicon)
 /Favicon/
+
+# Built by scripts/build-app.mjs from app-src/
+/public/app/app.js
+/public/app/app.css
