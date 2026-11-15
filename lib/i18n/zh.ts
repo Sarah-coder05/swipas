@@ -42,7 +42,7 @@ export const zh: Dict = {
   foot: {
     tag: '连接你身边的买家和卖家',
     copy: '© Swipas，2026。保留所有权利。',
-    address: ['12 Admiralty Way,', 'Lekki Phase 1, Lagos, Nigeria.'],
+    address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: '关于我们', press: '媒体', safety: '安全中心', prohibited: '禁售物品', terms: '使用条款', privacy: '隐私' },
   },
   common: { readStory: '阅读全文', allNews: '全部新闻', moreNews: '更多新闻', latest: '最新动态', showMore: '查看更多新闻', showLess: '收起', minRead: (n: number) => `阅读约 ${n} 分钟`, lastUpdated: (d: string) => `最后更新：${d}` },
@@ -185,7 +185,7 @@ export const zh: Dict = {
         ['我们的责任', ['Swipas 提供交易平台。我们不拥有、不检查也不担保用户发布的物品。在法律允许的范围内，我们不对间接损失或其他用户的行为承担责任。本条款中的任何内容都不限制你依据《联邦竞争与消费者保护法》（Federal Competition and Consumer Protection Act）享有的权利。']],
         ['争议', ['如果出现问题，请在放款前从订单页面发起争议。我们的团队将审核消息、照片和见面详情，并决定如何处理托管资金。', '本条款受尼日利亚联邦共和国法律管辖。']],
         ['条款变更', ['重大变更生效前，我们会至少提前 14 天在应用内通知你。如果你之后继续使用 Swipas，即适用新条款。']],
-        ['联系我们', ['关于本条款的问题：support@swipas.com，或寄信至 12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria。']],
+        ['联系我们', ['关于本条款的问题：support@swipas.com，或寄信至 Block 12, Police Estate, Karsana South, Karsana, Abuja。']],
       ],
     },
     privacy: {
@@ -206,7 +206,7 @@ export const zh: Dict = {
         ['安全', ['数据在传输和存储时均经过加密。员工访问权限仅限于因工作需要的人员，并会被记录。']],
         ['未成年人', ['Swipas 仅供 18 周岁及以上人士使用。一旦得知账户属于未满 18 周岁的人，我们将删除该账户。']],
         ['变更', ['如果我们对本政策作出重大变更，会在生效前通过应用通知你。']],
-        ['联系我们', ['数据保护官：support@swipas.com，12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria。']],
+        ['联系我们', ['数据保护官：support@swipas.com，Block 12, Police Estate, Karsana South, Karsana, Abuja。']],
       ],
     },
   },

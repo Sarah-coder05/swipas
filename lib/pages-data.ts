@@ -104,7 +104,7 @@ export const GWP_TERMS: LegalDoc = {
     ['Our liability', ['Swipas provides the marketplace. We do not own, inspect or guarantee items listed by users. To the extent the law allows, we are not liable for indirect losses or for the conduct of other users. Nothing in these terms limits rights you have under the Federal Competition and Consumer Protection Act.']],
     ['Disputes', ['If something goes wrong, open a dispute from the order screen before releasing payment. Our team will review messages, photos and meetup details and decide how escrowed funds are handled.', 'These terms are governed by the laws of the Federal Republic of Nigeria.']],
     ['Changes to these terms', ['We will give you at least 14 days’ notice in the app before material changes take effect. If you keep using Swipas after that, the new terms apply.']],
-    ['Contact', ['Questions about these terms: support@swipas.com, or write to 12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria.']],
+    ['Contact', ['Questions about these terms: support@swipas.com, or write to Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
   ],
 };
 export const GWP_PRIVACY: LegalDoc = {
@@ -125,6 +125,6 @@ export const GWP_PRIVACY: LegalDoc = {
     ['Security', ['Data is encrypted in transit and at rest. Staff access is limited to people who need it for their role and is logged.']],
     ['Children', ['Swipas is for people aged 18 and over. We delete accounts we learn belong to anyone younger.']],
     ['Changes', ['If we make material changes to this policy we will tell you in the app before they take effect.']],
-    ['Contact', ['Data protection officer: support@swipas.com, 12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria.']],
+    ['Contact', ['Data protection officer: support@swipas.com, Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
   ],
 };

@@ -42,7 +42,7 @@ export const fr: Dict = {
   foot: {
     tag: 'Nous relions acheteurs et vendeurs près de chez vous',
     copy: '© Swipas, 2026. Tous droits réservés.',
-    address: ['12 Admiralty Way,', 'Lekki Phase 1, Lagos, Nigeria.'],
+    address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'À propos', press: 'Presse', safety: 'Centre de sécurité', prohibited: 'Articles interdits', terms: 'Conditions', privacy: 'Confidentialité' },
   },
   common: { readStory: 'Lire l’article', allNews: 'Toutes les actualités', moreNews: 'Plus d’actualités', latest: 'Dernières actualités', showMore: 'Voir plus d’actualités', showLess: 'Voir moins', minRead: (n: number) => `${n} min de lecture`, lastUpdated: (d: string) => `Dernière mise à jour : ${d}` },
@@ -185,7 +185,7 @@ export const fr: Dict = {
         ['Notre responsabilité', ['Swipas fournit la place de marché. Nous ne possédons, n’inspectons ni ne garantissons les articles publiés par les utilisateurs. Dans la mesure permise par la loi, nous ne sommes pas responsables des pertes indirectes ni du comportement d’autres utilisateurs. Rien dans ces conditions ne limite les droits que vous confère le Federal Competition and Consumer Protection Act.']],
         ['Litiges', ['En cas de problème, ouvrez un litige depuis l’écran de la commande avant de libérer le paiement. Notre équipe examinera les messages, les photos et les détails du rendez-vous et décidera du sort des fonds sous séquestre.', 'Ces conditions sont régies par les lois de la République fédérale du Nigeria.']],
         ['Modifications de ces conditions', ['Nous vous donnerons au moins 14 jours de préavis dans l’application avant toute modification importante. Si vous continuez à utiliser Swipas ensuite, les nouvelles conditions s’appliquent.']],
-        ['Contact', ['Questions sur ces conditions : support@swipas.com, ou écrivez au 12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria.']],
+        ['Contact', ['Questions sur ces conditions : support@swipas.com, ou écrivez au Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
       ],
     },
     privacy: {
@@ -206,7 +206,7 @@ export const fr: Dict = {
         ['Sécurité', ['Les données sont chiffrées en transit et au repos. L’accès du personnel est limité aux personnes qui en ont besoin pour leur rôle et il est journalisé.']],
         ['Mineurs', ['Swipas est destiné aux personnes de 18 ans et plus. Nous supprimons les comptes dont nous apprenons qu’ils appartiennent à une personne plus jeune.']],
         ['Modifications', ['Si nous apportons des modifications importantes à cette politique, nous vous en informerons dans l’application avant leur entrée en vigueur.']],
-        ['Contact', ['Délégué à la protection des données : support@swipas.com, 12 Admiralty Way, Lekki Phase 1, Lagos, Nigeria.']],
+        ['Contact', ['Délégué à la protection des données : support@swipas.com, Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
       ],
     },
   },

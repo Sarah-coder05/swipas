@@ -37,7 +37,7 @@ export const en = {
   foot: {
     tag: 'Connecting buyers and sellers near you',
     copy: '© Swipas, 2026. All rights reserved.',
-    address: ['12 Admiralty Way,', 'Lekki Phase 1, Lagos, Nigeria.'],
+    address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'About', press: 'Press', safety: 'Safety centre', prohibited: 'Prohibited items', terms: 'Terms', privacy: 'Privacy' },
   },
   common: { readStory: 'Read story', allNews: 'All news', moreNews: 'More news', latest: 'Latest news', showMore: 'Show more news', showLess: 'Show less', minRead: (n: number) => `${n} min read`, lastUpdated: (d: string) => `Last updated ${d}` },
