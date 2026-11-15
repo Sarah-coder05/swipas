@@ -5,7 +5,8 @@
 // database functions: `join_waitlist` (validates input, inserts one row, ignores duplicate
 // emails) and `waitlist_has_email` (returns true/false only). The publishable key below is
 // designed to be public; it can only call those functions.
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { sendWaitlistEmail } from '@/lib/email/waitlist';
 import { EMAIL_RE, NAME_RE, ROLES, normEmail, normName, type JoinResult, type Role } from '@/lib/waitlist';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://vwwhngfxjtazvyiiusbo.supabase.co';
@@ -64,7 +65,12 @@ export async function POST(req: Request) {
       cache: 'no-store',
     });
     const data: unknown = await res.json().catch(() => null);
-    if (res.ok && (data === 'joined' || data === 'already_joined')) return json({ ok: true, status: data });
+    if (res.ok && (data === 'joined' || data === 'already_joined')) {
+      // New signups get the confirmation email (sent after the response, so the form stays fast).
+      // Suspected bots (trap field filled) don't, so the list can't be used to spam people.
+      if (data === 'joined' && !flagged) after(() => sendWaitlistEmail(normName(name), normEmail(email)));
+      return json({ ok: true, status: data });
+    }
 
     const msg = data && typeof data === 'object' && 'message' in data ? String((data as { message: unknown }).message) : '';
     if (msg === 'invalid_name' || msg === 'invalid_email' || msg === 'invalid_role') return json({ ok: false, error: msg }, 400);
