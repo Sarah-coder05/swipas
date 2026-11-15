@@ -27,7 +27,7 @@ function StaticCopy({ wait }: { wait: boolean }) {
       ))}
       <section id="get">
         <h2>{wait ? 'Be first to swipe.' : 'Start swiping.'}</h2>
-        <p>{wait ? 'Swipas launches soon in Abuja. Join the waitlist and we’ll tell you the day it goes live.' : 'New listings every day. Each one gone in 24 hours.'}</p>
+        <p>{wait ? 'Swipas launches soon. Join the waitlist and we’ll tell you the day it goes live.' : 'New listings every day. Each one gone in 24 hours.'}</p>
       </section>
       <nav aria-label="Footer">{FOOT_LINKS.map(([k, h]) => <Link key={k} href={h}>{en.foot.links[k]}</Link>)}</nav>
     </div>

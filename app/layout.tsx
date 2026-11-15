@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: { default: SITE_TITLE, template: '%s · Swipas' },
   description: SITE_DESC,
   applicationName: SITE_NAME,
-  keywords: ['Swipas', 'marketplace', 'Abuja', 'Nigeria', 'buy and sell', 'second-hand', 'local deals'],
+  keywords: ['Swipas', 'marketplace', 'Nigeria', 'buy and sell', 'second-hand', 'local deals'],
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
