@@ -4,9 +4,9 @@
 import { WAITLIST_HTML } from './waitlist-html';
 
 const FROM = 'Swipas <noreply@swipas.com>';
-const REPLY_TO = 'support@swipas.com';
+const REPLY_TO = 'noreply@swipas.com';
 const SUBJECT = "You're in. We can't wait.";
-const UNSUB = 'mailto:support@swipas.com?subject=' + encodeURIComponent('Unsubscribe me from the Swipas waitlist');
+const UNSUB = 'mailto:noreply@swipas.com?subject=' + encodeURIComponent('Unsubscribe me from the Swipas waitlist');
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -30,7 +30,7 @@ export function waitlistEmail(name: string, email: string) {
     '',
     'See how it works: https://www.swipas.com/#how',
     '',
-    `You're receiving this because you joined the Swipas waitlist with ${email}. To unsubscribe, email support@swipas.com.`,
+    `You're receiving this because you joined the Swipas waitlist with ${email}. To unsubscribe, email noreply@swipas.com.`,
     'Swipas Marketplace Ltd, Block 12, Police Estate, Karsana South, Karsana, Abuja.',
   ].join('\n');
   return { subject: SUBJECT, html, text };
