@@ -67,7 +67,7 @@ export function GwFooter() {
         <div className="gzw-foot-contact">
           <address>{t.foot.address[0]}<br />{t.foot.address[1]}</address>
           <a href="mailto:support@swipas.com">support@swipas.com</a>
-          <a href="tel:+2348000000000">+234 800 000 0000</a>
+          {/* Phone hidden until we have a real number: <a href="tel:+2348000000000">+234 800 000 0000</a> */}
           <div className="gzw-foot-social">
             {SOCIALS.map(([i, l, h]) => <a key={i} href={h} target="_blank" rel="noopener noreferrer" aria-label={'Swipas on ' + l}><i className={'ph ph-' + i}></i></a>)}
           </div>
