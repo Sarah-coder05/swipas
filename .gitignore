@@ -7,3 +7,6 @@ next-env.d.ts
 
 # original design export (kept locally, not needed in the repo)
 *.textClipping
+
+# Original favicon exports (copies live in public/favicon)
+/Favicon/
