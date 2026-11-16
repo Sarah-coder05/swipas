@@ -9,8 +9,7 @@ import { NextResponse, after } from 'next/server';
 import { sendWaitlistEmail } from '@/lib/email/waitlist';
 import { EMAIL_RE, NAME_RE, ROLES, normEmail, normName, type JoinResult, type Role } from '@/lib/waitlist';
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://vwwhngfxjtazvyiiusbo.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_sZOqM0q4FzQ6p7MTx68U1A_TTOt6Tmd';
+import { SUPABASE_KEY, SUPABASE_URL } from '@/lib/supabase-config';
 
 const json = (body: JoinResult, status = 200) => NextResponse.json(body, { status });
 
