@@ -26,8 +26,22 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
     const { error } = await sb().from('admins').insert({ email: em, name: name.trim(), role });
     setBusy(false);
     if (error) { setErr(errText(error.message)); return; }
+    const who = name.trim();
     setName(''); setEmail(''); setRole('admin'); reload();
-    toast(`${name.trim()} added. They can sign in at swipas.com/admin with ${em}`);
+    const sent = await invite(em);
+    toast(sent ? `${who} added. We emailed ${em} with how to sign in.` : `${who} added, but the invite email did not send. Use Resend invite, or tell them to sign in at swipas.com/admin.`);
+  }
+  /** Emails them that they were added. Returns true when the email went out. */
+  async function invite(em: string) {
+    const { data } = await sb().auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return false;
+    const res = await fetch('/api/admin/invite', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ email: em }) }).catch(() => null);
+    return !!res?.ok;
+  }
+  async function resend(a: Admin) {
+    toast(`Sending an invite to ${a.email}…`);
+    toast((await invite(a.email)) ? `Invite sent to ${a.email}` : `The invite did not send. Try again, or tell ${a.name} to sign in at swipas.com/admin.`);
   }
   async function changeRole(a: Admin, r: Admin['role']) {
     const { error } = await sb().from('admins').update({ role: r }).eq('email', a.email);
@@ -63,7 +77,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
               <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
             </div>
             {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
-            <p className="caption" style={{ margin: 0 }}>They sign in at <b>www.swipas.com/admin</b> with this email. We send them a code each time, so there is no password to share.</p>
+            <p className="caption" style={{ margin: 0 }}>They sign in at <b>www.swipas.com/admin</b> with this email. We email them right away to let them know, and send a code each time they sign in, so there is no password to share.</p>
           </form>
         </section>
       )}
@@ -94,6 +108,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
                       <select className="select" id={'r-' + a.email} style={{ width: 'auto' }} value={a.role} onChange={(e) => changeRole(a, e.target.value as Admin['role'])}>
                         <option value="admin">Admin</option><option value="super_admin">Super admin</option>
                       </select>
+                      <button className="btn-link" onClick={() => resend(a)}>Resend invite</button>
                       <button className="btn-link danger" onClick={() => setConfirm(a.email)}>Remove</button>
                     </span>
                   )
