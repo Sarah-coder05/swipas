@@ -22,7 +22,7 @@ export function waitlistEmail(name: string, email: string) {
   const text = [
     `You're in, ${first}. We can't wait.`,
     '',
-    `Good things are coming, and you'll be among the first to see them. Picture it: great deals from people right around you, a fresh batch every day, and every one gone in 24 hours. We're putting the finishing touches on it now. The moment doors open, ${email} hears first. Here's what's waiting for you:`,
+    `Good things are coming, and you'll be among the first to see them. Picture it: great deals from people right around you, a fresh batch every day, and every one gone in 24 hours. We're putting the finishing touches on it now. The moment doors open, you'll be the first to hear. Here's what's waiting for you:`,
     '',
     '1. Swipe deals near you. Right for yes, left for no. Fair warning: it\'s hard to stop.',
     '2. Blink and it\'s gone. Every listing ends in 24 hours, so the good stuff moves fast.',
