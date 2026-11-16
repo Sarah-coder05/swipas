@@ -127,14 +127,25 @@ function Workspace({ email }: { email: string }) {
     setTeam(data as Admin[]);
   }, []);
   const loadSellers = useCallback(async () => {
-    const { data, error } = await sb().from('sellers').select('*').order('updated_at', { ascending: false }).limit(5000);
-    if (error) { setLoadErr(true); return; }
-    setSellers(data as Seller[]);
+    // Supabase returns at most 1000 rows per request, so read in pages.
+    const rows: Seller[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb().from('sellers').select('*').order('id').range(from, from + 999);
+      if (error) { setLoadErr(true); return; }
+      rows.push(...(data as Seller[]));
+      if (data.length < 1000) break;
+    }
+    setSellers(rows);
   }, []);
   const loadSignups = useCallback(async () => {
-    const { data, error } = await sb().from('waitlist').select('*').order('created_at', { ascending: false }).limit(10000);
-    if (error) { setLoadErr(true); return; }
-    setSignups(data as Signup[]);
+    const rows: Signup[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb().from('waitlist').select('*').order('created_at', { ascending: false }).range(from, from + 999);
+      if (error) { setLoadErr(true); return; }
+      rows.push(...(data as Signup[]));
+      if (data.length < 1000) break;
+    }
+    setSignups(rows);
   }, []);
 
   useEffect(() => {

@@ -19,7 +19,7 @@ export type StageId = 'new' | 'contacted' | 'interested' | 'onboarding' | 'conve
 export type Seller = {
   id: number;
   waitlist_id: number | null;
-  source: 'waitlist' | 'manual';
+  source: 'waitlist' | 'manual' | 'lead_sheet';
   name: string;
   email: string | null;
   phone: string | null;
@@ -27,6 +27,12 @@ export type Seller = {
   category: string | null;
   sells: string | null;
   link: string | null;
+  channel: string | null;
+  found_on: string | null;
+  address: string | null;
+  handle: string | null;
+  website: string | null;
+  legacy_id: string | null;
   stage: StageId;
   closed_reason: string | null;
   assignee: string | null;
@@ -82,6 +88,7 @@ export const fmt = (t: string | number) => {
     return '';
   }
 };
+export const SOURCE_LABEL = (s: Pick<Seller, 'source' | 'channel'>) => (s.source === 'waitlist' ? 'Waitlist' : s.source === 'lead_sheet' ? s.channel || 'Lead sheet' : 'Team');
 export const fmtDay = (t: string | number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 export const ago = (t: string | number) => {
   const d = Math.floor((Date.now() - new Date(t).getTime()) / DAY);
@@ -111,7 +118,8 @@ export function firstMessage(s: Seller, me: string) {
   if (s.source === 'waitlist') {
     return `Hello ${who}, this is ${me} from Swipas. Thanks for joining our waitlist as a seller! We'd love to help you get your first items ready before we launch. Can I share how it works?`;
   }
-  const items = s.sells?.trim() || 'items';
+  const raw = s.sells?.trim() || 'items';
+  const items = raw.charAt(0).toLowerCase() + raw.slice(1);
   return `Hello ${who}, this is ${me} from Swipas, a new marketplace in Abuja where every listing lasts 24 hours. We'd like to help you list your ${items} for free so more buyers near you can find them. Can I share how it works?`;
 }
 

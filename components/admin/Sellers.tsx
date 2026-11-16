@@ -3,18 +3,18 @@
 // and a side panel for working one seller (stage, contact, checklist, notes, history).
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  CATS, CHECKS, CLOSED, LABEL, ORDER, REASONS, STAGES, TIPS, ago, errText, firstMessage, fmt, isDue, pct, safeUrl, sb, stageVars, waLink,
+  CATS, CHECKS, CLOSED, LABEL, ORDER, REASONS, SOURCE_LABEL, STAGES, TIPS, ago, errText, firstMessage, fmt, isDue, pct, safeUrl, sb, stageVars, waLink,
   type Admin, type Seller, type SellerEvent, type StageId,
 } from '@/lib/admin/data';
 import { Avatar, Icon, type ShowToast } from './ui';
 
 type Props = { me: Admin; team: Admin[]; sellers: Seller[] | null; reload: () => void; toast: ShowToast };
-type Filter = { stage: string; q: string; source: string; owner: string; cat: string; sort: string };
+type Filter = { stage: string; q: string; source: string; owner: string; cat: string; area: string; sort: string };
 const NONE = '__none';
 const PAGE = 50;
 
 export function Sellers({ me, team, sellers, reload, toast }: Props) {
-  const [f, setF] = useState<Filter>({ stage: 'all', q: '', source: '', owner: '', cat: '', sort: 'updated' });
+  const [f, setF] = useState<Filter>({ stage: 'all', q: '', source: '', owner: '', cat: '', area: '', sort: 'updated' });
   const [shown, setShown] = useState(PAGE);
   const [openId, setOpenId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -32,6 +32,8 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
   const mine = all.filter((s) => s.assignee === me.email && s.stage !== 'closed' && s.stage !== 'converted').length;
   const unassigned = all.filter((s) => !s.assignee && s.stage !== 'closed').length;
   const fromWaitlist = all.filter((s) => s.source === 'waitlist').length;
+  const fromSheet = all.filter((s) => s.source === 'lead_sheet').length;
+  const areas = useMemo(() => [...new Set(all.map((s) => s.area).filter((a): a is string => !!a))].sort(), [all]);
 
   const list = useMemo(() => {
     const q = f.q.trim().toLowerCase();
@@ -40,11 +42,13 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
       if (f.source && s.source !== f.source) return false;
       if (f.owner === NONE ? !!s.assignee : f.owner && s.assignee !== f.owner) return false;
       if (f.cat && s.category !== f.cat) return false;
-      if (q && ![s.name, s.email, s.phone, s.area, s.sells, s.category, s.link].some((v) => v && v.toLowerCase().includes(q))) return false;
+      if (f.area && s.area !== f.area) return false;
+      if (q && ![s.name, s.email, s.phone, s.area, s.sells, s.category, s.link, s.address, s.handle, s.website, s.found_on].some((v) => v && v.toLowerCase().includes(q))) return false;
       return true;
     });
     if (f.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
     else if (f.sort === 'newest') out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    else if (f.sort === 'list') out.sort((a, b) => a.id - b.id);
     else out.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     return out;
   }, [all, f]);
@@ -87,6 +91,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
             <>
               <span><b>{all.length}</b> sellers</span>
               <span><b>{fromWaitlist}</b> from the waitlist</span>
+              {fromSheet > 0 && <span><b>{fromSheet}</b> from the lead sheet</span>}
               <span><b>{counts.converted}</b> converted ({pct(counts.converted, all.length - counts.closed)}%)</span>
             </>
           ) : <span>Loading pipeline</span>}
@@ -139,13 +144,19 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
         <div className="field extra">
           <label htmlFor="fSrc">Source</label>
           <select className="select" id="fSrc" value={f.source} onChange={(e) => set({ source: e.target.value })}>
-            <option value="">All sources</option><option value="waitlist">Waitlist</option><option value="manual">Added by the team</option>
+            <option value="">All sources</option><option value="waitlist">Waitlist</option><option value="lead_sheet">Lead sheet</option><option value="manual">Added by the team</option>
           </select>
         </div>
         <div className="field extra">
           <label htmlFor="fCat">Category</label>
           <select className="select" id="fCat" value={f.cat} onChange={(e) => set({ cat: e.target.value })}>
             <option value="">All categories</option>{CATS.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="field extra">
+          <label htmlFor="fArea">Area</label>
+          <select className="select" id="fArea" value={f.area} onChange={(e) => set({ area: e.target.value })}>
+            <option value="">All areas</option>{areas.map((a) => <option key={a}>{a}</option>)}
           </select>
         </div>
         <div className="field extra">
@@ -158,7 +169,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
         <div className="field extra">
           <label htmlFor="fSort">Sort</label>
           <select className="select" id="fSort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
-            <option value="updated">Recently updated</option><option value="newest">Newest first</option><option value="name">Name A-Z</option>
+            <option value="updated">Recently updated</option><option value="newest">Newest first</option><option value="name">Name A-Z</option><option value="list">Lead sheet order</option>
           </select>
         </div>
       </section>
@@ -177,7 +188,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
             <div className="state">
               <h2>{all.length ? 'No sellers match' : 'No sellers yet'}</h2>
               <p className="caption">{all.length ? 'Try a different search or clear the filters.' : 'People who join the waitlist as sellers appear here automatically. You can also use Add seller.'}</p>
-              {all.length > 0 && <button className="btn btn-ghost" onClick={() => set({ stage: 'all', q: '', source: '', owner: '', cat: '' })}>Clear filters</button>}
+              {all.length > 0 && <button className="btn btn-ghost" onClick={() => set({ stage: 'all', q: '', source: '', owner: '', cat: '', area: '' })}>Clear filters</button>}
             </div>
           ) : (
             <>
@@ -195,7 +206,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
                       <span className="meta">{[s.category, s.area].filter(Boolean).join(' · ')}</span>
                     </div>
                     <div className="c-cat">{s.category || '—'}</div>
-                    <div className="c-ch"><span className="tag">{s.source === 'waitlist' ? 'Waitlist' : 'Team'}</span></div>
+                    <div className="c-ch"><span className="tag">{SOURCE_LABEL(s)}</span></div>
                     <div className="c-area">{s.area || '—'}</div>
                     <div className="c-stage" style={stageVars(s.stage)}>
                       <span className="stl"><span className="chip">{LABEL[s.stage]}</span>{isDue(s) && <span className="due">Follow up</span>}</span>
@@ -259,6 +270,7 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
   const step = ORDER.indexOf(s.stage);
   const wa = waLink(s.phone, msg);
   const link = safeUrl(s.link);
+  const website = safeUrl(s.website);
 
   async function addNote(e: FormEvent) {
     e.preventDefault();
@@ -289,7 +301,7 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
         <div className="phd">
           <div className="t">
             <h2 id="pTitle">{s.name}</h2>
-            <span className="caption">{s.source === 'waitlist' ? 'Joined the waitlist as a seller' : `Added by ${nameOf(s.created_by)}`} · {fmt(s.created_at)}</span>
+            <span className="caption">{s.source === 'waitlist' ? 'Joined the waitlist as a seller' : s.source === 'lead_sheet' ? `From the lead sheet${s.found_on ? ` (found on ${s.found_on})` : ''}` : `Added by ${nameOf(s.created_by)}`} · {fmt(s.created_at)}</span>
           </div>
           <button className="iconbtn" onClick={close} aria-label="Close"><Icon n="x" /></button>
         </div>
@@ -357,7 +369,10 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
                 <div className="kv"><span className="caption">Area</span><span className="v">{s.area || '—'}</span></div>
                 <div className="kv"><span className="caption">Category</span><span className="v">{s.category || '—'}</span></div>
                 <div className="kv"><span className="caption">Sells</span><span className="v">{s.sells || '—'}</span></div>
-                {link && <div className="kv"><span className="caption">Link</span><a className="v" href={link} target="_blank" rel="noopener noreferrer">{s.link}</a></div>}
+                {s.address && <div className="kv"><span className="caption">Address</span><span className="v">{s.address}</span></div>}
+                {s.handle && <div className="kv"><span className="caption">Handle</span><span className="v">{s.handle}</span></div>}
+                {website && <div className="kv"><span className="caption">Website</span><a className="v" href={website} target="_blank" rel="noopener noreferrer">{s.website}</a></div>}
+                {link && <div className="kv"><span className="caption">{s.source === 'lead_sheet' ? 'Where we found them' : 'Link'}</span><a className="v" href={link} target="_blank" rel="noopener noreferrer">{s.channel ? `Open ${s.channel === 'Directory' ? 'directory listing' : s.channel === 'Jiji' ? 'Jiji shop' : s.channel + ' page'}` : s.link}</a></div>}
               </div>
               <div className="field">
                 <label htmlFor="msg">Message</label>
@@ -396,7 +411,7 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
               {events.map((ev) => (
                 <li key={ev.id}>
                   <span className="what" style={ev.kind === 'note' ? { color: 'var(--charcoal)' } : undefined}>{describe(ev)}</span>
-                  <span className="when">{ev.kind === 'note' ? 'Note by ' : ''}{ev.by_email ? nameOf(ev.by_email) : ev.kind === 'created' ? 'Automatic' : 'System'} · {fmt(ev.at)} · {ago(ev.at)}</span>
+                  <span className="when">{ev.kind === 'note' ? 'Note by ' : ''}{ev.by_email ? nameOf(ev.by_email) : ev.kind === 'created' && s.source === 'waitlist' ? 'Automatic' : s.source === 'lead_sheet' ? 'Old tracker' : 'System'} · {fmt(ev.at)} · {ago(ev.at)}</span>
                 </li>
               ))}
             </ul>
@@ -419,10 +434,10 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
 }
 
 /* ── Add / edit form ────────────────────────────────────────────────────── */
-type FormValues = Pick<Seller, 'name' | 'email' | 'phone' | 'area' | 'category' | 'sells' | 'link'>;
+type FormValues = Pick<Seller, 'name' | 'email' | 'phone' | 'area' | 'category' | 'sells' | 'link' | 'address'>;
 function SellerForm({ initial, submitLabel, onSubmit, onCancel, extra }: { initial?: Partial<Seller>; submitLabel: string; onSubmit: (v: FormValues) => void | Promise<void>; onCancel: () => void; extra?: ReactNode }) {
   const [v, setV] = useState<Record<keyof FormValues, string>>({
-    name: initial?.name ?? '', email: initial?.email ?? '', phone: initial?.phone ?? '', area: initial?.area ?? '', category: initial?.category ?? '', sells: initial?.sells ?? '', link: initial?.link ?? '',
+    name: initial?.name ?? '', email: initial?.email ?? '', phone: initial?.phone ?? '', area: initial?.area ?? '', category: initial?.category ?? '', sells: initial?.sells ?? '', link: initial?.link ?? '', address: initial?.address ?? '',
   });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -433,7 +448,7 @@ function SellerForm({ initial, submitLabel, onSubmit, onCancel, extra }: { initi
     if (v.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) { setErr('That email does not look right.'); return; }
     setErr(''); setBusy(true);
     const clean = (x: string) => x.trim() || null;
-    await onSubmit({ name: v.name.trim(), email: clean(v.email.toLowerCase()), phone: clean(v.phone), area: clean(v.area), category: clean(v.category), sells: clean(v.sells), link: clean(v.link) });
+    await onSubmit({ name: v.name.trim(), email: clean(v.email.toLowerCase()), phone: clean(v.phone), area: clean(v.area), category: clean(v.category), sells: clean(v.sells), link: clean(v.link), address: clean(v.address) });
     setBusy(false);
   }
   return (
@@ -448,6 +463,7 @@ function SellerForm({ initial, submitLabel, onSubmit, onCancel, extra }: { initi
         </div>
         <div className="field full"><label htmlFor="fSells">What they sell</label><input className="input" id="fSells" placeholder="e.g. thrift clothes and shoes" value={v.sells} onChange={ch('sells')} maxLength={300} /></div>
         <div className="field full"><label htmlFor="fLink">Instagram, shop or website link</label><input className="input" id="fLink" placeholder="instagram.com/…" value={v.link} onChange={ch('link')} maxLength={300} /></div>
+        <div className="field full"><label htmlFor="fAddr">Address</label><input className="input" id="fAddr" placeholder="Shop or pickup address" value={v.address} onChange={ch('address')} maxLength={200} /></div>
         {extra}
       </div>
       {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
