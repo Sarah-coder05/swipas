@@ -20,7 +20,7 @@ export function waitlistEmail(name: string, email: string) {
   const first = firstName(name);
   const html = WAITLIST_HTML.replaceAll('{{first_name}}', esc(first)).replaceAll('{{email}}', esc(email)).replaceAll('{{unsubscribe}}', esc(UNSUB));
   const text = [
-    `You're in, ${first}. We can't wait.`,
+    "You're in. We can't wait.",
     '',
     `Good things are coming, and you'll be among the first to see them. Picture it: great deals from people right around you, a fresh batch every day, and every one gone in 24 hours. We're putting the finishing touches on it now. The moment doors open, you'll be the first to hear. Here's what's waiting for you:`,
     '',
