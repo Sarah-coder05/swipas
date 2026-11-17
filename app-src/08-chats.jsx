@@ -199,7 +199,7 @@ function ListingPreview({ d, now, exp, height = 500 }) {
   const [ph, setPh] = useState(0);
   const n = Math.max(1, d.photos.length);
   useEffect(() => { if (n < 2) return; const t = setTimeout(() => setPh((i) => (i + 1) % n), 5000); return () => clearTimeout(t); }, [ph, n]);
-  const it = { id: 'preview', title: d.title || 'Untitled', price: +d.price || 0, cond: d.cond, cat: d.cat, km: 0.1, area: 'Wuse 2, within 3 km', exp, icon: d.icon || GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[ph] || d.photos[0] || 200, slots: d.slots || d.photos.map((h) => `sell-${d.draft}-${h}`), seller: 'me', photos: n, nego: d.nego };
+  const it = { id: 'preview', title: d.title || 'Untitled', price: +d.price || 0, cond: d.cond, cat: d.cat, km: 0.1, area: 'Wuse 2, within 3 km', exp, icon: d.icon || GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[ph] || d.photos[0] || 200, slots: d.slots || d.photos.map((h) => `sell-${d.draft}-${h}`), imgs: d.files ? d.photos.map((h) => d.files[h] && d.files[h].url).filter(Boolean) : d.imgs, seller: 'me', photos: n, nego: d.nego };
   const onClick = (e) => { const p = e.target.closest('.gz-photo'); if (!p || n < 2) return; const r = p.getBoundingClientRect(); setPh((i) => (i + (e.clientX - r.left > r.width / 2 ? 1 : n - 1)) % n); };
   return <div style={{ position: 'relative', height, cursor: n > 1 ? 'pointer' : undefined }} onClick={onClick}><SwipeCard item={it} now={now} top drag={{ x: 0, y: 0, active: false }} photo={ph} /></div>;
 }
@@ -215,7 +215,23 @@ function SellScreen({ app }) {
   const icon = GZ_CAT_ICON[d.cat] || 'package';
   const ready = d.photos.length && d.title.trim().length >= 3 && d.cat && +d.price >= 100 && d.ok;
   const el = Math.floor((now - t0) / 1000);
-  const addPhoto = () => { if (d.photos.length >= 5) return; const h = hues.find((x) => !d.photos.includes(x)); setD((x) => ({ ...x, photos: [...x.photos, h], sel: x.photos.length })); };
+  const fileRef = useRef(null);
+  const [pubBusy, setPubBusy] = useState(false), [pubErr, setPubErr] = useState('');
+  const onFiles = async (e) => {
+    const fs = Array.from(e.target.files || []).slice(0, 5 - d.photos.length); e.target.value = '';
+    for (const f of fs) {
+      const ph = await gzLivePhoto(f); if (!ph) continue;
+      const k = Date.now() % 100000 + Math.floor(Math.random() * 1000);
+      setD((x) => x.photos.length >= 5 ? x : ({ ...x, photos: [...x.photos, k], files: { ...(x.files || {}), [k]: ph }, sel: x.photos.length }));
+    }
+  };
+  const doPublish = async () => {
+    setPubBusy(true); setPubErr('');
+    try { const it = await publish(d); setDone({ ...it, d }); }
+    catch (_) { setPubErr('Your listing did not publish. Check your connection and try again.'); }
+    setPubBusy(false);
+  };
+  const addPhoto = () => { if (GZ_LIVE) { if (d.photos.length < 5 && fileRef.current) fileRef.current.click(); return; } if (d.photos.length >= 5) return; const h = hues.find((x) => !d.photos.includes(x)); setD((x) => ({ ...x, photos: [...x.photos, h], sel: x.photos.length })); };
   const delPhoto = (i) => setD((x) => { const p = x.photos.filter((_, j) => j !== i); return { ...x, photos: p, sel: Math.max(0, Math.min(x.sel, p.length - 1)) }; });
   const reset = () => { setDone(null); setStage('form'); setD(gzBlank()); };
   const vp = useVideoPick((v) => setD((x) => ({ ...x, video: v, sel: 'v' })));
@@ -241,12 +257,13 @@ function SellScreen({ app }) {
       <Header title="Review listing" sub="This is how buyers will see it" left={<button className="gz-iconbtn" onClick={() => setStage('form')} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
       <div style={{ padding: '4px 16px 0' }}><ListingPreview d={d} now={now} exp={now + 24 * GZ_H} /></div>
       <div className="gz-list" style={{ marginTop: 12 }}>
-        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Meetup', 'Wuse 2, within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', '24 hours from approval']].map(([k, v]) => (
+        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Meetup', GZ_LIVE ? GZ_ME.area : 'Wuse 2, within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
           <div key={k} className="gz-li" style={{ padding: '12px 0' }}><span className="gz-sm gz-mute" style={{ width: 96 }}>{k}</span><span className="gz-sm" style={{ flex: 1, fontWeight: 600 }}>{v}</span></div>
         ))}
       </div>
       <div style={{ padding: '16px 16px 28px' }}>
-        <button className="gz-btn primary block" onClick={() => setDone({ ...publish(d), d })}>Publish for 24 hours</button>
+        {pubErr && <GzErr msg={pubErr} />}
+        <button className="gz-btn primary block" disabled={pubBusy} onClick={GZ_LIVE ? doPublish : () => setDone({ ...publish(d), d })}>{pubBusy ? 'Publishing…' : 'Publish for 24 hours'}</button>
         <button className="gz-btn block" style={{ marginTop: 6, height: 48, fontSize: 15 }} onClick={() => setStage('form')}>Edit details</button>
       </div>
     </div>
@@ -259,6 +276,7 @@ function SellScreen({ app }) {
       <div style={{ padding: '8px 16px 32px' }}>
         <div className="gz-field">
           {vp.input}
+          {GZ_LIVE && <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />}
           {d.sel === 'v' && d.video ? <VideoStage key={d.video.url} v={d.video} prog={vp.prog} onRemove={delVideo} /> : cur == null ? (
             <button onClick={addPhoto} style={{ aspectRatio: '4 / 3.4', width: '100%', borderRadius: 20, border: '1.5px dashed var(--faint)', background: 'var(--surface-soft)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Ic n="camera" s={44} />
@@ -267,7 +285,7 @@ function SellScreen({ app }) {
             </button>
           ) : (
             <div key={d.sel + '-' + cur} style={{ aspectRatio: '4 / 3.4', borderRadius: 20, overflow: 'hidden', display: 'flex', position: 'relative', animation: 'gzFade 200ms var(--ease-out)' }}>
-              <Photo item={{ hue: cur, icon, title: d.title || 'Your item', slots: [`sell-${d.draft}-${cur}`] }} idx={d.sel}>
+              <Photo item={{ hue: cur, icon, title: d.title || 'Your item', slots: [`sell-${d.draft}-${cur}`], img: d.files && d.files[cur] && d.files[cur].url }} idx={d.sel}>
                 <div className="gz-photo-top">
                   {d.sel === 0 ? <span className="gz-pill"><Ic n="star" fill s={13} />Cover photo</span> : <span className="gz-pill">Photo {d.sel + 1} of {d.photos.length}</span>}
                   <button className="gz-pill" onClick={() => delPhoto(d.sel)} aria-label="Remove photo"><Ic n="trash" s={14} />Remove</button>
@@ -277,12 +295,12 @@ function SellScreen({ app }) {
             </div>
           )}
           <div className="gz-slots">
-            {d.photos.map((h, i) => <button key={h} className="gz-slot" style={{ padding: 0, background: 'transparent', outline: i === d.sel ? '2px solid var(--ink)' : 'none', outlineOffset: 2 }} onClick={() => up('sel', i)} aria-label={'Photo ' + (i + 1)}><Thumb item={{ hue: h, icon, slots: [`sell-${d.draft}-${h}`] }} size="100%" /></button>)}
+            {d.photos.map((h, i) => <button key={h} className="gz-slot" style={{ padding: 0, background: 'transparent', outline: i === d.sel ? '2px solid var(--ink)' : 'none', outlineOffset: 2 }} onClick={() => up('sel', i)} aria-label={'Photo ' + (i + 1)}><Thumb item={{ hue: h, icon, slots: [`sell-${d.draft}-${h}`], img: d.files && d.files[h] && d.files[h].url }} size="100%" /></button>)}
             {d.photos.length < 5 && <button className="gz-slot add" onClick={addPhoto}><Ic n="plus" />Add</button>}
             {Array.from({ length: Math.max(0, 4 - d.photos.length) }).map((_, i) => <div key={'e' + i} className="gz-slot" style={{ background: 'transparent', border: '1px solid var(--hairline-light)' }}></div>)}
             {d.video
               ? <button className="gz-slot" style={{ padding: 0, position: 'relative', overflow: 'hidden', background: '#000', outline: d.sel === 'v' ? '2px solid var(--ink)' : 'none', outlineOffset: 2 }} onClick={() => up('sel', 'v')} aria-label="Video"><video src={d.video.url + '#t=0.5'} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}></video><span style={{ position: 'absolute', left: 4, bottom: 4, display: 'flex', alignItems: 'center', gap: 2, padding: '1px 5px', borderRadius: 6, background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 10, fontWeight: 600 }}><Ic n="play" fill s={9} />{gzDur(d.video.dur)}</span></button>
-              : <button className="gz-slot add" onClick={vp.open}><Ic n="video-camera" />Video</button>}
+              : GZ_LIVE ? null : <button className="gz-slot add" onClick={vp.open}><Ic n="video-camera" />Video</button>}
           </div>
           {vp.err && <div className="gz-cap gz-row" style={{ gap: 6, color: 'var(--danger-text)' }}><Ic n="warning-circle" s={14} />{vp.err}</div>}
         </div>
@@ -303,7 +321,7 @@ function SellScreen({ app }) {
           <span className="gz-sm gz-mute">I own this item, it's described accurately, and it isn't on the prohibited items list.</span>
         </button>
         <button className="gz-btn primary block" disabled={!ready} onClick={() => setStage('review')}>Review listing</button>
-        <div className="gz-cap gz-mute" style={{ textAlign: 'center', marginTop: 10 }}>Listings are checked before going live. The countdown starts on approval.</div>
+        <div className="gz-cap gz-mute" style={{ textAlign: 'center', marginTop: 10 }}>{GZ_LIVE ? 'Your listing goes live straight away, for 24 hours.' : 'Listings are checked before going live. The countdown starts on approval.'}</div>
       </div>
     </div>
   );

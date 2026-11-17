@@ -5,7 +5,7 @@
 const GZ_WEB_Q = new URLSearchParams(location.search);
 const GZ_WEB_START = ['discover', 'saved', 'sell', 'inbox', 'profile'].includes(GZ_WEB_Q.get('start')) ? GZ_WEB_Q.get('start') : 'onboarding';
 const GZ_WEB_PLATFORM = /android/i.test(navigator.userAgent) ? 'android' : 'ios';
-const gzWebPhone = () => matchMedia('(max-width: 600px), (max-height: 640px) and (pointer: coarse)').matches;
+const gzWebPhone = () => GZ_LIVE || matchMedia('(max-width: 600px), (max-height: 640px) and (pointer: coarse)').matches;
 
 function WebRoot() {
   const [phone, setPhone] = useState(gzWebPhone);
@@ -17,7 +17,7 @@ function WebRoot() {
   }, []);
   useEffect(() => { const h = (e) => setDarkChrome(!!e.detail); addEventListener('gz-dark-chrome', h); return () => removeEventListener('gz-dark-chrome', h); }, []);
 
-  const app = <SwipasApp platform={GZ_WEB_PLATFORM} start={GZ_WEB_START} invite={GZ_WEB_Q.get('invite') === '1'} newUser={GZ_WEB_Q.get('returning') !== '1'} />;
+  const app = <SwipasApp platform={GZ_WEB_PLATFORM} start={GZ_LIVE ? 'onboarding' : GZ_WEB_START} invite={GZ_WEB_Q.get('invite') === '1'} newUser={GZ_WEB_Q.get('returning') !== '1'} />;
   if (phone) return <div className="gz-web-full">{app}</div>;
   return (
     <div className="gz-web-stage">

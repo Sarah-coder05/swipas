@@ -6,13 +6,14 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const [onb, setOnb] = useState(start === 'onboarding');
   const [f, setF] = useState({ cat: 'All', km: 5, sort: 'Nearest', cond: 'Any' });
   const [decided, setDecided] = useState([]);
-  const [saved, setSaved] = useState(['lamp']), [seenSaved, setSeenSaved] = useState(['lamp']);
+  const [saved, setSaved] = useState(GZ_LIVE ? [] : ['lamp']), [seenSaved, setSeenSaved] = useState(GZ_LIVE ? [] : ['lamp']);
+  const [liveV, setLiveV] = useState(0), [liveReady, setLiveReady] = useState(!GZ_LIVE);
   const [sheet, setSheet] = useState(null);
   const [thread, setThread] = useState(null);
   const [swipes, setSwipes] = useState(0);
   const [t, setT] = useState(null);
-  const [threads, setThreads] = useState([{ id: 'th0', itemId: 'fan', seller: 'tunde', offer: 17000, status: 'reserved', meet: { spot: GZ_SPOTS[0], when: 'Today 2–4 pm' }, escrow: { amt: 17000, method: 'card', ref: 'ESC-7Q4K2D', state: 'held' }, msgs: [{ me: true, txt: 'I can collect today' }, { me: false, txt: 'Deal. See you at Jabi Lake Mall at 2.' }, { me: true, txt: 'Reserved. See you at Jabi Lake Mall, main entrance, today 2–4 pm.' }] }]);
-  const [mine, setMine] = useState([
+  const [threads, setThreads] = useState(GZ_LIVE ? [] : [{ id: 'th0', itemId: 'fan', seller: 'tunde', offer: 17000, status: 'reserved', meet: { spot: GZ_SPOTS[0], when: 'Today 2–4 pm' }, escrow: { amt: 17000, method: 'card', ref: 'ESC-7Q4K2D', state: 'held' }, msgs: [{ me: true, txt: 'I can collect today' }, { me: false, txt: 'Deal. See you at Jabi Lake Mall at 2.' }, { me: true, txt: 'Reserved. See you at Jabi Lake Mall, main entrance, today 2–4 pm.' }] }]);
+  const [mine, setMine] = useState(GZ_LIVE ? [] : [
     { ...gzItem({ id: 'm1', title: 'Bluetooth speaker', price: 24000, hrs: 7.4, icon: 'speaker-hifi', hue: 260 }), views: 112, offers: 3, saves: 8 },
     { ...gzItem({ id: 'm2', title: 'Graphing calculator', price: 15000, hrs: -2, icon: 'calculator', hue: 100, cond: 'Good', cat: 'Student essentials', pics: [100, 160, 60] }), views: 48, offers: 0, saves: 5 },
     ...GZ_MINE_X,
@@ -23,7 +24,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const toast = (o) => { clearTimeout(tRef.current); setT({ ...o, k: Date.now() }); tRef.current = setTimeout(() => setT(null), o.act ? 4000 : 2600); };
 
   const filterFn = (ff) => {
-    const out = GZ_ITEMS.filter((i) => i.exp > now && i.km <= ff.km && (ff.cat === 'All' || i.cat === ff.cat) && (ff.cond === 'Any' || i.cond === ff.cond));
+    const out = GZ_ITEMS.filter((i) => i.exp > now && i.km <= ff.km && (ff.cat === 'All' || (i.cats || [i.cat]).includes(ff.cat)) && (ff.cond === 'Any' || i.cond === ff.cond));
     if (ff.sort === 'Ending soon') out.sort((a, b) => a.exp - b.exp);
     else if (ff.sort === 'Lowest price') out.sort((a, b) => a.price - b.price);
     else out.sort((a, b) => a.km - b.km);
@@ -33,15 +34,17 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const deck = filterFn(f).filter((i) => !ids.includes(i.id));
   const decide = (it, act) => {
     setDecided((d) => [...d, { id: it.id, act }]); setSwipes((n) => n + 1);
+    if (GZ_LIVE) gzLiveSwipe(it.id, act);
     if (act === 'save') { setSaved((s) => s.includes(it.id) ? s : [it.id, ...s]); toast({ msg: "Saved. We'll remind you before it ends.", icon: 'heart', act: 'Undo', undo: true }); }
   };
   const undo = () => {
     const last = decided[decided.length - 1]; if (!last) return;
     setDecided((d) => d.slice(0, -1));
+    if (GZ_LIVE) gzLiveUnswipe(last.id, last.act);
     if (last.act === 'save') setSaved((s) => s.filter((x) => x !== last.id));
     setT(null);
   };
-  const toggleSave = (it) => setSaved((s) => s.includes(it.id) ? s.filter((x) => x !== it.id) : [it.id, ...s]);
+  const toggleSave = (it) => setSaved((s) => { const on = !s.includes(it.id); if (GZ_LIVE) gzLiveSetSave(it.id, on); return on ? [it.id, ...s] : s.filter((x) => x !== it.id); });
   const updateThread = (id, patch) => setThreads((ts) => ts.map((x) => x.id === id ? { ...x, ...patch } : x));
   const sendOffer = (it, amt, note) => {
     const id = 'th' + Date.now();
@@ -56,24 +59,25 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     }, 3500);
   };
   const publish = (d) => {
+    if (GZ_LIVE) return gzLivePublish(d).then((it) => { setMine((m) => [it, ...m]); return it; });
     const it = { ...gzItem({ id: 'm' + Date.now(), title: d.title, price: +d.price, hrs: 24, icon: GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[0] }), pics: d.photos, slots: d.photos.map((h) => `sell-${d.draft}-${h}`), cond: d.cond, cat: d.cat, nego: d.nego, views: 0, offers: 0 };
     setMine((m) => [it, ...m]); return it;
   };
   const [relistId, setRelist] = useState(null);
   const [history, setHistory] = useState(false);
   const [acct, setAcct] = useState(null);
-  const [acctState, setAcctState] = useState({ id: 'todo', selfie: 'todo', blocked: [{ name: 'Gbenga O.', when: '2 Oct' }, { name: 'Kunle R.', when: '14 Sep' }] });
+  const [acctState, setAcctState] = useState({ id: 'todo', selfie: 'todo', blocked: GZ_LIVE ? [] : [{ name: 'Gbenga O.', when: '2 Oct' }, { name: 'Kunle R.', when: '14 Sep' }] });
   const [relistReq, setRelistReq] = useState([]);
-  const [wallet, setWallet] = useState({ bal: 12500, tx: [{ id: 'w3', type: 'escrow', amt: 5000, label: 'Escrow · Desk lamp', item: 'Desk lamp', status: 'Released to seller', when: '14 Oct', at: Date.now() - 10 * 864e5, ref: 'ESC-3HD81P' }, { id: 'w2', type: 'refund', amt: 2500, label: 'Refund · Rice cooker', item: 'Rice cooker', reason: 'Agreed a lower price', when: '9 Oct', at: Date.now() - 15 * 864e5, ref: 'RFD-K29XQ4' }, { id: 'w1', type: 'topup', amt: 15000, label: 'Added by card', method: 'Card · Visa •••• 4242', when: '8 Oct', at: Date.now() - 16 * 864e5, ref: 'TOP-7MW2ZB' }] });
+  const [wallet, setWallet] = useState(GZ_LIVE ? { bal: 0, tx: [] } : { bal: 12500, tx: [{ id: 'w3', type: 'escrow', amt: 5000, label: 'Escrow · Desk lamp', item: 'Desk lamp', status: 'Released to seller', when: '14 Oct', at: Date.now() - 10 * 864e5, ref: 'ESC-3HD81P' }, { id: 'w2', type: 'refund', amt: 2500, label: 'Refund · Rice cooker', item: 'Rice cooker', reason: 'Agreed a lower price', when: '9 Oct', at: Date.now() - 15 * 864e5, ref: 'RFD-K29XQ4' }, { id: 'w1', type: 'topup', amt: 15000, label: 'Added by card', method: 'Card · Visa •••• 4242', when: '8 Oct', at: Date.now() - 16 * 864e5, ref: 'TOP-7MW2ZB' }] });
   const [receipt, setReceipt] = useState(null);
-  const [sellOffers, setSellOffers] = useState([
+  const [sellOffers, setSellOffers] = useState(GZ_LIVE ? [] : [
     { id: 'so1', mineId: 'm1', buyer: GZ_BUYERS.bisi, amt: 20000, msg: 'Can collect today around 2pm', status: 'new', when: '12 min ago' },
     { id: 'so2', mineId: 'm1', buyer: GZ_BUYERS.zainab, amt: 22000, msg: 'Does it come with the charger?', status: 'new', when: '1 hr ago' },
     { id: 'so3', mineId: 'm1', buyer: GZ_BUYERS.emeka, amt: 16000, msg: '', status: 'new', when: '3 hrs ago' },
   ]);
   const [promos, setPromos] = useState({});
   const [listingId, setListing] = useState(null);
-  const [notifs, setNotifs] = useState([{ id: 'n0', icon: 'check-circle', title: 'Offer accepted', body: 'Tunde accepted ₦17,000 for the Standing fan.', when: '2h', threadId: 'th0', read: true }]);
+  const [notifs, setNotifs] = useState(GZ_LIVE ? [] : [{ id: 'n0', icon: 'check-circle', title: 'Offer accepted', body: 'Tunde accepted ₦17,000 for the Standing fan.', when: '2h', threadId: 'th0', read: true }]);
   const [push, setPush] = useState(null), [notifOpen, setNotifOpen] = useState(false);
   const pRef = useRef();
   const notify = (n) => { const x = { ...n, id: 'n' + Date.now() + Math.random(), at: Date.now(), read: false }; setNotifs((xs) => [x, ...xs]); clearTimeout(pRef.current); setPush(x); pRef.current = setTimeout(() => setPush(null), n.act ? 6000 : 4200); };
@@ -115,7 +119,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   };
   const walletTx = (type, amt, label, extra = {}) => { if (!amt) return null; const x = { id: 'w' + Date.now() + Math.random(), type, amt, label, when: 'Today', at: Date.now(), ref: gzRef({ topup: 'TOP', refund: 'RFD', escrow: 'ESC' }[type]), ...extra }; setWallet((w) => ({ bal: w.bal + (type === 'escrow' ? -amt : amt), tx: [x, ...w.tx] })); return x; };
   const askRelist = (it) => { setRelistReq((r) => [...r, it.id]); toast({ msg: `Asked ${GZ_SELLERS[it.seller].name.split(' ')[0]} to relist. We'll tell you if it's back.`, icon: 'bell-ringing' }); };
-  const relist = (id, patch = {}) => { setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp: Date.now() + 24 * GZ_H, views: 0, offers: 0, saves: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); };
+  const relist = (id, patch = {}) => { if (GZ_LIVE) { gzLiveRelist(id).then((exp) => { if (!exp) return toast({ msg: 'Could not relist. Try again.', icon: 'warning-circle' }); setMine((m) => m.map((x) => x.id === id ? { ...x, exp, views: 0, offers: 0, saves: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); }); return; } setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp: Date.now() + 24 * GZ_H, views: 0, offers: 0, saves: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); };
   const onToastAct = () => { if (t.onAct) t.onAct(); if (t.undo) undo(); if (t.open) { setTab('inbox'); openThread(t.open); } setT(null); };
   const submitReport = ({ item, block }) => {
     setSheet(null);
@@ -128,6 +132,22 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const deleteThread = (id) => { setThread(null); setThreads((ts) => ts.filter((x) => x.id !== id)); };
   const blockSeller = (sid) => { setAcctState((s) => ({ ...s, blocked: [{ name: GZ_SELLERS[sid].name, when: 'Today' }, ...s.blocked.filter((b) => b.name !== GZ_SELLERS[sid].name)] })); setThread(null); setThreads((ts) => ts.filter((x) => x.seller !== sid)); toast({ msg: `${GZ_SELLERS[sid].name.split(' ')[0]} blocked. Chat removed.`, icon: 'prohibit' }); };
 
+  // Live mode: load the signed-in person, their feed, saves and listings from Supabase.
+  const liveLoad = async () => {
+    const [feed, sv, my] = await Promise.all([gzLiveFeed(f.km), gzLiveSaved(), gzLiveMine()]);
+    if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); }
+    setSaved(sv); setSeenSaved(sv); setMine(my); setDecided([]); setLiveV((v) => v + 1);
+  };
+  const gzLiveAfterOnb = async (r) => {
+    if (r && !r.existing) await gzLiveSaveProfile({ name: r.fullName, zoneId: r.zoneId, zoneName: r.zone, cats: r.cats });
+    liveLoad();
+  };
+  useEffect(() => {
+    if (!GZ_LIVE) return;
+    gzLiveLoadMe().then((r) => { if (r && r.profile) { setOnb(false); liveLoad(); } setLiveReady(true); });
+  }, []);
+  useEffect(() => { if (GZ_LIVE && !onb && liveReady) gzLiveFeed(f.km).then((feed) => { if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); setLiveV((v) => v + 1); } }); }, [f.km]);
+  useEffect(() => { if (!GZ_LIVE) return; const h = () => { if (document.visibilityState === 'visible' && gzLive.profile) liveLoad(); }; document.addEventListener('visibilitychange', h); return () => document.removeEventListener('visibilitychange', h); }, []);
   const seenOffers = (oid) => setSellOffers((xs) => xs.some((x) => x.id === oid && !x.seen) ? xs.map((x) => x.id === oid ? { ...x, seen: true } : x) : xs);
   const app = { seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
   const unread = threads.filter((x) => x.unread > 0).length + gzNewOffers(sellOffers);
@@ -160,13 +180,13 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
         <Sheet onClose={() => setSheet(null)}>
           <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
             <div className="gz-display" style={{ fontSize: 22, marginBottom: 6 }}>Log out of Swipas?</div>
-            <div className="gz-sm gz-mute" style={{ marginBottom: 20 }}>{mine.some((m) => m.exp > now) ? 'Your live listings stay up and you can still get offers. ' : ''}You'll need your phone number to log back in.</div>
+            <div className="gz-sm gz-mute" style={{ marginBottom: 20 }}>{mine.some((m) => m.exp > now) ? 'Your live listings stay up and you can still get offers. ' : ''}{GZ_LIVE ? "You'll need your email to log back in." : "You'll need your phone number to log back in."}</div>
           </div>
-          <button className="gz-btn block" style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={() => { setSheet(null); setAcct(null); setHistory(false); setRelist(null); setThread(null); setTab('discover'); setOnb(true); }}>Log out</button>
+          <button className="gz-btn block" style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={() => { if (GZ_LIVE) gzLiveSignOut(); setSheet(null); setAcct(null); setHistory(false); setRelist(null); setThread(null); setTab('discover'); setOnb(true); }}>Log out</button>
           <button className="gz-btn block" style={{ marginTop: 6, height: 52, fontSize: 16 }} onClick={() => setSheet(null)}>Cancel</button>
         </Sheet>
       )}
-      {onb && <Onboarding platform={platform} invite={invite} onDone={(r) => { setOnb(false); setTab('discover'); if (newUser && r && r.isNew) setCeo(r); if (r && r.name) GZ_ME.name = r.name; if (r && r.zone && !r.zone.startsWith('Abuja Municipal')) GZ_ME.area = r.zone + ', Abuja'; if (r && r.reward) { setAcctState((s) => ({ ...s, boundTo: GZ_REFERRER.short })); walletTx('topup', r.reward, 'Referral reward', { method: 'Referral reward · ' + GZ_REFERRER.short }); toast({ msg: gzNaira(r.reward) + ' referral credit added to your wallet', icon: 'gift' }); } }} />}
+      {onb && liveReady && <Onboarding platform={platform} invite={invite} onDone={(r) => { if (GZ_LIVE) { gzLiveAfterOnb(r); } setOnb(false); setTab('discover'); if (newUser && r && r.isNew) setCeo(r); if (r && r.name) GZ_ME.name = r.name; if (r && r.zone && !r.zone.startsWith('Abuja Municipal')) GZ_ME.area = r.zone + ', Abuja'; if (r && r.reward && !GZ_LIVE) { setAcctState((s) => ({ ...s, boundTo: GZ_REFERRER.short })); walletTx('topup', r.reward, 'Referral reward', { method: 'Referral reward · ' + GZ_REFERRER.short }); toast({ msg: gzNaira(r.reward) + ' referral credit added to your wallet', icon: 'gift' }); } }} />}
       {ceo && !onb && <CeoWelcome r={ceo} onClose={() => setCeo(false)} />}
     </div>
   );

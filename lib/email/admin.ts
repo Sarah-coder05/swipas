@@ -22,6 +22,15 @@ export function codeEmail(name: string, code: string) {
   return { subject: `${code} is your Swipas admin code`, html, text };
 }
 
+export function appCodeEmail(code: string) {
+  const html = shell(`<tr><td style="padding-top:28px;font-size:22px;font-weight:600">Your Swipas code</td></tr>
+<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;color:#505a63">Enter this code in the Swipas app to sign in. It works once and expires in 1 hour.</td></tr>
+<tr><td style="padding-top:24px"><div style="display:inline-block;padding:14px 22px;border-radius:12px;background:#f4f4f4;font-size:32px;font-weight:700;letter-spacing:8px;font-family:Menlo,Consolas,monospace">${esc(code)}</div></td></tr>
+<tr><td style="padding-top:24px;font-size:14px;line-height:1.5;color:#8d969e">If you didn't ask for this, you can ignore this email. Nobody can sign in without the code.</td></tr>`);
+  const text = `Your Swipas code is ${code}\n\nEnter it in the Swipas app to sign in. It works once and expires in 1 hour. If you didn't ask for this, you can ignore this email.`;
+  return { subject: `${code} is your Swipas code`, html, text };
+}
+
 export function inviteEmail(name: string, email: string, role: 'admin' | 'super_admin', by: string) {
   const roleText = role === 'super_admin' ? 'a Super admin' : 'an Admin';
   const what = role === 'super_admin'
@@ -36,13 +45,13 @@ export function inviteEmail(name: string, email: string, role: 'admin' | 'super_
   return { subject: "You've been added to the Swipas admin team", html, text };
 }
 
-export async function sendAdminEmail(to: string, msg: { subject: string; html: string; text: string }) {
+export async function sendAdminEmail(to: string, msg: { subject: string; html: string; text: string }, from?: string) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Swipas Admin <noreply@swipas.com>', to: [to], reply_to: 'support@swipas.com', ...msg }),
+    body: JSON.stringify({ from: from ?? 'Swipas Admin <noreply@swipas.com>', to: [to], reply_to: 'support@swipas.com', ...msg }),
   });
   if (!res.ok) console.error('admin email: Resend error', res.status, (await res.text()).slice(0, 300));
   return res.ok;

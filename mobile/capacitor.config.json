@@ -1,0 +1,8 @@
+{
+  "appId": "com.swipas.app",
+  "appName": "Swipas",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "ios": { "contentInset": "never", "scheme": "Swipas" },
+  "android": { "allowMixedContent": false }
+}

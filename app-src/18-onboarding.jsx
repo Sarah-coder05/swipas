@@ -37,7 +37,8 @@ function Onboarding({ platform, onDone, invite }) {
   const [intro, setIntro] = useState(0);
   const [back, setBack] = useState(false);
   const [phone, setPhone] = useState('');
-  const [method, setMethod] = useState('phone'), [email, setEmail] = useState('');
+  const [method, setMethod] = useState(GZ_LIVE ? 'email' : 'phone'), [email, setEmail] = useState('');
+  const [liveBusy, setLiveBusy] = useState(false), [liveErr, setLiveErr] = useState('');
   const [code, setCode] = useState('');
   const [zone, setZone] = useState(null);
   const [cats, setCats] = useState(['Furniture']);
@@ -48,12 +49,30 @@ function Onboarding({ platform, onDone, invite }) {
   const [refOn, setRefOn] = useState(!!invite), [refOpen, setRefOpen] = useState(false), [refCode, setRefCode] = useState('');
   const Rf = GZ_REFERRER, rw = gzNaira(Rf.reward);
   const seq = back ? [0, 2, 3] : [0, 1, 2, 3, 4, 5, 6];
-  const finish = () => onDone({ name: gzNameOk(first) ? gzCap(first) + (gzInitial(last) ? ' ' + gzInitial(last) + '.' : '') : null, reward: refOn && !back ? Rf.reward : 0, zone: (GZ_ZONES.find((z) => z.id === zone) || {}).name, cats, referrer: refOn && !back ? Rf.first : null, isNew: !back });
+  const finish = () => onDone({ fullName: [gzCap(first), gzCap(last)].filter(Boolean).join(' ').trim(), zoneId: zone, name: gzNameOk(first) ? gzCap(first) + (gzInitial(last) ? ' ' + gzInitial(last) + '.' : '') : null, reward: refOn && !back ? Rf.reward : 0, zone: (GZ_ZONES.find((z) => z.id === zone) || {}).name, cats, referrer: refOn && !back ? Rf.first : null, isNew: !back });
   const st = useRef(null);
   const codeRef = useRef(null);
   const next = () => { const i = seq.indexOf(step); if (back && i === seq.length - 1) return finish(); if (i >= 0 && i < seq.length - 1) setStep(seq[i + 1]); };
   useEffect(() => { if (step === 3) { setCool(30); if (codeRef.current) codeRef.current.focus(); } }, [step]);
-  useEffect(() => { if (code.length === 6) { const t = setTimeout(next, 400); return () => clearTimeout(t); } }, [code]);
+  // Live mode: real codes by email. Phone (SMS) sign-in comes later.
+  const sendLive = async () => {
+    if (method !== 'email') { setLiveErr('Phone sign-in is coming soon. Use your email for now.'); return; }
+    setLiveBusy(true); setLiveErr('');
+    const r = await gzLiveSendCode(email.trim().toLowerCase());
+    setLiveBusy(false);
+    if (!r.ok) { setLiveErr(r.msg); return; }
+    setCode(''); if (step === 3) setCool(45); else setStep(3);
+  };
+  const verifyLive = async () => {
+    setLiveBusy(true); setLiveErr('');
+    const r = await gzLiveVerify(email.trim().toLowerCase(), code);
+    setLiveBusy(false);
+    if (!r.ok) { setLiveErr(r.msg); setCode(''); return; }
+    if (!r.isNew) return onDone({ existing: true });
+    if (back) { setBack(false); setStep(4); } else next();
+  };
+  const step2Go = GZ_LIVE ? sendLive : () => next();
+  useEffect(() => { if (code.length === 6) { const t = setTimeout(GZ_LIVE ? verifyLive : next, 400); return () => clearTimeout(t); } }, [code]);
   const si = Math.max(0, seq.indexOf(step)), total = seq.length - 1, prog = si / total;
   const pad = platform === 'ios' ? '8px 24px 34px' : '8px 24px 16px';
   const top = step > 0 && step < 7 && (
@@ -115,27 +134,29 @@ function Onboarding({ platform, onDone, invite }) {
         <div className="gz-seg" style={{ marginBottom: 24 }}>{[['phone', 'Phone'], ['email', 'Email']].map(([k, l]) => <button key={k} className={method === k ? 'on' : ''} onClick={() => setMethod(k)}>{l}</button>)}</div>
         <h2 className="gz-display" style={{ fontSize: 32, lineHeight: 1.15, margin: '0 0 8px' }}>{em ? "What's your email?" : "What's your number?"}</h2>
         <p className="gz-mute" style={{ margin: '0 0 28px', fontSize: 15 }}>We use it to verify you. It's never shown to anyone.</p>
-        {em ? <input key="em" className="gz-input" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} autoFocus maxLength={254} onBlur={() => setEmBlur(true)} onKeyDown={(e) => { if (e.key === 'Enter' && ok) next(); }} onChange={(e) => { setEmail(e.target.value.replace(/\s/g, '')); setEmBlur(false); }} /> : <div className="gz-row" style={{ gap: 8 }}>
+        {em ? <input key="em" className="gz-input" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} autoFocus maxLength={254} onBlur={() => setEmBlur(true)} onKeyDown={(e) => { if (e.key === 'Enter' && ok) step2Go(); }} onChange={(e) => { setEmail(e.target.value.replace(/\s/g, '')); setEmBlur(false); }} /> : <div className="gz-row" style={{ gap: 8 }}>
           <div className="gz-input" style={{ width: 96, display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}><span className="gz-sm" style={{ fontWeight: 600 }}>NG</span>+234</div>
-          <input className="gz-input" inputMode="tel" placeholder="801 234 5678" value={phone} autoFocus onKeyDown={(e) => { if (e.key === 'Enter' && ok) next(); }} onChange={(e) => setPhone(gzFmtPhone(e.target.value))} />
+          <input className="gz-input" inputMode="tel" placeholder="801 234 5678" value={phone} autoFocus onKeyDown={(e) => { if (e.key === 'Enter' && ok) step2Go(); }} onChange={(e) => setPhone(gzFmtPhone(e.target.value))} />
         </div>}
         {pErr && <GzErr msg={pErr} />}
+        {liveErr && <GzErr msg={liveErr} />}
       </div>
     );
-    foot = <button className="gz-btn primary block" disabled={!ok} onClick={next}>Send code</button>;
+    foot = <button className="gz-btn primary block" disabled={!ok || liveBusy} onClick={step2Go}>{liveBusy ? 'Sending…' : 'Send code'}</button>;
   } else if (step === 3) {
     body = (
       <div style={{ flex: 1, padding: '24px 24px 0' }}>
         <h2 className="gz-display" style={{ fontSize: 32, lineHeight: 1.15, margin: '0 0 8px' }}>Enter the code</h2>
-        <p className="gz-mute" style={{ margin: '0 0 28px', fontSize: 15 }}>Sent to {method === 'email' ? (email || 'you@example.com') : '+234 ' + (phone ? gzFmtPhone(phone.replace(/\D/g, '').replace(/^0/, '')) : '801 234 5678')}. Any six digits work in this prototype.</p>
+        <p className="gz-mute" style={{ margin: '0 0 28px', fontSize: 15 }}>Sent to {method === 'email' ? (email || 'you@example.com') : '+234 ' + (phone ? gzFmtPhone(phone.replace(/\D/g, '').replace(/^0/, '')) : '801 234 5678')}{GZ_LIVE ? '. It can take a minute, so check your spam folder too.' : '. Any six digits work in this prototype.'}</p>
         <div style={{ position: 'relative' }} onClick={() => codeRef.current && codeRef.current.focus()}>
           <div className="gz-row" style={{ gap: 8 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="gz-input" style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontFamily: 'var(--font-display)', fontWeight: 500, boxShadow: i === code.length ? 'var(--focus-ring)' : undefined }}>{code[i] || ''}</div>)}</div>
           <input ref={codeRef} inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} style={{ position: 'absolute', inset: 0, opacity: 0 }} aria-label="Verification code" />
         </div>
-        <button className="gz-sm" disabled={cool > 0} style={{ fontWeight: 600, marginTop: 20, color: cool > 0 ? 'var(--text-secondary)' : undefined }} onClick={() => { setCode('482913'); setCool(30); }}>{cool > 0 ? `Resend code in 0:${String(cool).padStart(2, '0')}` : 'Resend code'}</button>
+        {liveErr && <GzErr msg={liveErr} />}
+        <button className="gz-sm" disabled={cool > 0} style={{ fontWeight: 600, marginTop: 20, color: cool > 0 ? 'var(--text-secondary)' : undefined }} onClick={() => { if (GZ_LIVE) { sendLive(); return; } setCode('482913'); setCool(30); }}>{cool > 0 ? `Resend code in 0:${String(cool).padStart(2, '0')}` : 'Resend code'}</button>
       </div>
     );
-    foot = <button className="gz-btn primary block" disabled={code.length < 6} onClick={next}>Verify</button>;
+    foot = <button className="gz-btn primary block" disabled={code.length < 6 || liveBusy} onClick={GZ_LIVE ? verifyLive : next}>{liveBusy ? 'Checking…' : 'Verify'}</button>;
   } else if (step === 4) {
     const okCode = refCode.trim().length >= 4;
     const applyRef = () => { const er = gzRefCodeErr(refCode); if (er) setRefErr(er); else { setRefErr(''); setRefOn(true); } };

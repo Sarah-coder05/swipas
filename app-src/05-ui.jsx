@@ -15,7 +15,7 @@ function Photo({ item, idx = 0, children, style, className }) {
   const t = gzTint(item.hue, idx), sid = gzSlotId(item, idx);
   return (
     <div className={'gz-photo' + (className ? ' ' + className : '')} style={{ background: t.bg, color: t.ink, ...style }}>
-      {item.img ? <img className="gz-ph-img" src={item.img} alt={item.title} /> : <image-slot key={sid} id={sid} shape="rect" placeholder={item.title ? `${item.title}, photo ${idx + 1}` : `Photo ${idx + 1}`}></image-slot>}
+      {item.imgs && item.imgs.length ? <img className="gz-ph-img" src={item.imgs[idx % item.imgs.length]} alt={item.title} /> : item.img ? <img className="gz-ph-img" src={item.img} alt={item.title} /> : <image-slot key={sid} id={sid} shape="rect" placeholder={item.title ? `${item.title}, photo ${idx + 1}` : `Photo ${idx + 1}`}></image-slot>}
       {children}
     </div>
   );
@@ -55,7 +55,7 @@ function SellerLine({ s, compact }) {
           {s.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--blue-link)' }} />}
           {s.pro && <span className="gz-badge" style={{ height: 18, fontSize: 11, padding: '0 6px' }}>Pro</span>}
         </div>
-        {!compact && <div className="gz-cap gz-mute">{s.rating} rating · {s.sales} sales · {s.reply}</div>}
+        {!compact && <div className="gz-cap gz-mute">{s.rating ? `${s.rating} rating · ${s.sales} sales · ${s.reply}` : 'New on Swipas'}</div>}
       </div>
     </div>
   );
