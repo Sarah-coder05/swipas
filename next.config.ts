@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
       afterFiles: [
         // swipas.com/app → the web app (built from app-src/ by scripts/build-app.mjs).
         { source: '/app', destination: '/app/index.html' },
+        // The installed phone app (real accounts) loads from here; see mobile/capacitor.config.json.
+        { source: '/app-live', destination: '/app-live/index.html' },
       ],
       fallback: [],
     };

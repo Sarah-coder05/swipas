@@ -3,6 +3,15 @@
   "appName": "Swipas",
   "webDir": "www",
   "backgroundColor": "#ffffff",
-  "ios": { "contentInset": "never", "scheme": "Swipas" },
-  "android": { "allowMixedContent": false }
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Swipas"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "url": "https://www.swipas.com/app-live",
+    "errorPath": "offline.html"
+  }
 }

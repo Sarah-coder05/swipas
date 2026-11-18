@@ -53,4 +53,27 @@ const mob = join(root, 'mobile/www');
 await make(true, join(mob, 'app'));
 writeFileSync(join(mob, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('<meta name="robots" content="noindex">\n', '').replace('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">'));
 for (const d of ['assets', 'fonts']) cpSync(join(root, 'public', d), join(mob, d), { recursive: true });
+
+// Shown by the phone app when it can't reach www.swipas.com (no internet).
+writeFileSync(join(mob, 'offline.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Swipas</title><style>
+html,body{height:100%;margin:0;background:#fff;color:#191c1f;font-family:-apple-system,system-ui,Roboto,Arial,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+img{height:28px;margin-bottom:32px}h1{font-size:24px;font-weight:600;margin:0 0 8px}p{font-size:16px;line-height:1.5;color:#505a63;margin:0 0 28px;max-width:300px}
+button{height:52px;padding:0 32px;border:0;border-radius:9999px;background:#191c1f;color:#fff;font-size:17px;font-weight:600}
+</style></head><body><main><img src="assets/swipas-logo.svg" alt="Swipas" onerror="this.remove()"><h1>You're offline</h1>
+<p>Swipas needs the internet to show listings near you. Check your connection and try again.</p>
+<button onclick="location.href='https://www.swipas.com/app-live'">Try again</button></main>
+<script>addEventListener('online',function(){location.href='https://www.swipas.com/app-live'})</script></body></html>
+`);
+
+// The installed phone app loads this copy from www.swipas.com/app-live (see mobile/capacitor.config.json),
+// so changes reach phones the next time Swipas opens, without reinstalling.
+const web = join(root, 'public/app-live');
+mkdirSync(web, { recursive: true });
+for (const f of ['app.js', 'app.css']) cpSync(join(mob, 'app', f), join(web, f));
+writeFileSync(join(web, 'index.html'), readFileSync(join(mob, 'index.html'), 'utf8')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">')
+  .replaceAll('/app/app.', '/app-live/app.'));
 for (const f of ['favicon.ico']) if (existsSync(join(root, 'app', f))) cpSync(join(root, 'app', f), join(mob, f));
