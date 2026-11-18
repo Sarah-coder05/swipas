@@ -6,7 +6,13 @@ html,body{height:100%;margin:0}
 .gz-web-full{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;background:var(--canvas-light)}
 .gz-web-full>.gz{flex:1;min-height:0}
 /* The design leaves room for a drawn iPhone status bar; a real phone browser draws its own. */
-.gz-web-full .gz.ios{padding-top:env(safe-area-inset-top,0px)}
+/* Real phones: keep content clear of the status bar at the top and the home bar / navigation buttons at the bottom.
+   Android (Capacitor) passes the sizes in --safe-area-inset-*; iPhone uses env(). */
+.gz-web-full{--gz-sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--gz-sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+.gz-web-full .gz.ios,.gz-web-full .gz.android,.gz-web-full .gz-full{padding-top:var(--gz-sat)}
+.gz-web-full .gz.android,.gz-web-full .gz.android .gz-full,.gz-web-full .gz.android .gz-sheet{padding-bottom:var(--gz-sab)}
+/* iPhone: the design's 34px bottom space sits right on the home bar; lift full-screen buttons a little. */
+.gz-web-full .gz.ios .gz-full{padding-bottom:12px}
 
 /* Larger screens */
 .gz-web-stage{min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:72px;padding:20px 32px;box-sizing:border-box;background:var(--surface-soft,#f4f4f4)}
