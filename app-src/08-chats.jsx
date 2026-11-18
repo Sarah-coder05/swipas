@@ -1,5 +1,6 @@
 const GZ_STATUS = {
   pending: { t: 'Offer sent', c: '' }, accepted: { t: 'Accepted', c: 'cobalt' },
+  countered: { t: 'Counter-offer', c: 'warn' }, declined: { t: 'Declined', c: 'dead' },
   reserved: { t: 'Reserved', c: 'warn' }, done: { t: 'Completed', c: 'ok' }, expired: { t: 'Expired', c: 'dead' }, cancelled: { t: 'Cancelled', c: 'dead' },
 };
 function StatusBadge({ s }) { const m = GZ_STATUS[s]; return <span className={'gz-badge ' + m.c}>{m.t}</span>; }
@@ -36,16 +37,18 @@ function SavedScreen({ app }) {
 function InboxScreen({ app }) {
   const { threads, setThread, sellOffers } = app;
   const [box, setBox] = useState('Buying');
-  const nSell = gzNewOffers(sellOffers), nBuy = threads.filter((x) => x.unread > 0).length;
+  const buying = threads.filter((x) => x.role !== 'seller');
+  const nSell = gzNewOffers(sellOffers) + sellOffers.filter((o) => o.unread > 0).length, nBuy = buying.filter((x) => x.unread > 0).length;
   return (
     <div className="gz-body">
       <Header title="Inbox" />
       <div style={{ padding: '0 16px 8px' }}><div className="gz-seg">{[['Buying', nBuy], ['Selling', nSell]].map(([x, n]) => <button key={x} className={box === x ? 'on' : ''} onClick={() => setBox(x)}>{x}{n ? ` (${n})` : ''}</button>)}</div></div>
       {box === 'Selling' ? <SellingInbox app={app} /> : <>
-      {!threads.length && <div className="gz-sm gz-mute" style={{ padding: '40px 32px', textAlign: 'center' }}>Offers and conversations appear here.</div>}
+      {!buying.length && <div className="gz-sm gz-mute" style={{ padding: '40px 32px', textAlign: 'center' }}>Offers and conversations appear here.</div>}
       <div className="gz-list">
-        {threads.map((t) => {
-          const it = gzFind(t.itemId), s = GZ_SELLERS[t.seller], last = t.msgs[t.msgs.length - 1];
+        {buying.map((t) => {
+          const it = gzFind(t.itemId), s = GZ_SELLERS[t.seller], last = t.msgs[t.msgs.length - 1] || { txt: '' };
+          if (!it || !s) return null;
           return (
             <button key={t.id} className="gz-li" onClick={() => setThread(t.id)}>
               <div style={{ position: 'relative' }}><Thumb item={it} size={56} /><div style={{ position: 'absolute', right: -4, bottom: -4 }}><Avatar name={s.name} size={24} /></div></div>
@@ -66,10 +69,18 @@ function ThreadView({ app, t }) {
   const { setThread, updateThread, now, toast, setSheet, deleteThread, blockSeller } = app;
   const [menu, setMenu] = useState(null), [pay, setPay] = useState(false), [fund, setFund] = useState(null);
   const it = gzFind(t.itemId), s = GZ_SELLERS[t.seller];
+  const buyer = t.role !== 'seller', wins = it.windows && it.windows.length ? it.windows : ['Today 12–4 pm', 'Tomorrow 12–4 pm'];
+  const [busy, setBusy] = useState(false);
+  const act = (a, extra, msg) => { setBusy(true); app.liveAct(t.id, a, extra, msg).then(() => setBusy(false)); };
   const [spot, setSpot] = useState(0), [win, setWin] = useState(0), [draft, setDraft] = useState(''), [stars, setStars] = useState(0);
   const end = useRef(null);
   useEffect(() => { if (end.current) end.current.parentNode.scrollTop = 1e5; }, [t.msgs.length, t.status]);
-  const send = () => { if (!draft.trim()) return; updateThread(t.id, { msgs: [...t.msgs, { me: true, txt: draft.trim() }] }); setDraft(''); };
+  const send = () => {
+    if (!draft.trim()) return;
+    const txt = draft.trim();
+    updateThread(t.id, { msgs: [...t.msgs, { me: true, txt }] }); setDraft('');
+    if (GZ_LIVE) gzLiveSendMsg(t.id, txt).then((ok) => { if (!ok) toast({ msg: 'Message not sent. Check your connection.', icon: 'warning-circle' }); app.liveOffers(); });
+  };
   return (
     <div className="gz-full">
       <div className="gz-head" style={{ borderBottom: '1px solid var(--hairline-light)' }}>
@@ -88,25 +99,41 @@ function ThreadView({ app, t }) {
       </div>
       <div className="gz-body" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 16 }}>
         <div className="gz-offer">
-          <div className="gz-between" style={{ alignItems: 'center' }}><span className="gz-sm gz-mute">Your offer</span><span className="gz-display" style={{ fontSize: 24 }}>{gzNaira(t.offer)}</span></div>
-          {t.status === 'pending' && <div className="gz-cap gz-mute">Waiting for {s.name.split(' ')[0]} to respond</div>}
-          {t.status !== 'pending' && t.status !== 'cancelled' && <div className="gz-cap" style={{ color: 'var(--success)' }}>{t.paid ? `Paid ${gzNaira(t.paid.amt)}` : t.escrow && t.escrow.state === 'held' ? `${gzNaira(t.escrow.amt)} in escrow` : 'Accepted by ' + s.name.split(' ')[0]}</div>}
+          <div className="gz-between" style={{ alignItems: 'center' }}><span className="gz-sm gz-mute">{buyer ? 'Your offer' : `${s.name.split(' ')[0]}'s offer`}</span><span className="gz-display" style={{ fontSize: 24 }}>{gzNaira(t.live ? t.deal : t.offer)}</span></div>
+          {t.live && t.counter && t.status !== 'countered' && <div className="gz-cap gz-mute">Agreed at {gzNaira(t.counter)} (offered {gzNaira(t.offer)})</div>}
+          {t.live && !buyer && <button className="gz-btn outline" style={{ height: 40, fontSize: 14 }} onClick={() => { setThread(null); app.setListing(t.itemId); }}>{t.status === 'pending' ? 'Accept, counter or decline' : 'View offer'}</button>}
+          {t.status === 'pending' && buyer && <div className="gz-cap gz-mute">Waiting for {s.name.split(' ')[0]} to respond</div>}
+          {t.live && t.status === 'countered' && buyer && (
+            <>
+              <div className="gz-cap" style={{ color: 'var(--warn-text, var(--text-primary))' }}>{s.name.split(' ')[0]} countered at <b>{gzNaira(t.counter)}</b></div>
+              <div className="gz-row" style={{ gap: 8 }}>
+                <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={busy} onClick={() => setSheet({ type: 'offer', item: it })}>New offer</button>
+                <button className="gz-btn primary" style={{ flex: 1.3, height: 44, fontSize: 15 }} disabled={busy} onClick={() => act('accept_counter', {}, `Deal at ${gzNaira(t.counter)}. Pick a meetup next.`)}>Accept {gzNaira(t.counter)}</button>
+              </div>
+            </>
+          )}
+          {t.live && t.status === 'declined' && <div className="gz-cap gz-mute">{t.closedBySale ? 'This item sold to another buyer.' : buyer ? `${s.name.split(' ')[0]} declined. You can make a new offer while the listing is live.` : 'You declined this offer.'}</div>}
+          {t.live && t.status === 'declined' && buyer && !t.closedBySale && it.exp > now && <button className="gz-btn outline" style={{ height: 40, fontSize: 14 }} onClick={() => setSheet({ type: 'offer', item: it })}>Make a new offer</button>}
+          {t.live && t.status === 'cancelled' && <div className="gz-cap gz-mute">{buyer ? 'You cancelled this offer.' : `${s.name.split(' ')[0]} cancelled this offer.`}</div>}
+          {!(t.live && ['countered', 'declined', 'cancelled'].includes(t.status)) && t.status !== 'pending' && t.status !== 'cancelled' && <div className="gz-cap" style={{ color: 'var(--success)' }}>{t.paid ? `Paid ${gzNaira(t.paid.amt)}` : t.escrow && t.escrow.state === 'held' ? `${gzNaira(t.escrow.amt)} in escrow` : t.live && t.status === 'done' ? 'Sold' : buyer ? 'Accepted by ' + s.name.split(' ')[0] : 'You accepted'}</div>}
         </div>
         {t.msgs.map((m, i) => <div key={i} className={'gz-msg ' + (m.me ? 'me' : 'them')}>{m.txt}</div>)}
-        {t.status === 'accepted' && (
+        {t.live && t.status === 'accepted' && !buyer && <div className="gz-cap gz-mute" style={{ textAlign: 'center', padding: '4px 0' }}>Waiting for {s.name.split(' ')[0]} to pick a meetup spot and time.</div>}
+        {t.live && t.status === 'reserved' && !buyer && t.meet && <div className="gz-offer" style={{ marginTop: 8 }}><div className="gz-row"><Ic n="map-pin" fill s={20} /><div><div style={{ fontWeight: 600 }}>{t.meet.spot}</div><div className="gz-cap gz-mute">{t.meet.when}{t.confirmed ? ' · confirmed' : ''}</div></div></div>{!t.confirmed && <button className="gz-btn primary" disabled={busy} onClick={() => act('confirm', {}, 'Meetup confirmed. The buyer has been told.')}>Confirm meetup</button>}</div>}
+        {t.status === 'accepted' && buyer && (
           <div className="gz-offer" style={{ marginTop: 8 }}>
-            <div style={{ fontWeight: 600 }}>Book an inspection</div>
-            <div className="gz-cap gz-mute" style={{ marginTop: -8 }}>Pick where and when. You'll secure the payment in escrow next, and the item is held for you.</div>
+            <div style={{ fontWeight: 600 }}>{t.live ? 'Pick a meetup' : 'Book an inspection'}</div>
+            <div className="gz-cap gz-mute" style={{ marginTop: -8 }}>{t.live ? `Pick where and when to meet ${s.name.split(' ')[0]} and check the item.` : "Pick where and when. You'll secure the payment in escrow next, and the item is held for you."}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{GZ_SPOTS.map((p, i) => <button key={p} className={'gz-opt' + (spot === i ? ' on' : '')} onClick={() => setSpot(i)}><span className="gz-radio"></span><span className="gz-sm">{p}</span><Ic n="shield-check" s={16} style={{ marginLeft: 'auto', color: 'var(--text-secondary)' }} /></button>)}</div>
-            <div className="gz-row" style={{ flexWrap: 'wrap', gap: 6 }}>{it.windows.map((w, i) => <button key={w} className={'gz-chip' + (win === i ? ' on' : '')} onClick={() => setWin(i)}>{w}</button>)}</div>
-            {t.escrow && t.escrow.state === 'held' ? <button className="gz-btn primary" onClick={() => { updateThread(t.id, { status: 'reserved', meet: { spot: GZ_SPOTS[spot], when: it.windows[win] }, msgs: [...t.msgs, { me: true, txt: `Moved our inspection to ${GZ_SPOTS[spot]}, ${it.windows[win].toLowerCase()}.` }] }); app.meetupNotifs(t, { spot: GZ_SPOTS[spot], when: it.windows[win] }, t.escrow.amt, true); }}>Update inspection</button> : <button className="gz-btn primary" onClick={() => setFund({ spot: GZ_SPOTS[spot], when: it.windows[win] })}>Book inspection</button>}
+            <div className="gz-row" style={{ flexWrap: 'wrap', gap: 6 }}>{wins.map((w, i) => <button key={w} className={'gz-chip' + (win === i ? ' on' : '')} onClick={() => setWin(i)}>{w}</button>)}</div>
+            {t.live ? <button className="gz-btn primary" disabled={busy} onClick={() => act('book', { spot: GZ_SPOTS[spot], when: wins[win] }, `Sent to ${s.name.split(' ')[0]} to confirm`)}>{t.meet ? 'Update meetup' : 'Send meetup'}</button> : t.escrow && t.escrow.state === 'held' ? <button className="gz-btn primary" onClick={() => { updateThread(t.id, { status: 'reserved', meet: { spot: GZ_SPOTS[spot], when: it.windows[win] }, msgs: [...t.msgs, { me: true, txt: `Moved our inspection to ${GZ_SPOTS[spot]}, ${it.windows[win].toLowerCase()}.` }] }); app.meetupNotifs(t, { spot: GZ_SPOTS[spot], when: it.windows[win] }, t.escrow.amt, true); }}>Update inspection</button> : <button className="gz-btn primary" onClick={() => setFund({ spot: GZ_SPOTS[spot], when: it.windows[win] })}>Book inspection</button>}
           </div>
         )}
-        {t.status === 'reserved' && t.meet && (
+        {t.status === 'reserved' && t.meet && buyer && (
           <div className="gz-offer" style={{ marginTop: 8 }}>
             <div className="gz-row"><Ic n="map-pin" fill s={20} /><div><div style={{ fontWeight: 600 }}>{t.meet.spot}</div><div className="gz-cap gz-mute">{t.meet.when}</div></div></div>
-            {t.escrow && t.escrow.state === 'held' ? <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(t.escrow.amt)} secured in escrow</div><div className="gz-cap gz-mute">Released to {s.name.split(' ')[0]} only when you confirm you've got the item.</div></div></div> : <div className="gz-cap gz-mute">Inspect the item before you pay. Meet in daylight where possible.</div>}
-            <div className="gz-row"><button className="gz-btn outline" style={{ flex: 1 }} onClick={() => updateThread(t.id, { status: 'accepted' })}>Change</button><button className="gz-btn primary" style={{ flex: 1.4, whiteSpace: 'nowrap', minWidth: 0 }} onClick={() => setPay(true)}>{t.escrow && t.escrow.state === 'held' ? 'Release payment' : 'Inspect and pay'}</button></div>
+            {t.escrow && t.escrow.state === 'held' ? <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(t.escrow.amt)} secured in escrow</div><div className="gz-cap gz-mute">Released to {s.name.split(' ')[0]} only when you confirm you've got the item.</div></div></div> : <div className="gz-cap gz-mute">{t.live ? `${t.confirmed ? `${s.name.split(' ')[0]} confirmed. ` : `Waiting for ${s.name.split(' ')[0]} to confirm. `}Check the item before you pay, and meet in daylight. In-app payments are coming soon, so pay ${s.name.split(' ')[0]} directly when you're happy.` : 'Inspect the item before you pay. Meet in daylight where possible.'}</div>}
+            {t.live ? <button className="gz-btn outline" onClick={() => updateThread(t.id, { status: 'accepted' })}>Change meetup</button> : <div className="gz-row"><button className="gz-btn outline" style={{ flex: 1 }} onClick={() => updateThread(t.id, { status: 'accepted' })}>Change</button><button className="gz-btn primary" style={{ flex: 1.4, whiteSpace: 'nowrap', minWidth: 0 }} onClick={() => setPay(true)}>{t.escrow && t.escrow.state === 'held' ? 'Release payment' : 'Inspect and pay'}</button></div>}
           </div>
         )}
         {t.status === 'done' && (
@@ -126,7 +153,7 @@ function ThreadView({ app, t }) {
       {pay && <PayFlow app={app} t={t} it={it} s={s} onExit={() => setPay(false)} onPaid={({ amt, method, escrow, refund }) => { updateThread(t.id, { status: 'done', paid: { amt, method }, paidAt: Date.now(), escrow: escrow ? { ...t.escrow, state: 'released', released: amt, refund } : t.escrow, msgs: [...t.msgs, { me: true, txt: escrow ? `Got it. Released ${gzNaira(amt)} from escrow.` : `Paid ${gzNaira(amt)} by ${method === 'card' ? 'card' : 'bank transfer'}. Thanks!` }, { me: false, txt: escrow ? 'Payment received. Enjoy it!' : 'Received. Enjoy it!' }] }); toast({ msg: escrow ? `${gzNaira(amt)} released to ${s.name.split(' ')[0]}` : 'Payment complete. Receipt saved.', icon: 'receipt' }); }} />}
       {fund && <EscrowFund app={app} t={t} it={it} s={s} meet={fund} onExit={() => setFund(null)} onFunded={({ amt, method, ref }) => { updateThread(t.id, { status: 'reserved', meet: fund, escrow: { amt, method, ref, state: 'held' }, msgs: [...t.msgs, { me: true, txt: `Booked an inspection at ${fund.spot}, ${fund.when.toLowerCase()}. ${gzNaira(amt)} is secured in escrow.` }] }); app.meetupNotifs(t, fund, amt); }} />}
       {menu && (() => {
-        const fn = s.name.split(' ')[0], canCancel = t.status === 'pending' || t.status === 'accepted' || t.status === 'reserved', close = () => setMenu(null);
+        const fn = s.name.split(' ')[0], canCancel = buyer && (t.status === 'pending' || t.status === 'countered' || t.status === 'accepted' || t.status === 'reserved'), close = () => setMenu(null);
         const Row = ({ ic, l, d, on, danger }) => <button className="gz-li" style={{ width: '100%', textAlign: 'left', color: danger ? 'var(--danger-text)' : undefined }} onClick={on}><span className="gz-iconbtn" style={{ width: 40, height: 40, background: 'var(--surface-soft)', color: 'inherit', flexShrink: 0 }}><Ic n={ic} s={20} /></span><span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{l}</span>{d && <span className="gz-cap gz-mute">{d}</span>}</span></button>;
         const Confirm = ({ ic, h, p, cta, go }) => (
           <div style={{ textAlign: 'center', padding: '8px 0 4px', animation: 'gzFade 180ms var(--ease-out)' }}>
@@ -147,7 +174,7 @@ function ThreadView({ app, t }) {
                 <Row ic="prohibit" l={`Block ${fn}`} d="They can't message you or see your listings" on={() => setMenu('block')} danger />
               </div>
             )}
-            {menu === 'cancel' && <Confirm ic="x-circle" h="Cancel your offer?" p={`${fn} will be told you're no longer interested. ${t.status === 'reserved' ? 'The reservation and meetup will be released.' : ''}${t.escrow && t.escrow.state === 'held' ? ` Your ${gzNaira(t.escrow.amt)} in escrow will be refunded to your wallet.` : ''}`} cta="Cancel offer" go={() => { const held = t.escrow && t.escrow.state === 'held'; if (held) app.walletTx('refund', t.escrow.amt, 'Refund · ' + it.title, { item: it.title, reason: 'Offer cancelled' }); updateThread(t.id, { status: 'cancelled', meet: null, escrow: held ? { ...t.escrow, state: 'refunded' } : t.escrow, msgs: [...t.msgs, { me: true, txt: held ? 'Offer withdrawn. Escrow refunded.' : 'Offer withdrawn.' }] }); close(); toast({ msg: held ? `Offer cancelled. ${gzNaira(t.escrow.amt)} refunded to your wallet` : 'Offer cancelled', icon: 'x-circle' }); }} />}
+            {menu === 'cancel' && <Confirm ic="x-circle" h="Cancel your offer?" p={`${fn} will be told you're no longer interested. ${t.status === 'reserved' ? 'The reservation and meetup will be released.' : ''}${t.escrow && t.escrow.state === 'held' ? ` Your ${gzNaira(t.escrow.amt)} in escrow will be refunded to your wallet.` : ''}`} cta="Cancel offer" go={() => { if (t.live) { close(); act('cancel', {}, 'Offer cancelled'); return; } const held = t.escrow && t.escrow.state === 'held'; if (held) app.walletTx('refund', t.escrow.amt, 'Refund · ' + it.title, { item: it.title, reason: 'Offer cancelled' }); updateThread(t.id, { status: 'cancelled', meet: null, escrow: held ? { ...t.escrow, state: 'refunded' } : t.escrow, msgs: [...t.msgs, { me: true, txt: held ? 'Offer withdrawn. Escrow refunded.' : 'Offer withdrawn.' }] }); close(); toast({ msg: held ? `Offer cancelled. ${gzNaira(t.escrow.amt)} refunded to your wallet` : 'Offer cancelled', icon: 'x-circle' }); }} />}
             {menu === 'block' && <Confirm ic="prohibit" h={`Block ${fn}?`} p="This chat will be removed and they won't be able to contact you. You can unblock them in Settings." cta={`Block ${fn}`} go={() => { close(); blockSeller(t.seller); }} />}
             {menu === 'delete' && <Confirm ic="trash" h="Delete this chat?" p="Messages and your offer history with this seller will be removed from your inbox." cta="Delete chat" go={() => { close(); deleteThread(t.id); toast({ msg: 'Chat deleted', icon: 'trash' }); }} />}
           </Sheet>

@@ -1,7 +1,7 @@
 const GZ_BUYERS = { bisi: { name: 'Bisi K.', verified: true, rating: 4.9 }, emeka: { name: 'Emeka N.', verified: false, rating: 4.4 }, zainab: { name: 'Zainab Y.', verified: true, rating: 4.7 } };
-const GZ_OFF_ST = { new: { t: 'New offer', c: 'cobalt' }, countered: { t: 'Countered', c: 'warn' }, accepted: { t: 'Accepted', c: 'ok' }, booked: { t: 'Inspection booked', c: 'cobalt' }, confirmed: { t: 'Meetup confirmed', c: 'warn' }, paid: { t: 'Paid', c: 'ok' }, declined: { t: 'Declined', c: 'dead' } };
+const GZ_OFF_ST = { new: { t: 'New offer', c: 'cobalt' }, countered: { t: 'Countered', c: 'warn' }, accepted: { t: 'Accepted', c: 'ok' }, booked: { t: 'Inspection booked', c: 'cobalt' }, confirmed: { t: 'Meetup confirmed', c: 'warn' }, paid: { t: 'Paid', c: 'ok' }, sold: { t: 'Sold', c: 'ok' }, declined: { t: 'Declined', c: 'dead' }, withdrawn: { t: 'Withdrawn', c: 'dead' } };
 const GZ_PROMO_HRS = [2, 6, 12];
-const GZ_LIVE = ['accepted', 'booked', 'confirmed', 'paid'];
+const GZ_OFF_LIVE = ['accepted', 'booked', 'confirmed', 'paid'];
 const gzPct = (a, b) => Math.round((1 - a / b) * 100);
 
 function CounterSheet({ o, m, onClose, onSend }) {
@@ -43,8 +43,11 @@ function ListingOffersView({ app, m }) {
   const [counter, setCounter] = useState(null), [promo, setPromo] = useState(false);
   const list = sellOffers.filter((o) => o.mineId === m.id).sort((a, b) => b.amt - a.amt);
   const P = promos[m.id] && promos[m.id].end > now ? promos[m.id] : null;
-  const savers = m.saves || 0, exp = m.exp <= now, accepted = list.find((o) => GZ_LIVE.includes(o.status));
+  const savers = m.saves || 0, exp = m.exp <= now, accepted = list.find((o) => GZ_OFF_LIVE.includes(o.status));
   const upd = (id, ch) => setSellOffers((xs) => xs.map((x) => x.id === id ? { ...x, ...ch } : x));
+  const [busy, setBusy] = useState(false);
+  const act = (id, a, extra, msg) => { setBusy(true); return app.liveAct(id, a, extra, msg).then((ok) => { setBusy(false); return ok; }); };
+  const chat = (o) => { setListing(null); app.setThread(o.id); };
   return (
     <div className="gz-full">
       <Header title="Offers" sub={m.title} left={<button className="gz-iconbtn" onClick={() => setListing(null)} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
@@ -55,35 +58,38 @@ function ListingOffersView({ app, m }) {
         </div>
         <div className="gz-label" style={{ marginTop: 12 }}>Offers from buyers{list.length ? ` (${list.length})` : ''}</div>
         {!list.length && <div className="gz-sm gz-mute">{exp ? 'No offers. Relist the item to get new offers.' : 'No offers yet. Send an offer to people who saved it to get things moving.'}</div>}
-        {list.map((o) => { const fn = o.buyer.name.split(' ')[0], st = GZ_OFF_ST[o.status], deal = GZ_LIVE.includes(o.status) && o.counter ? o.counter : o.amt, off = gzPct(deal, m.price); return (
+        {list.map((o) => { const fn = o.buyer.name.split(' ')[0], st = GZ_OFF_ST[o.status], deal = GZ_OFF_LIVE.includes(o.status) && o.counter ? o.counter : o.amt, off = gzPct(deal, m.price); return (
           <div key={o.id} style={{ border: '1px solid var(--hairline-light)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, opacity: o.status === 'declined' ? 0.55 : 1 }}>
             <div className="gz-row" style={{ gap: 12 }}>
               <Avatar name={o.buyer.name} size={40} />
-              <div style={{ flex: 1, minWidth: 0 }}><div className="gz-row" style={{ gap: 6, fontWeight: 600, fontSize: 15 }}>{o.buyer.name}{o.buyer.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--cobalt)' }} />}</div><div className="gz-cap gz-mute">{o.buyer.rating} rating · {o.when}</div></div>
+              <div style={{ flex: 1, minWidth: 0 }}><div className="gz-row" style={{ gap: 6, fontWeight: 600, fontSize: 15 }}>{o.buyer.name}{o.buyer.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--cobalt)' }} />}</div><div className="gz-cap gz-mute">{o.buyer.rating ? o.buyer.rating + ' rating' : 'New on Swipas'} · {o.when}</div></div>
               <span className={'gz-badge ' + st.c}>{st.t}</span>
             </div>
             <div className="gz-between" style={{ alignItems: 'baseline' }}><span className="gz-display" style={{ fontSize: 28 }}>{gzNaira(deal)}</span><span className="gz-cap gz-mute">{deal !== o.amt ? `Offered ${gzNaira(o.amt)} · ` : ''}{off > 0 ? off + '% below your price' : 'Your full price'}</span></div>
             {o.msg && <div className="gz-msg them" style={{ alignSelf: 'flex-start', margin: 0 }}>{o.msg}</div>}
             {o.sold && <div className="gz-cap gz-mute">Closed automatically. The item sold to another buyer.</div>}
             {o.status === 'countered' && <div className="gz-cap gz-mute">You countered at {gzNaira(o.counter)}. Waiting for {fn}.</div>}
-            {['booked', 'confirmed'].includes(o.status) && o.meet && <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="map-pin" fill s={20} style={{ flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{o.meet.spot}</div><div className="gz-cap gz-mute">{o.meet.when}</div><div className="gz-row gz-cap" style={{ gap: 6, marginTop: 6, color: 'var(--success)' }}><Ic n="shield-check" fill s={14} /><span>{gzNaira(deal)} secured in escrow</span></div></div></div>}
+            {['booked', 'confirmed'].includes(o.status) && o.meet && <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="map-pin" fill s={20} style={{ flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{o.meet.spot}</div><div className="gz-cap gz-mute">{o.meet.when}</div>{!o.live && <div className="gz-row gz-cap" style={{ gap: 6, marginTop: 6, color: 'var(--success)' }}><Ic n="shield-check" fill s={14} /><span>{gzNaira(deal)} secured in escrow</span></div>}</div></div>}
             {o.status === 'booked' && <button className="gz-btn primary block" style={{ height: 44, fontSize: 15 }} onClick={() => app.sellerConfirm(o.id)}>Confirm meetup</button>}
-            {o.status === 'confirmed' && <div className="gz-cap gz-mute">Waiting for {fn} to inspect the item and release payment. Only hand it over once you see it released.</div>}
+            {o.status === 'confirmed' && <div className="gz-cap gz-mute">{o.live ? `Meet ${fn}, let them check the item, and get paid. Then mark it as sold.` : `Waiting for ${fn} to inspect the item and release payment. Only hand it over once you see it released.`}</div>}
             {o.status === 'paid' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="check-circle" fill s={18} style={{ flexShrink: 0, color: 'var(--success)' }} /><span>{fn} released {gzNaira(deal)} from escrow. Your payout is on its way to your bank account.</span></div>}
             {o.status === 'paid' && <button className="gz-btn outline block" style={{ height: 44, fontSize: 15 }} onClick={() => app.setReceipt(gzSaleReceipt(o, m))}><Ic n="receipt" s={18} />View receipt</button>}
-            {o.status === 'accepted' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="calendar-check" s={18} style={{ flexShrink: 0 }} /><span>{fn} will book an inspection and secure {gzNaira(o.counter || o.amt)} in escrow. You'll be notified.</span></div>}
+            {o.status === 'accepted' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="calendar-check" s={18} style={{ flexShrink: 0 }} /><span>{o.live ? `${fn} will pick a meetup spot and time. You'll be notified.` : `${fn} will book an inspection and secure ${gzNaira(o.counter || o.amt)} in escrow. You'll be notified.`}</span></div>}
+            {o.live && o.status === 'sold' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="check-circle" fill s={18} style={{ flexShrink: 0, color: 'var(--success)' }} /><span>Sold to {fn} for {gzNaira(deal)}.</span></div>}
+            {o.live && ['accepted', 'booked', 'confirmed'].includes(o.status) && <button className="gz-btn outline block" style={{ height: 44, fontSize: 15 }} disabled={busy} onClick={() => act(o.id, 'sold', {}, `Marked as sold to ${fn}`)}><Ic n="seal-check" s={18} />Mark as sold</button>}
+            {o.live && o.status !== 'withdrawn' && <button className="gz-btn ghost block" style={{ height: 40, fontSize: 14 }} onClick={() => chat(o)}><Ic n="chat-circle-text" s={18} />Message {fn}{o.unread ? ` (${o.unread} new)` : ''}</button>}
             {o.status === 'new' && !accepted && (
               <div className="gz-row" style={{ gap: 8 }}>
-                <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} onClick={() => { upd(o.id, { status: 'declined' }); toast({ msg: `Declined ${fn}'s offer`, icon: 'x-circle' }); }}>Decline</button>
+                <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={busy} onClick={() => { if (o.live) return act(o.id, 'decline', {}, `Declined ${fn}'s offer`); upd(o.id, { status: 'declined' }); toast({ msg: `Declined ${fn}'s offer`, icon: 'x-circle' }); }}>Decline</button>
                 <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} onClick={() => setCounter(o)}>Counter</button>
-                <button className="gz-btn primary" style={{ flex: 1, height: 44, fontSize: 15 }} onClick={() => { upd(o.id, { status: 'accepted' }); toast({ msg: `Accepted ${gzNaira(o.amt)} from ${fn}`, icon: 'check-circle' }); }}>Accept</button>
+                <button className="gz-btn primary" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={busy} onClick={() => { if (o.live) return act(o.id, 'accept', {}, `Accepted ${gzNaira(o.amt)} from ${fn}`); upd(o.id, { status: 'accepted' }); toast({ msg: `Accepted ${gzNaira(o.amt)} from ${fn}`, icon: 'check-circle' }); }}>Accept</button>
               </div>
             )}
           </div>
         ); })}
         {accepted && !m.sold && list.some((o) => o.status === 'new') && <div className="gz-cap gz-mute">Other offers are on hold while your deal with {accepted.buyer.name.split(' ')[0]} is in progress.</div>}
-        <div className="gz-label" style={{ marginTop: 12 }}>Your offer to savers</div>
-        {P ? (
+        {!GZ_LIVE && <div className="gz-label" style={{ marginTop: 12 }}>Your offer to savers</div>}
+        {GZ_LIVE ? null : P ? (
           <div style={{ ...acctCard, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="gz-row" style={{ gap: 10 }}><Ic n="megaphone" s={22} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600, fontSize: 15 }}>{gzNaira(P.amt)} sent to {P.sent} buyers</div><div className="gz-cap gz-mute">{P.pct}% off · ends in {gzClock(P.end - now)}</div></div></div>
             <button className="gz-btn outline block" style={{ height: 44, fontSize: 15 }} onClick={() => { setPromos((x) => { const n = { ...x }; delete n[m.id]; return n; }); toast({ msg: 'Offer to savers cancelled', icon: 'x-circle' }); }}>Cancel offer</button>
@@ -96,7 +102,7 @@ function ListingOffersView({ app, m }) {
           </div>
         )}
       </div></div>
-      {counter && <CounterSheet o={counter} m={m} onClose={() => setCounter(null)} onSend={(amt) => { upd(counter.id, { status: 'countered', counter: amt }); toast({ msg: `Countered at ${gzNaira(amt)}`, icon: 'arrows-left-right' }); const id = counter.id; setCounter(null); setTimeout(() => { upd(id, { status: 'accepted' }); toast({ msg: `${counter.buyer.name.split(' ')[0]} accepted ${gzNaira(amt)}`, icon: 'check-circle' }); }, 4000); }} />}
+      {counter && <CounterSheet o={counter} m={m} onClose={() => setCounter(null)} onSend={(amt) => { if (counter.live) { const id = counter.id; setCounter(null); act(id, 'counter', { amount: amt }, `Countered at ${gzNaira(amt)}`); return; } upd(counter.id, { status: 'countered', counter: amt }); toast({ msg: `Countered at ${gzNaira(amt)}`, icon: 'arrows-left-right' }); const id = counter.id; setCounter(null); setTimeout(() => { upd(id, { status: 'accepted' }); toast({ msg: `${counter.buyer.name.split(' ')[0]} accepted ${gzNaira(amt)}`, icon: 'check-circle' }); }, 4000); }} />}
       {promo && <PromoSheet m={m} savers={savers} onClose={() => setPromo(false)} onSend={({ amt, pct, hrs }) => { setPromos((x) => ({ ...x, [m.id]: { amt, pct, sent: savers, end: Date.now() + hrs * GZ_H } })); setPromo(false); toast({ msg: `Offer sent to ${savers} buyers`, icon: 'megaphone' }); }} />}
     </div>
   );
@@ -104,7 +110,7 @@ function ListingOffersView({ app, m }) {
 
 function SellingInbox({ app }) {
   const { sellOffers, mine, promos, now, setListing } = app;
-  const held = (o) => sellOffers.some((x) => x.mineId === o.mineId && GZ_LIVE.includes(x.status));
+  const held = (o) => sellOffers.some((x) => x.mineId === o.mineId && GZ_OFF_LIVE.includes(x.status));
   const rows = [...sellOffers].sort((a, b) => (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1));
   const live = mine.filter((m) => promos[m.id] && promos[m.id].end > now);
   if (!rows.length && !live.length) return <div className="gz-sm gz-mute" style={{ padding: '40px 32px', textAlign: 'center' }}>Offers on your listings appear here.</div>;
@@ -120,8 +126,8 @@ function SellingInbox({ app }) {
         <button key={o.id} className="gz-li" onClick={() => { app.seenOffers(o.id); setListing(m.id); }}>
           <div style={{ position: 'relative' }}><Thumb item={m} size={56} /><div style={{ position: 'absolute', right: -4, bottom: -4 }}><Avatar name={o.buyer.name} size={24} /></div></div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="gz-between" style={{ alignItems: 'center' }}><span style={{ fontWeight: 600, fontSize: 15 }}>{o.buyer.name}</span>{o.status === 'new' && !o.seen && !held(o) && <span className="gz-dot" style={{ position: 'static' }}>1</span>}</div>
-            <div className="gz-sm gz-mute" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{GZ_LIVE.includes(o.status) && o.counter ? `Agreed at ${gzNaira(o.counter)} (offered ${gzNaira(o.amt)})` : `Offered ${gzNaira(o.amt)}`} on {m.title}</div>
+            <div className="gz-between" style={{ alignItems: 'center' }}><span style={{ fontWeight: 600, fontSize: 15 }}>{o.buyer.name}</span>{((o.status === 'new' && !o.seen && !held(o)) || o.unread > 0) && <span className="gz-dot" style={{ position: 'static' }}>{o.unread || 1}</span>}</div>
+            <div className="gz-sm gz-mute" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{GZ_OFF_LIVE.includes(o.status) && o.counter ? `Agreed at ${gzNaira(o.counter)} (offered ${gzNaira(o.amt)})` : `Offered ${gzNaira(o.amt)}`} on {m.title}</div>
             <div style={{ marginTop: 6 }}><span className={'gz-badge ' + st.c}>{st.t}</span></div>
           </div>
         </button>
@@ -129,5 +135,5 @@ function SellingInbox({ app }) {
     </div>
   );
 }
-const gzNewOffers = (xs) => xs.filter((o) => o.status === 'new' && !o.seen && !xs.some((x) => x.mineId === o.mineId && GZ_LIVE.includes(x.status))).length;
-Object.assign(window, { ListingOffersView, SellingInbox, GZ_BUYERS, gzNewOffers, GZ_LIVE });
+const gzNewOffers = (xs) => xs.filter((o) => o.status === 'new' && !o.seen && !xs.some((x) => x.mineId === o.mineId && GZ_OFF_LIVE.includes(x.status))).length;
+Object.assign(window, { ListingOffersView, SellingInbox, GZ_BUYERS, gzNewOffers, GZ_OFF_LIVE });

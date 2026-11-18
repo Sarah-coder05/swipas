@@ -78,6 +78,17 @@ function gzLiveLocate(zoneId) {
     return GZ_ZONE_LL[zoneId] || GZ_ZONE_LL.amac;
   };
   if (gzLive.loc) return Promise.resolve(gzLive.loc);
+  // In the phone app, ask the phone itself (one "Swipas would like to use your location" prompt).
+  // The web page's own location prompt would say "localhost".
+  const cap = window.Capacitor;
+  if (cap && typeof cap.nativePromise === 'function') {
+    return Promise.race([
+      cap.nativePromise('Geolocation', 'getCurrentPosition', { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 })
+        .then((p) => (gzLive.loc = [p.coords.latitude, p.coords.longitude]))
+        .catch(() => fallback()),
+      new Promise((res) => setTimeout(() => res(fallback()), 9000)),
+    ]);
+  }
   return new Promise((res) => {
     if (!navigator.geolocation) return res(fallback());
     const t = setTimeout(() => res(fallback()), 8000);
@@ -163,9 +174,82 @@ async function gzLiveMine() {
     gzSb().rpc('my_listing_saves'),
   ]);
   const saves = Object.fromEntries((sv || []).map((r) => [r.listing_id, r.saves]));
-  return (data || []).map((r) => ({ ...gzLiveItem(r, true), views: 0, offers: 0, saves: saves[r.id] || 0, sold: r.status === 'sold' ? r.price : undefined }));
+  const items = (data || []).map((r) => ({ ...gzLiveItem(r, true), views: 0, offers: 0, saves: saves[r.id] || 0, sold: r.status === 'sold' ? r.price : undefined }));
+  gzLiveRemember(items);
+  return items;
 }
 async function gzLiveRelist(id) { const { data, error } = await gzSb().rpc('relist_listing', { p_id: id }); return error ? null : Date.parse(data); }
 async function gzLiveRemove(id) { const { error } = await gzSb().from('listings').update({ status: 'removed' }).eq('id', id); return !error; }
 
+/* ── Offers and chat ─────────────────────────────────────────────────────── */
+// One conversation per buyer per listing (table `offers`), with its messages. The buyer sees it
+// under Inbox → Buying, the seller on the listing's offers page. Both update live.
+const gzSeenKey = 'swipas-seen';
+const gzSeen = () => { try { return JSON.parse(localStorage.getItem(gzSeenKey) || '{}'); } catch (_) { return {}; } };
+function gzLiveMarkSeen(id) { try { const s = gzSeen(); s[id] = new Date().toISOString(); localStorage.setItem(gzSeenKey, JSON.stringify(s)); } catch (_) {} }
+const gzLiveAgo = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' d ago'; };
+
+async function gzLiveOffers() {
+  const me = gzLive.me; if (!me) return null;
+  const { data: offers, error } = await gzSb().from('offers')
+    .select('*, listings(*), buyer:profiles!offers_buyer_id_fkey(name), seller:profiles!offers_seller_id_fkey(name)')
+    .order('updated_at', { ascending: false }).limit(200);
+  if (error) { console.warn('offers', error.message); return null; }
+  const ids = offers.map((o) => o.id);
+  const { data: msgs } = ids.length ? await gzSb().from('messages').select('*').in('offer_id', ids).order('created_at').limit(2000) : { data: [] };
+  const seen = gzSeen(), byOffer = {};
+  (msgs || []).forEach((m) => (byOffer[m.offer_id] = byOffer[m.offer_id] || []).push(m));
+  const threads = [], sellOffers = [];
+  for (const o of offers) {
+    if (!o.listings) continue;
+    const iSell = o.seller_id === me.id, other = iSell ? o.buyer_id : o.seller_id;
+    const otherName = (iSell ? o.buyer : o.seller) && (iSell ? o.buyer : o.seller).name;
+    gzLiveSeller(other, otherName);
+    gzLiveRemember([gzLiveItem({ ...o.listings, seller_name: o.seller && o.seller.name }, iSell)]);
+    const list = byOffer[o.id] || [];
+    const unread = list.filter((m) => m.sender_id !== me.id && (!seen[o.id] || m.created_at > seen[o.id])).length;
+    const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null;
+    const buyerSt = { pending: 'pending', countered: 'countered', accepted: meet ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
+    threads.push({
+      id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,
+      deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale,
+      msgs: list.map((m) => ({ me: m.sender_id === me.id, txt: m.body, at: m.created_at })), unread, updated: o.updated_at,
+    });
+    if (iSell) {
+      const sellSt = { pending: 'new', countered: 'countered', accepted: meet ? (o.meet_confirmed ? 'confirmed' : 'booked') : 'accepted', completed: 'sold', declined: 'declined', cancelled: 'withdrawn' }[o.status];
+      sellOffers.push({
+        id: o.id, live: true, mineId: o.listing_id, buyer: { id: o.buyer_id, name: gzShortName(otherName), verified: false, rating: null },
+        amt: o.amount, counter: o.counter, msg: list[0] && list[0].sender_id === o.buyer_id ? list[0].body : '', status: sellSt, meet,
+        sold: o.closed_by_sale, when: gzLiveAgo(o.created_at), seen: !!seen['o:' + o.id], unread,
+      });
+    }
+  }
+  return { threads, sellOffers };
+}
+async function gzLiveMakeOffer(listingId, amount, note) {
+  const { data, error } = await gzSb().rpc('make_offer', { p_listing: listingId, p_amount: Math.round(amount), p_note: note || '' });
+  if (error) return { ok: false, msg: /listing_not_live/.test(error.message) ? 'This listing has ended.' : /already_agreed/.test(error.message) ? 'You already have a deal on this item.' : /bad_amount/.test(error.message) ? 'Offer between ₦100 and the asking price.' : 'Could not send your offer. Check your connection and try again.' };
+  return { ok: true, id: data };
+}
+async function gzLiveRespond(id, action, extra = {}) {
+  const { error } = await gzSb().rpc('respond_offer', { p_id: id, p_action: action, p_amount: extra.amount || null, p_spot: extra.spot || null, p_when: extra.when || null });
+  if (error) return { ok: false, msg: /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
+  return { ok: true };
+}
+async function gzLiveSendMsg(offerId, body) {
+  const me = gzLive.me; if (!me) return false;
+  const { error } = await gzSb().from('messages').insert({ offer_id: offerId, sender_id: me.id, body: body.slice(0, 1000) });
+  return !error;
+}
+// Calls onChange (debounced) whenever an offer or message that this person can see changes.
+function gzLiveWatch(onChange) {
+  let t = null; const fire = () => { clearTimeout(t); t = setTimeout(onChange, 250); };
+  const ch = gzSb().channel('swipas-offers')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, fire)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, fire)
+    .subscribe();
+  return () => { clearTimeout(t); gzSb().removeChannel(ch); };
+}
+
+Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen });
 Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveRemove });

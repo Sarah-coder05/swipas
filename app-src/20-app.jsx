@@ -47,6 +47,17 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const toggleSave = (it) => setSaved((s) => { const on = !s.includes(it.id); if (GZ_LIVE) gzLiveSetSave(it.id, on); return on ? [it.id, ...s] : s.filter((x) => x !== it.id); });
   const updateThread = (id, patch) => setThreads((ts) => ts.map((x) => x.id === id ? { ...x, ...patch } : x));
   const sendOffer = (it, amt, note) => {
+    if (GZ_LIVE) {
+      const seller = GZ_SELLERS[it.seller];
+      setSheet(null);
+      if (!ids.includes(it.id)) { setDecided((d) => [...d, { id: it.id, act: 'offer' }]); setSwipes((n) => n + 1); gzLiveSwipe(it.id, 'offer'); }
+      gzLiveMakeOffer(it.id, amt, note).then((r) => {
+        if (!r.ok) return toast({ msg: r.msg, icon: 'warning-circle' });
+        toast({ msg: `Offer of ${gzNaira(amt)} sent to ${seller ? seller.name.split(' ')[0] : 'the seller'}`, icon: 'paper-plane-tilt', act: 'Open', open: r.id });
+        liveOffers();
+      });
+      return;
+    }
     const id = 'th' + Date.now();
     const seller = GZ_SELLERS[it.seller];
     setThreads((ts) => [{ id, itemId: it.id, seller: it.seller, offer: amt, status: 'pending', msgs: [{ me: true, txt: note }] }, ...ts.filter((x) => x.itemId !== it.id)]);
@@ -99,6 +110,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     });
   }, [sellOffers]);
   const sellerConfirm = (id) => {
+    if (GZ_LIVE) { liveAct(id, 'confirm', {}, 'Meetup confirmed. The buyer has been told.'); return; }
     const o = sellOffers.find((x) => x.id === id);
     if (!o || o.status !== 'booked') return;
     const m = mine.find((x) => x.id === o.mineId), fn = o.buyer.name.split(' ')[0], amt = o.counter || o.amt, spot = o.meet.spot.split(',')[0];
@@ -128,7 +140,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     if (block) setAcctState((a) => ({ ...a, blocked: [{ name: GZ_SELLERS[item.seller].name, when: 'Today' }, ...a.blocked] }));
     toast({ msg: block ? 'Report sent. Seller blocked.' : 'Report sent. Listing hidden.', icon: 'flag' });
   };
-  const openThread = (id) => { setThread(id); if (id) updateThread(id, { unread: 0 }); };
+  const openThread = (id) => { setThread(id); if (id) { updateThread(id, { unread: 0 }); if (GZ_LIVE) gzLiveMarkSeen(id); } };
   const deleteThread = (id) => { setThread(null); setThreads((ts) => ts.filter((x) => x.id !== id)); };
   const blockSeller = (sid) => { setAcctState((s) => ({ ...s, blocked: [{ name: GZ_SELLERS[sid].name, when: 'Today' }, ...s.blocked.filter((b) => b.name !== GZ_SELLERS[sid].name)] })); setThread(null); setThreads((ts) => ts.filter((x) => x.seller !== sid)); toast({ msg: `${GZ_SELLERS[sid].name.split(' ')[0]} blocked. Chat removed.`, icon: 'prohibit' }); };
 
@@ -137,7 +149,43 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     const [feed, sv, my] = await Promise.all([gzLiveFeed(f.km), gzLiveSaved(), gzLiveMine()]);
     if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); }
     setSaved(sv); setSeenSaved(sv); setMine(my); setDecided([]); setLiveV((v) => v + 1);
+    liveOffers();
   };
+  // Live offers and chat: load, compare with what we had, and tell the person what changed.
+  const offPrev = useRef(null);
+  const liveOffers = async () => {
+    const r = await gzLiveOffers(); if (!r) return;
+    const prev = offPrev.current, nm = (id) => (GZ_SELLERS[id] ? GZ_SELLERS[id].name.split(' ')[0] : 'Someone');
+    if (prev) r.threads.forEach((t) => {
+      const p = prev[t.id], it = gzFind(t.itemId), title = it ? it.title : 'your item', who = nm(t.seller);
+      const base = t.role === 'seller' ? { listingId: t.itemId } : { threadId: t.id };
+      if (!p) { if (t.role === 'seller') notify({ icon: 'hand-coins', title: `New offer: ${gzNaira(t.offer)}`, body: `${who} made an offer on ${title}.`, act: 'View offer', ...base }); return; }
+      let said = false;
+      if (p.raw !== t.raw || (p.raw === 'pending' && p.offer !== t.offer)) {
+        said = true;
+        if (t.role === 'buyer') {
+          if (t.raw === 'accepted') notify({ icon: 'check-circle', title: `${who} accepted your offer`, body: `${gzNaira(t.deal)} for ${title}. Pick a meetup spot and time.`, act: 'Open chat', ...base });
+          else if (t.raw === 'countered') notify({ icon: 'arrows-left-right', title: `${who} countered at ${gzNaira(t.counter)}`, body: `For ${title}. You can accept or make a new offer.`, act: 'Open chat', ...base });
+          else if (t.raw === 'declined') notify({ icon: 'x-circle', title: t.closedBySale ? `${title} was sold` : `${who} declined your offer`, body: t.closedBySale ? 'It sold to another buyer.' : `For ${title}. You can make a new offer while it's live.`, ...base });
+          else if (t.raw === 'completed') notify({ icon: 'seal-check', title: `${who} marked it as sold`, body: `${title} for ${gzNaira(t.deal)}.`, ...base });
+          else said = false;
+        } else if (t.raw === 'cancelled') notify({ icon: 'x-circle', title: `${who} cancelled their offer`, body: `For ${title}.`, ...base });
+        else if (t.raw === 'pending') notify({ icon: 'hand-coins', title: `New offer: ${gzNaira(t.offer)}`, body: `${who} made an offer on ${title}.`, act: 'View offer', ...base });
+        else said = false;
+      }
+      if (!said && t.role === 'seller' && t.meet && (!p.meet || p.meet.spot !== t.meet.spot || p.meet.when !== t.meet.when)) { said = true; notify({ icon: 'calendar-check', title: `${who} picked a meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}. Confirm it on the offer.`, act: 'Confirm meetup', ...base }); }
+      if (!said && t.role === 'buyer' && t.confirmed && !p.confirmed) { said = true; notify({ icon: 'calendar-check', title: `${who} confirmed the meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}.`, ...base }); }
+      const last = t.msgs[t.msgs.length - 1];
+      if (!said && t.msgs.length > p.n && last && !last.me && thread !== t.id) notify({ icon: 'chat-circle-text', title: who, body: last.txt, threadId: t.id });
+    });
+    offPrev.current = Object.fromEntries(r.threads.map((t) => [t.id, { raw: t.raw, offer: t.offer, meet: t.meet, confirmed: t.confirmed, n: t.msgs.length }]));
+    setThreads(r.threads.map((t) => (t.id === threadRef.current ? { ...t, unread: 0 } : t)));
+    if (threadRef.current) gzLiveMarkSeen(threadRef.current);
+    setSellOffers(r.sellOffers.map((o) => (o.id === threadRef.current ? { ...o, unread: 0 } : o)));
+  };
+  const threadRef = useRef(null); threadRef.current = thread;
+  const liveAct = (id, action, extra, okMsg) => gzLiveRespond(id, action, extra).then((r) => { toast(r.ok ? { msg: okMsg, icon: 'check-circle' } : { msg: r.msg, icon: 'warning-circle' }); liveOffers(); return r.ok; });
+  useEffect(() => { if (!GZ_LIVE || onb || !liveReady) return; liveOffers(); return gzLiveWatch(liveOffers); }, [onb, liveReady]);
   const gzLiveAfterOnb = async (r) => {
     if (r && !r.existing) await gzLiveSaveProfile({ name: r.fullName, zoneId: r.zoneId, zoneName: r.zone, cats: r.cats });
     liveLoad();
@@ -148,8 +196,8 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   }, []);
   useEffect(() => { if (GZ_LIVE && !onb && liveReady) gzLiveFeed(f.km).then((feed) => { if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); setLiveV((v) => v + 1); } }); }, [f.km]);
   useEffect(() => { if (!GZ_LIVE) return; const h = () => { if (document.visibilityState === 'visible' && gzLive.profile) liveLoad(); }; document.addEventListener('visibilitychange', h); return () => document.removeEventListener('visibilitychange', h); }, []);
-  const seenOffers = (oid) => setSellOffers((xs) => xs.some((x) => x.id === oid && !x.seen) ? xs.map((x) => x.id === oid ? { ...x, seen: true } : x) : xs);
-  const app = { seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
+  const seenOffers = (oid) => (GZ_LIVE && gzLiveMarkSeen('o:' + oid), setSellOffers((xs) => xs.some((x) => x.id === oid && !x.seen) ? xs.map((x) => x.id === oid ? { ...x, seen: true } : x) : xs));
+  const app = { liveAct, liveOffers, seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
   const unread = threads.filter((x) => x.unread > 0).length + gzNewOffers(sellOffers);
   const th = threads.find((x) => x.id === thread);
   const sItem = sheet && sheet.item;
