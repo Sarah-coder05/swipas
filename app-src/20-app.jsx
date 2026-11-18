@@ -176,7 +176,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
       if (!said && t.role === 'seller' && t.meet && (!p.meet || p.meet.spot !== t.meet.spot || p.meet.when !== t.meet.when)) { said = true; notify({ icon: 'calendar-check', title: `${who} picked a meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}. Confirm it on the offer.`, act: 'Confirm meetup', ...base }); }
       if (!said && t.role === 'buyer' && t.confirmed && !p.confirmed) { said = true; notify({ icon: 'calendar-check', title: `${who} confirmed the meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}.`, ...base }); }
       const last = t.msgs[t.msgs.length - 1];
-      if (!said && t.msgs.length > p.n && last && !last.me && thread !== t.id) notify({ icon: 'chat-circle-text', title: who, body: last.txt, threadId: t.id });
+      if (!said && t.msgs.length > p.n && last && !last.me && threadRef.current !== t.id) notify({ icon: 'chat-circle-text', title: who, body: last.txt, threadId: t.id });
     });
     offPrev.current = Object.fromEntries(r.threads.map((t) => [t.id, { raw: t.raw, offer: t.offer, meet: t.meet, confirmed: t.confirmed, n: t.msgs.length }]));
     setThreads(r.threads.map((t) => (t.id === threadRef.current ? { ...t, unread: 0 } : t)));
@@ -185,7 +185,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   };
   const threadRef = useRef(null); threadRef.current = thread;
   const liveAct = (id, action, extra, okMsg) => gzLiveRespond(id, action, extra).then((r) => { toast(r.ok ? { msg: okMsg, icon: 'check-circle' } : { msg: r.msg, icon: 'warning-circle' }); liveOffers(); return r.ok; });
-  useEffect(() => { if (!GZ_LIVE || onb || !liveReady) return; liveOffers(); return gzLiveWatch(liveOffers); }, [onb, liveReady]);
+  useEffect(() => { if (!GZ_LIVE) return; if (onb) { offPrev.current = null; return; } if (!liveReady) return; liveOffers(); return gzLiveWatch(liveOffers); }, [onb, liveReady]);
   const gzLiveAfterOnb = async (r) => {
     if (r && !r.existing) await gzLiveSaveProfile({ name: r.fullName, zoneId: r.zoneId, zoneName: r.zone, cats: r.cats });
     liveLoad();

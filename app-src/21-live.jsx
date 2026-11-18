@@ -111,7 +111,7 @@ async function gzLiveFeed(km) {
 }
 async function gzLiveSaved() {
   const me = gzLive.me; if (!me) return [];
-  const { data } = await gzSb().from('saves').select('listing_id, created_at, listings(*, profiles(name))').order('created_at', { ascending: false }).limit(200);
+  const { data } = await gzSb().from('saves').select('listing_id, created_at, listings(*, profiles!listings_seller_id_fkey(name))').order('created_at', { ascending: false }).limit(200);
   const items = (data || []).filter((r) => r.listings).map((r) => gzLiveItem({ ...r.listings, seller_name: r.listings.profiles && r.listings.profiles.name }));
   gzLiveRemember(items);
   return items.map((i) => i.id);
