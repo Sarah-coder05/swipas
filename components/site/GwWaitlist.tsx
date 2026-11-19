@@ -5,7 +5,7 @@ import { GwSwipeCap, type CapState } from './GwSwipeCap';
 import { EMAIL_RE, NAME_RE, normEmail, type JoinResult, type Role } from '@/lib/waitlist';
 import { useT } from '@/lib/i18n';
 
-interface Signup { name: string; email: string; role?: Role }
+interface Signup { name: string; email: string; role?: Role; /** Already on the list (shown, never saved). */ dup?: boolean }
 
 interface Errors { name?: string; email?: string; cap?: string | null; submit?: string }
 
@@ -73,10 +73,11 @@ export function GwWaitlist() {
     else if (!NAME_RE.test(n.replace(/\s+/g, ' '))) x.name = t.errFull;
     if (!m) x.email = t.errEmail;
     else if (!EMAIL_RE.test(m)) x.email = t.errEmailBad;
-    else if (emailTaken) x.email = DUP_MSG;
-    if (cap !== 'ok' && !x.name && !x.email) x.cap = t.errCap;
+    if (cap !== 'ok' && !x.name && !x.email && !emailTaken) x.cap = t.errCap;
     setErr(x);
     if (Object.keys(x).length) return;
+    // Already on the list: nothing to send, just say so.
+    if (emailTaken) { setDone({ name: n, email: m, role, dup: true }); return; }
 
     setSending(true);
     let res: JoinResult;
@@ -100,7 +101,7 @@ export function GwWaitlist() {
     }
     if (res.status === 'already_joined') {
       setTaken(normEmail(m));
-      setErr({ email: DUP_MSG });
+      setDone({ name: n, email: m, role, dup: true });
       return;
     }
     const rec: Signup = { name: n, email: m, role };
@@ -119,9 +120,11 @@ export function GwWaitlist() {
       <p>{t.p}</p>
       {done ? (
         <div className="gzw-wl-done" role="status">
-          <i className="ph ph-check-circle"></i>
-          <h3>{t.doneH(String(done.name).split(' ')[0])}</h3>
-          <p>{t.doneP(done.email)}</p>
+          {done.dup
+            ? <span className="gzw-wl-love gzw-wl-emoji gzw-wl-mad" aria-hidden="true">😡</span>
+            : <span className="gzw-wl-love gzw-wl-emoji" aria-hidden="true">😍</span>}
+          <h3>{(done.dup ? t.dupH : t.doneH)(String(done.name).split(' ')[0])}</h3>
+          <p>{(done.dup ? t.dupP : t.doneP)(done.email)}</p>
           <button type="button" className="gzw-wl-link" onClick={reset}>{t.other}</button>
         </div>
       ) : (

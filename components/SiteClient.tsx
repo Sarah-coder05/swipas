@@ -17,8 +17,8 @@ const GwSite = dynamic(() => import('./site/GwSite'), { ssr: false });
 function StaticCopy({ wait }: { wait: boolean }) {
   return (
     <div className="swp-static">
-      <h1>Gone in 24 hours.</h1>
-      <p>Swipe deals nearby. Every listing ends in 24 hours.</p>
+      <h1>{en.home.h1.join(' ')}</h1>
+      <p>{en.home.lede}</p>
       {GW_CH.map((c) => (
         <section key={c.word}>
           <h2>{c.word} {c.sub}</h2>
@@ -27,7 +27,7 @@ function StaticCopy({ wait }: { wait: boolean }) {
       ))}
       <section id="get">
         <h2>{wait ? 'Be first to swipe.' : 'Start swiping.'}</h2>
-        <p>{wait ? 'Swipas launches soon. Join the waitlist and we’ll tell you the day it goes live.' : 'New listings every day. Each one gone in 24 hours.'}</p>
+        <p>{wait ? en.wl.p : en.home.liveP}</p>
       </section>
       <nav aria-label="Footer">{FOOT_LINKS.map(([k, h]) => <Link key={k} href={h}>{en.foot.links[k]}</Link>)}</nav>
     </div>

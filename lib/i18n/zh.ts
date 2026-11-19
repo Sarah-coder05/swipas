@@ -4,19 +4,40 @@ import type { Dict } from './en';
 export const zh: Dict = {
   nav: { how: '使用方法', sell: '出售', join: '加入候补名单', start: '开始滑动', language: '语言' },
   home: {
-    h1a: '24 小时', h1b: '即消失。',
-    lede: '滑动浏览附近的好物。每条商品信息 24 小时后结束。',
+    h1: ['附近的', '二手好物', '24 小时内'],
+    lede: '滑动浏览附近的二手好物。每条商品信息 24 小时后结束。',
     how: '使用方法',
     cue: '向下滚动了解更多',
     ch: [
-      { word: '滑动。', sub: '右滑收藏，左滑跳过。', body: '每张卡片都是邻居今天想要出手的物品。收藏喜欢的，跳过其余的。' },
+      { word: '滑动。', sub: '右滑收藏，左滑跳过。', body: '每张卡片都是邻居今天想要出手的二手物品。收藏喜欢的，跳过其余的。' },
       { word: '挑选。', sub: '查看完整信息。', body: '照片、成色、出售原因，以及卖家方便见面的时间。' },
       { word: '沟通。', sub: '出个价。', body: '商定价格和公共见面地点。你的电话号码始终保密。' },
       { word: '付款。', sub: '先验货，再放款。', body: '你的钱款由第三方托管。在见面时检查物品，然后再把货款放给卖家。' },
       { word: '评价。', sub: '完成交易。', body: '为这次见面打分，让下一位买家知道该信任谁。' },
     ],
-    liveH: '开始滑动。', liveP: '每天都有新商品，每件 24 小时后下架。',
+    liveH: '开始滑动。', liveP: '每天都有新的二手商品，每件 24 小时后下架。',
     soundOn: '声音已开启', soundOff: '声音已关闭', mute: '关闭滑动音效', unmute: '开启滑动音效',
+
+    vo: {
+      h: '邻居们都在说。',
+      p: '以下是在 Swipas 上买卖二手物品的示例。觉得有用就右滑，左滑看下一条。',
+      filter: '按平台筛选', all: '全部',
+      helpful: (n: number) => `你觉得有用的故事：${n} 条`,
+      count: (a: number, b: number) => `${a} / ${b}`,
+      next: '下一条', yes: '有用',
+      aria: '示例故事。使用左右方向键滑动。',
+      soldIn: (h: number) => `${h} 小时售出`,
+      away: (km: number) => `在 ${km} 公里外买到`,
+      story: (sold: boolean) => (sold ? '示例：卖家' : '示例：买家'),
+      cards: [
+        { t: '早上 9 点发布了我的球鞋，午饭前就被 Wuse 2 的一个女生取走了。24 小时绰绰有余。', item: '白色球鞋' },
+        { t: '在 Utako 右滑了一台电视，在商场见面，确认能用后放款。这是我在网上买东西最轻松的一次。', item: 'LG 50 英寸 4K 电视' },
+        { t: '一个周末卖掉了四双洞洞鞋。买家主动上门，再也不用在五个 WhatsApp 群里发帖了。', item: '麂皮 Boston 洞洞鞋' },
+        { t: '从 2 公里外的卖家那里买了一台变频空调。取货验货之前，钱一直留在应用里。正是这一点打动了我。', item: '海信 1.5 匹空调' },
+        { t: '要搬出 Gwarinpa，洗衣机得处理掉。晚上发布，第二天下午就卖出了。', item: '三星洗烘一体机' },
+        { t: '我每天早上都打开 Swipas 看看附近有什么新东西。今天是一双 18000 奈拉的藏青色拖鞋，离我家只有十分钟。', item: '藏青色拖鞋，UK 9 码' },
+      ],
+    },
   },
   dl: { appleK: '下载于', apple: 'App Store', googleK: '下载于', google: 'Google Play', soon: '应用即将上线', soonK: '即将登陆' },
   wl: {
@@ -32,6 +53,8 @@ export const zh: Dict = {
     errServer: '我们这边出了点问题，请稍后再试。',
     doneH: (first: string) => `${first}，你已加入名单。`,
     doneP: (email: string) => `Swipas 上线时，我们会发邮件到 ${email}。`,
+    dupH: (first: string) => `${first}，你已经在名单上了。`,
+    dupP: (email: string) => `${email} 之前已加入候补名单。Swipas 上线时我们会发邮件给你，无需再做任何操作。`,
     other: '使用其他邮箱',
     cap: {
       locked: '填写姓名和邮箱后解锁', ok: '已确认是真人，好球！',
@@ -40,7 +63,7 @@ export const zh: Dict = {
     },
   },
   foot: {
-    tag: '连接你身边的买家和卖家',
+    tag: '连接你身边的二手买家和卖家',
     copy: '© Swipas，2026。保留所有权利。',
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: '关于我们', press: '媒体', safety: '安全中心', prohibited: '禁售物品', terms: '使用条款', privacy: '隐私' },

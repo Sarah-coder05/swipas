@@ -78,7 +78,7 @@ export function GwFooter() {
         e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px');
         e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px');
       }}>
-        <span className="base" style={{ width: 1200, height: 295 }}>Swipas</span><span className="glow">Swipas</span>
+        <span className="base">Swipas</span><span className="glow">Swipas</span>
       </div>
     </footer>
   );

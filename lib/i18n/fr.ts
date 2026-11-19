@@ -4,19 +4,40 @@ import type { Dict } from './en';
 export const fr: Dict = {
   nav: { how: 'Comment ça marche', sell: 'Vendre', join: 'Rejoindre la liste', start: 'Commencer à swiper', language: 'Langue' },
   home: {
-    h1a: 'Parti en', h1b: '24 heures.',
-    lede: 'Swipez les bonnes affaires près de chez vous. Chaque annonce expire en 24 heures.',
+    h1: ['Occasions', 'du quartier', 'en 24 h'],
+    lede: 'Swipez les bonnes affaires d’occasion près de chez vous. Chaque annonce expire en 24 heures.',
     how: 'Comment ça marche',
     cue: 'Faites défiler pour découvrir',
     ch: [
-      { word: 'Swipez.', sub: 'À droite pour garder. À gauche pour passer.', body: 'Chaque carte est un objet dont un voisin veut se séparer aujourd’hui. Gardez ce qui vous plaît, ignorez le reste.' },
+      { word: 'Swipez.', sub: 'À droite pour garder. À gauche pour passer.', body: 'Chaque carte est un objet d’occasion dont un voisin veut se séparer aujourd’hui. Gardez ce qui vous plaît, ignorez le reste.' },
       { word: 'Choisissez.', sub: 'Découvrez tous les détails.', body: 'Photos, état, raison de la vente et disponibilités du vendeur pour se rencontrer.' },
       { word: 'Discutez.', sub: 'Faites une offre.', body: 'Mettez-vous d’accord sur un prix et un lieu de rendez-vous public. Votre numéro reste privé.' },
       { word: 'Payez.', sub: 'Inspectez, puis libérez.', body: 'Votre argent est placé sous séquestre. Vérifiez l’objet au rendez-vous, puis libérez le paiement au vendeur.' },
       { word: 'Notez.', sub: 'Concluez l’affaire.', body: 'Notez le rendez-vous pour que le prochain acheteur sache à qui faire confiance.' },
     ],
-    liveH: 'Commencez à swiper.', liveP: 'De nouvelles annonces chaque jour. Chacune disparaît en 24 heures.',
+    liveH: 'Commencez à swiper.', liveP: 'De nouvelles annonces d’occasion chaque jour. Chacune disparaît en 24 heures.',
     soundOn: 'Son activé', soundOff: 'Son désactivé', mute: 'Couper les sons de swipe', unmute: 'Activer les sons de swipe',
+
+    vo: {
+      h: 'Les voisins en parlent.',
+      p: 'Des exemples de ce que c’est d’acheter et vendre d’occasion sur Swipas. Swipez à droite si ça vous aide, à gauche pour le suivant.',
+      filter: 'Filtrer par plateforme', all: 'Tous',
+      helpful: (n: number) => `${n} ${n === 1 ? 'histoire utile' : 'histoires utiles'}`,
+      count: (a: number, b: number) => `${a} sur ${b}`,
+      next: 'Histoire suivante', yes: 'Utile',
+      aria: 'Histoires d’exemple. Utilisez les flèches gauche et droite pour swiper.',
+      soldIn: (h: number) => `Vendu en ${String(h).replace('.', ',')} h`,
+      away: (km: number) => `Acheté à ${String(km).replace('.', ',')} km`,
+      story: (sold: boolean) => (sold ? 'Exemple : un vendeur' : 'Exemple : un acheteur'),
+      cards: [
+        { t: 'J’ai publié mes baskets à 9 h et une fille de Wuse 2 est venue les chercher avant midi. 24 heures, c’est largement assez.', item: 'Baskets blanches' },
+        { t: 'J’ai swipé à droite sur une télé à Utako, on s’est vus au centre commercial, j’ai vérifié qu’elle marchait, puis j’ai libéré le paiement. Mon achat en ligne le plus simple.', item: 'Télé LG 50" 4K' },
+        { t: 'J’ai vendu quatre paires de sabots en un week-end. Les acheteurs sont venus à moi. Fini de poster dans cinq groupes WhatsApp.', item: 'Sabots Boston en daim' },
+        { t: 'J’ai acheté une clim inverter à un vendeur à 2 km. L’argent est resté dans l’appli jusqu’à ce que je l’inspecte au retrait. C’est ça qui m’a convaincue.', item: 'Clim Hisense 1,5 CV' },
+        { t: 'Je quittais Gwarinpa et la machine à laver devait partir. Publiée le soir, vendue le lendemain après-midi.', item: 'Lave-linge séchant Samsung' },
+        { t: 'J’ouvre Swipas chaque matin pour voir les nouveautés autour de moi. Aujourd’hui, des claquettes bleu marine à 18 000 ₦, à dix minutes de chez moi.', item: 'Claquettes bleu marine, UK 9' },
+      ],
+    },
   },
   dl: { appleK: 'Télécharger dans l’', apple: 'App Store', googleK: 'Disponible sur', google: 'Google Play', soon: 'Applications bientôt disponibles', soonK: 'Bientôt sur' },
   wl: {
@@ -32,6 +53,8 @@ export const fr: Dict = {
     errServer: 'Un problème est survenu de notre côté. Veuillez réessayer dans un instant.',
     doneH: (first: string) => `Vous êtes sur la liste, ${first}.`,
     doneP: (email: string) => `Nous écrirons à ${email} à l’ouverture de Swipas.`,
+    dupH: (first: string) => `Vous êtes déjà sur la liste, ${first}.`,
+    dupP: (email: string) => `${email} s’est déjà inscrit sur la liste d’attente. Nous vous écrirons à l’ouverture de Swipas, vous n’avez rien d’autre à faire.`,
     other: 'Utiliser un autre e-mail',
     cap: {
       locked: 'Saisissez votre nom et votre e-mail pour débloquer', ok: 'Humain confirmé. Joli tir.',
@@ -40,7 +63,7 @@ export const fr: Dict = {
     },
   },
   foot: {
-    tag: 'Nous relions acheteurs et vendeurs près de chez vous',
+    tag: 'Nous relions acheteurs et vendeurs d’occasion près de chez vous',
     copy: '© Swipas, 2026. Tous droits réservés.',
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'À propos', press: 'Presse', safety: 'Centre de sécurité', prohibited: 'Articles interdits', terms: 'Conditions', privacy: 'Confidentialité' },

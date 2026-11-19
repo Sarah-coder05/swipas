@@ -5,6 +5,7 @@ import { ensureAC, currentAC, setSoundPref, SOUND_EVENT, swoosh } from '@/lib/so
 import { Button, DownloadTile, NavBar } from '../ds';
 import { GwPhone } from '../phone/GwPhone';
 import { GwWaitlist } from './GwWaitlist';
+import { GwVoices } from './GwVoices';
 import { GwFooter, GwLang } from './chrome';
 import { useT } from '@/lib/i18n';
 
@@ -193,7 +194,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
               <GwSound idx={idx} />
               <div className="gzw-copy">
                 <div className={cls(0)}>
-                  <h1 className="gzw-word">{t.h1a} <span style={{ whiteSpace: 'nowrap' }}>{t.h1b}</span></h1>
+                  <h1 className="gzw-word">{t.h1.map((l, k) => k < t.h1.length - 1 ? <span key={k}>{l}<br /></span> : <span key={k} style={{ whiteSpace: 'nowrap' }}>{l}</span>)}</h1>
                   <p className="gzw-body">{t.lede}</p>
                   <div className="gzw-btns">
                     <Button variant="dark" onClick={toEnd}>{CTA}</Button>
@@ -224,10 +225,11 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
           </div>
         </div>
       </section>
+      <GwVoices />
       {wait ? (
         <GwWaitlist />
       ) : (
-        <section className="gzw-close" id="get">
+        <section className="gzw-close" id="get" style={{ paddingTop: 110 }}>
           <h2>{t.liveH}</h2>
           <p>{t.liveP}</p>
           <div className="gzw-tiles"><DownloadTile store="apple" /><DownloadTile store="google" /></div>

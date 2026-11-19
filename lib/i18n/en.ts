@@ -5,13 +5,35 @@ import { GW_CH } from '../site';
 export const en = {
   nav: { how: 'How it works', sell: 'Sell', join: 'Join waitlist', start: 'Start swiping', language: 'Language' },
   home: {
-    h1a: 'Gone in', h1b: '24 hours.',
-    lede: 'Swipe deals nearby. Every listing ends in 24 hours.',
+    /** Hero headline, one line each. The last line never wraps. */
+    h1: ['Nearby', 'secondhand', 'deals in 24hrs'],
+    lede: 'Swipe secondhand deals nearby. Every listing ends in 24 hours.',
     how: 'How it works',
     cue: 'Scroll to explore',
     ch: GW_CH,
-    liveH: 'Start swiping.', liveP: 'New listings every day. Each one gone in 24 hours.',
+    liveH: 'Start swiping.', liveP: 'New secondhand listings every day. Each one gone in 24 hours.',
     soundOn: 'Sound on', soundOff: 'Sound off', mute: 'Mute swipe sounds', unmute: 'Turn on swipe sounds',
+    /** "Neighbours are talking": example stories (see GW_VOICES in lib/site.ts). */
+    vo: {
+      h: 'Neighbours are talking.',
+      p: 'Examples of how buying and selling secondhand on Swipas works. Swipe right if it helps, left for the next one.',
+      filter: 'Filter by platform', all: 'All',
+      helpful: (n: number) => `${n} ${n === 1 ? 'story' : 'stories'} you found helpful`,
+      count: (a: number, b: number) => `${a} of ${b}`,
+      next: 'Next story', yes: 'Helpful',
+      aria: 'Example stories. Use the left and right arrow keys to swipe.',
+      soldIn: (h: number) => `Sold in ${h} hrs`,
+      away: (km: number) => `Bought ${km} km away`,
+      story: (sold: boolean): string => (sold ? 'Example seller story' : 'Example buyer story'),
+      cards: [
+        { t: 'Posted my sneakers at 9am and a girl from Wuse 2 picked them up before lunch. 24 hours is more than enough.', item: 'White court sneakers' },
+        { t: 'Swiped right on a TV in Utako, met at the mall, checked it worked, then released payment. Easiest thing I have bought online.', item: 'LG 50" 4K TV' },
+        { t: 'Cleared four pairs of clogs in one weekend. Buyers came to me. No more posting in five WhatsApp groups.', item: 'Suede Boston clogs' },
+        { t: 'Got an inverter AC from a seller 2 km away. The money sat in the app until I inspected it at pickup. That is what sold me.', item: 'Hisense 1.5 HP AC' },
+        { t: 'Moving out of Gwarinpa and the washer had to go. Listed it at night, sold it the next afternoon.', item: 'Samsung washer dryer' },
+        { t: 'I open Swipas every morning to see what is new nearby. Today it was navy slides for 18k, ten minutes from my house.', item: 'Navy slides, UK 9' },
+      ],
+    },
   },
   dl: { appleK: 'Download on the', apple: 'App Store', googleK: 'Get it on', google: 'Google Play', soon: 'Apps coming soon', soonK: 'Coming soon to' },
   wl: {
@@ -27,6 +49,8 @@ export const en = {
     errServer: 'Something went wrong on our side. Please try again in a moment.',
     doneH: (first: string) => `You’re on the list, ${first}.`,
     doneP: (email: string) => `We’ll email ${email} when Swipas opens.`,
+    dupH: (first: string) => `You’re already on the list, ${first}.`,
+    dupP: (email: string) => `${email} joined the waitlist earlier. We’ll email you when Swipas opens, so there’s nothing else to do.`,
     other: 'Use a different email',
     cap: {
       locked: 'Fill in your name and email to unlock', ok: 'Human confirmed. Nice shot.',
@@ -35,7 +59,7 @@ export const en = {
     },
   },
   foot: {
-    tag: 'Connecting buyers and sellers near you',
+    tag: 'Connecting secondhand buyers and sellers near you',
     copy: '© Swipas, 2026. All rights reserved.',
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'About', press: 'Press', safety: 'Safety centre', prohibited: 'Prohibited items', terms: 'Terms', privacy: 'Privacy' },
