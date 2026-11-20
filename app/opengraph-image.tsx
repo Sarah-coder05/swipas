@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const alt = 'Swipas. Nearby deals in 24 hrs.';
+export const alt = 'Swipas. Nearby secondhand deals in 24hrs.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -15,9 +15,10 @@ export default async function Image() {
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#000', color: '#fff', fontFamily: 'Saprona', padding: '80px 88px' }}>
         <div style={{ fontSize: 40, fontWeight: 500, letterSpacing: -0.5 }}>Swipas</div>
-        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto', fontSize: 132, fontWeight: 500, lineHeight: 1, letterSpacing: -4 }}>
-          <span>Nearby deals in</span>
-          <span>24 hrs</span>
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto', fontSize: 112, fontWeight: 500, lineHeight: 1, letterSpacing: -3 }}>
+          <span>Nearby</span>
+          <span>secondhand</span>
+          <span>deals in 24hrs</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 'auto', fontSize: 28, fontWeight: 400, color: '#d8dbe0' }}>
           <div style={{ width: 12, height: 12, borderRadius: 999, background: '#6d6cf0' }} />

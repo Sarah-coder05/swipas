@@ -1,8 +1,8 @@
 // Site-wide facts used for search engines and link previews.
 export const SITE_URL = 'https://www.swipas.com';
 export const SITE_NAME = 'Swipas';
-export const SITE_TITLE = 'Swipas. Nearby deals in 24 hrs';
-export const SITE_DESC = 'Swipe through deals near you. Every listing ends in 24 hours.';
+export const SITE_TITLE = 'Swipas. Nearby secondhand deals in 24hrs';
+export const SITE_DESC = 'Swipe secondhand deals near you. Every listing ends in 24 hours.';
 
 /** The homepage story, used by the page itself and by the server-rendered text search engines read. */
 export const GW_CH = [
