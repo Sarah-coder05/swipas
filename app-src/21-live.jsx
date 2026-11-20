@@ -241,7 +241,9 @@ async function gzLiveSendMsg(offerId, body, replyTo) {
   const row = { offer_id: offerId, sender_id: me.id, body: body.slice(0, 1000) };
   if (replyTo) row.reply_to = replyTo;
   const { error } = await gzSb().from('messages').insert(row);
-  return !error;
+  if (error) console.warn('message not sent', error);
+  // true when sent; otherwise the database's reason (empty when the phone couldn't reach it).
+  return error ? { err: error.code ? `${error.code}: ${error.message}` : '' } : true;
 }
 // Calls onChange (debounced) whenever an offer or message that this person can see changes.
 function gzLiveWatch(onChange) {

@@ -118,7 +118,7 @@ function ThreadView({ app, t }) {
     if (!draft.trim()) return;
     const txt = draft.trim(), re = reply;
     updateThread(t.id, { msgs: [...t.msgs, { me: true, txt, at: new Date().toISOString(), re: re ? { me: re.me, txt: re.txt } : null }] }); setDraft(''); setReply(null);
-    if (GZ_LIVE) gzLiveSendMsg(t.id, txt, re && re.id).then((ok) => { if (!ok) toast({ msg: 'Message not sent. Check your connection.', icon: 'warning-circle' }); app.liveOffers(); });
+    if (GZ_LIVE) gzLiveSendMsg(t.id, txt, re && re.id).then((ok) => { if (ok !== true) toast({ msg: ok && ok.err ? `Message not sent (${ok.err})` : 'Message not sent. Check your connection.', icon: 'warning-circle' }); app.liveOffers(); });
   };
   return (
     <div className="gz-full">
