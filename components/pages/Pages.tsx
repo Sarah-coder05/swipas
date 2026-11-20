@@ -41,7 +41,7 @@ export function GwpPress() {
       <section className="gwp-sec"><div className="gwp-wrap">
         <div className="gwp-cta">
           <div><h3>{t.mediaH}</h3><p>{t.mediaP}</p></div>
-          <Button variant="dark" icon={<i className="ph ph-envelope-simple" style={{ fontSize: 20 }}></i>} onClick={mail('Press')}>{EMAIL}</Button>
+          <Button variant="dark" icon={<i className="ph ph-envelope-simple" style={{ fontSize: 20 }}></i>} onClick={mail('Press')}>{t.mediaBtn}</Button>
         </div>
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
@@ -185,6 +185,7 @@ export function GwpAbout() {
       <GwpHead look="about" title={t.title} lede={t.lede} />
       <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.whatH}</h2>
+        <p className="gwp-sub">{t.whatP}</p>
         <p className="gwp-quote">{C.boiler}</p>
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
@@ -215,7 +216,7 @@ export function GwpAbout() {
             </a>
           ))}
         </div>
-        <div style={{ marginTop: 32 }}><Button variant="dark" onClick={mail('Careers')}>{EMAIL}</Button></div>
+        <div style={{ marginTop: 32 }}><Button variant="dark" onClick={mail('Careers')}>{t.cvBtn}</Button></div>
       </div></section>
     </>
   );

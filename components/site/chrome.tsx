@@ -59,7 +59,13 @@ export function GwFooter() {
     <footer className="gzw-foot">
       <div className="gzw-foot-in">
         <div className="gzw-foot-main">
-          <div className="gzw-foot-brand"><img src="/assets/swipas-logo-white.svg" alt="Swipas" style={{ height: 34, width: 'auto', display: 'block' }} /></div>
+          <Link className="gzw-foot-brand" href="/" aria-label="Swipas home" onClick={(e) => {
+            // Already on the homepage: glide back to the top instead of reloading.
+            if (location.pathname !== '/') return;
+            e.preventDefault();
+            if (location.hash) history.replaceState(null, '', '/');
+            scrollTo({ top: 0, behavior: 'smooth' });
+          }}><img src="/assets/swipas-logo-white.svg" alt="Swipas" style={{ height: 34, width: 'auto', display: 'block' }} /></Link>
           <p className="gzw-foot-legal">{t.foot.tag}</p>
           <div className="gzw-foot-copy">{t.foot.copy}</div>
         </div>
