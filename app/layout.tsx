@@ -36,12 +36,18 @@ const jsonLd = {
   ],
 };
 
+const SW_REGISTER = "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <LangProvider>{children}</LangProvider>
+        {/* Offline screen for visitors who lose their connection (public/sw.js, built by scripts/build-app.mjs). */}
+        {process.env.NODE_ENV === 'production' && (
+          <script dangerouslySetInnerHTML={{ __html: SW_REGISTER }} />
+        )}
       </body>
     </html>
   );
