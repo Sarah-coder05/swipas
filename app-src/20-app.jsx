@@ -12,7 +12,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const [thread, setThread] = useState(null);
   const [swipes, setSwipes] = useState(0);
   const [t, setT] = useState(null);
-  const [threads, setThreads] = useState(GZ_LIVE ? [] : [{ id: 'th0', itemId: 'fan', seller: 'tunde', offer: 17000, status: 'reserved', meet: { spot: GZ_SPOTS[0], when: 'Today 2–4 pm' }, escrow: { amt: 17000, method: 'card', ref: 'ESC-7Q4K2D', state: 'held' }, msgs: [{ me: true, txt: 'I can collect today' }, { me: false, txt: 'Deal. See you at Jabi Lake Mall at 2.' }, { me: true, txt: 'Reserved. See you at Jabi Lake Mall, main entrance, today 2–4 pm.' }] }]);
+  const [threads, setThreads] = useState(GZ_LIVE ? [] : [{ id: 'th0', itemId: 'fan', seller: 'tunde', offer: 17000, status: 'reserved', meet: { spot: GZ_SPOTS[0], when: 'Today 2–4 pm' }, escrow: { amt: 17000, method: 'card', ref: 'ESC-7Q4K2D', state: 'held' }, msgs: [{ me: true, txt: 'I can collect today', at: gzMinsAgo(19) }, { me: false, txt: 'Deal. See you at Jabi Lake Mall at 2.', at: gzMinsAgo(13) }, { me: true, txt: 'Reserved. See you at Jabi Lake Mall, main entrance, today 2–4 pm.', at: gzMinsAgo(7) }, { me: true, txt: 'Alright', at: gzMinsAgo(0), re: { me: false, txt: 'Deal. See you at Jabi Lake Mall at 2.' } }] }]);
   const [mine, setMine] = useState(GZ_LIVE ? [] : [
     { ...gzItem({ id: 'm1', title: 'Bluetooth speaker', price: 24000, hrs: 7.4, icon: 'speaker-hifi', hue: 260 }), views: 112, offers: 3, saves: 8 },
     { ...gzItem({ id: 'm2', title: 'Graphing calculator', price: 15000, hrs: -2, icon: 'calculator', hue: 100, cond: 'Good', cat: 'Student essentials', pics: [100, 160, 60] }), views: 48, offers: 0, saves: 5 },
@@ -60,12 +60,12 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     }
     const id = 'th' + Date.now();
     const seller = GZ_SELLERS[it.seller];
-    setThreads((ts) => [{ id, itemId: it.id, seller: it.seller, offer: amt, status: 'pending', msgs: [{ me: true, txt: note }] }, ...ts.filter((x) => x.itemId !== it.id)]);
+    setThreads((ts) => [{ id, itemId: it.id, seller: it.seller, offer: amt, status: 'pending', msgs: [{ me: true, txt: note, at: new Date().toISOString() }] }, ...ts.filter((x) => x.itemId !== it.id)]);
     if (!ids.includes(it.id)) { setDecided((d) => [...d, { id: it.id, act: 'offer' }]); setSwipes((n) => n + 1); }
     setSheet(null);
     toast({ msg: `Offer of ${gzNaira(amt)} sent to ${seller.name.split(' ')[0]}`, icon: 'paper-plane-tilt' });
     setTimeout(() => {
-      setThreads((ts) => ts.map((x) => x.id === id ? { ...x, status: 'accepted', unread: 1, msgs: [...x.msgs, { me: false, txt: 'Deal. Pick a meetup spot and time that works for you.' }] } : x));
+      setThreads((ts) => ts.map((x) => x.id === id ? { ...x, status: 'accepted', unread: 1, msgs: [...x.msgs, { me: false, txt: 'Deal. Pick a meetup spot and time that works for you.', at: new Date().toISOString() }] } : x));
       toast({ msg: `${seller.name.split(' ')[0]} accepted your offer`, icon: 'check-circle', act: 'Open', open: id });
     }, 3500);
   };
@@ -94,7 +94,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const notify = (n) => { const x = { ...n, id: 'n' + Date.now() + Math.random(), at: Date.now(), read: false }; setNotifs((xs) => [x, ...xs]); clearTimeout(pRef.current); setPush(x); pRef.current = setTimeout(() => setPush(null), n.act ? 6000 : 4200); };
   const meetupNotifs = (t, meet, amt, reschedule) => gzMeetSeq(t, meet, amt, reschedule).forEach((n) => setTimeout(() => {
     notify({ icon: n.icon, title: n.title, body: n.body, act: n.act, threadId: t.id, arrive: n.arrive, spot: meet.spot });
-    if (n.msg) setThreads((ts) => ts.map((x) => x.id === t.id ? { ...x, msgs: [...x.msgs, { me: false, txt: n.msg }], unread: (x.unread || 0) + 1 } : x));
+    if (n.msg) setThreads((ts) => ts.map((x) => x.id === t.id ? { ...x, msgs: [...x.msgs, { me: false, txt: n.msg, at: new Date().toISOString() }], unread: (x.unread || 0) + 1 } : x));
   }, n.d));
   const updSell = (id, ch) => setSellOffers((xs) => xs.map((x) => x.id === id ? { ...x, ...ch } : x));
   const sellSeen = useRef(new Set());
@@ -124,7 +124,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   };
   const openNotif = (n) => {
     setPush(null); setNotifOpen(false); setNotifs((xs) => xs.map((x) => x.id === n.id ? { ...x, read: true } : x));
-    if (n.arrive) setThreads((ts) => ts.map((x) => x.id === n.threadId ? { ...x, msgs: [...x.msgs, { me: true, txt: `I've arrived at ${n.spot.split(',')[0]}.` }] } : x));
+    if (n.arrive) setThreads((ts) => ts.map((x) => x.id === n.threadId ? { ...x, msgs: [...x.msgs, { me: true, txt: `I've arrived at ${n.spot.split(',')[0]}.`, at: new Date().toISOString() }] } : x));
     if (n.sellConfirm) sellerConfirm(n.sellConfirm);
     if (n.listingId) { setThread(null); setTab('profile'); setListing(n.listingId); }
     if (n.threadId) { setTab('inbox'); openThread(n.threadId); }

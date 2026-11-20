@@ -28,6 +28,8 @@ const gzFind = (id) => GZ_ALL.find((i) => i.id === id);
 const GZ_CATS = ['All', 'Fashion', 'Electronics', 'Appliances', 'Home'];
 const GZ_SPOTS = ['Jabi Lake Mall, main entrance', 'Ceddi Plaza, Wuse 2 entrance', 'Garki Area 1 police post'];
 const GZ_ME = { name: 'Malik A.', area: 'Wuse 2, Abuja', rating: 4.8, sales: 4, verified: true };
+/** ISO time `min` minutes ago (sample chat messages). */
+const gzMinsAgo = (min) => new Date(Date.now() - min * 60000).toISOString();
 const gzNaira = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
 const gzLeft = (exp, now) => {
   const ms = exp - now;

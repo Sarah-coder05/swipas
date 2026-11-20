@@ -65,6 +65,44 @@ function InboxScreen({ app }) {
   );
 }
 
+// Chat message time: "19:11" today, "18 Nov, 19:11" on earlier days.
+const gzMsgTime = (at) => {
+  const d = new Date(at); if (isNaN(d)) return '';
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + hm;
+};
+const GZ_REPLY_AT = 64; // px to drag a message right before letting go starts a reply
+
+/** One chat message: time underneath, any quoted message inside, and swipe right to reply. */
+function GzMsg({ m, who, onReply }) {
+  const [dx, setDx] = useState(0), g = useRef(null);
+  const down = (e) => { if (e.button > 0) return; g.current = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId }; };
+  const move = (e) => {
+    const s = g.current; if (!s) return;
+    const x = e.clientX - s.x, y = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) { g.current = null; return; } // scrolling, not swiping
+      if (x < 8) return;
+      s.on = true; try { e.currentTarget.setPointerCapture(s.id); } catch (er) {}
+    }
+    const v = Math.max(0, x);
+    setDx(v > GZ_REPLY_AT ? GZ_REPLY_AT + (v - GZ_REPLY_AT) * 0.25 : v);
+    if (!s.buzz && v >= GZ_REPLY_AT) { s.buzz = true; if (navigator.vibrate) navigator.vibrate(10); }
+  };
+  const up = () => { const s = g.current; g.current = null; if (s && s.on && dx >= GZ_REPLY_AT) onReply(m); setDx(0); };
+  const k = Math.min(1, dx / GZ_REPLY_AT), side = m.me ? 'me' : 'them';
+  return (
+    <div className={'gz-msgrow ' + side} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <span className="gz-msg-hint" aria-hidden="true" style={{ opacity: k, transform: `scale(${0.6 + 0.4 * k})` }}><Ic n="arrow-bend-up-left" s={18} /></span>
+      <div className={'gz-msg ' + side} style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: g.current && g.current.on ? 'none' : undefined }}>
+        {m.re && <div className="gz-msg-quote"><b>{m.re.me ? 'You' : who}</b><span>{m.re.txt}</span></div>}
+        {m.txt}
+      </div>
+      {m.at && <time className="gz-msg-time" dateTime={m.at}>{gzMsgTime(m.at)}</time>}
+    </div>
+  );
+}
+
 function ThreadView({ app, t }) {
   const { setThread, updateThread, now, toast, setSheet, deleteThread, blockSeller } = app;
   const [menu, setMenu] = useState(null), [pay, setPay] = useState(false), [fund, setFund] = useState(null);
@@ -73,13 +111,14 @@ function ThreadView({ app, t }) {
   const [busy, setBusy] = useState(false);
   const act = (a, extra, msg) => { setBusy(true); app.liveAct(t.id, a, extra, msg).then(() => setBusy(false)); };
   const [spot, setSpot] = useState(0), [win, setWin] = useState(0), [draft, setDraft] = useState(''), [stars, setStars] = useState(0);
-  const end = useRef(null);
+  const end = useRef(null), inp = useRef(null), [reply, setReply] = useState(null);
   useEffect(() => { if (end.current) end.current.parentNode.scrollTop = 1e5; }, [t.msgs.length, t.status]);
+  const startReply = (m) => { setReply(m); if (inp.current) inp.current.focus(); };
   const send = () => {
     if (!draft.trim()) return;
-    const txt = draft.trim();
-    updateThread(t.id, { msgs: [...t.msgs, { me: true, txt }] }); setDraft('');
-    if (GZ_LIVE) gzLiveSendMsg(t.id, txt).then((ok) => { if (!ok) toast({ msg: 'Message not sent. Check your connection.', icon: 'warning-circle' }); app.liveOffers(); });
+    const txt = draft.trim(), re = reply;
+    updateThread(t.id, { msgs: [...t.msgs, { me: true, txt, at: new Date().toISOString(), re: re ? { me: re.me, txt: re.txt } : null }] }); setDraft(''); setReply(null);
+    if (GZ_LIVE) gzLiveSendMsg(t.id, txt, re && re.id).then((ok) => { if (!ok) toast({ msg: 'Message not sent. Check your connection.', icon: 'warning-circle' }); app.liveOffers(); });
   };
   return (
     <div className="gz-full">
@@ -117,7 +156,7 @@ function ThreadView({ app, t }) {
           {t.live && t.status === 'cancelled' && <div className="gz-cap gz-mute">{buyer ? 'You cancelled this offer.' : `${s.name.split(' ')[0]} cancelled this offer.`}</div>}
           {!(t.live && ['countered', 'declined', 'cancelled'].includes(t.status)) && t.status !== 'pending' && t.status !== 'cancelled' && <div className="gz-cap" style={{ color: 'var(--success)' }}>{t.paid ? `Paid ${gzNaira(t.paid.amt)}` : t.escrow && t.escrow.state === 'held' ? `${gzNaira(t.escrow.amt)} in escrow` : t.live && t.status === 'done' ? 'Sold' : buyer ? 'Accepted by ' + s.name.split(' ')[0] : 'You accepted'}</div>}
         </div>
-        {t.msgs.map((m, i) => <div key={i} className={'gz-msg ' + (m.me ? 'me' : 'them')}>{m.txt}</div>)}
+        {t.msgs.map((m, i) => <GzMsg key={m.id || i} m={m} who={s.name.split(' ')[0]} onReply={startReply} />)}
         {t.live && t.status === 'accepted' && !buyer && <div className="gz-cap gz-mute" style={{ textAlign: 'center', padding: '4px 0' }}>Waiting for {s.name.split(' ')[0]} to pick a meetup spot and time.</div>}
         {t.live && t.status === 'reserved' && !buyer && t.meet && <div className="gz-offer" style={{ marginTop: 8 }}><div className="gz-row"><Ic n="map-pin" fill s={20} /><div><div style={{ fontWeight: 600 }}>{t.meet.spot}</div><div className="gz-cap gz-mute">{t.meet.when}{t.confirmed ? ' · confirmed' : ''}</div></div></div>{!t.confirmed && <button className="gz-btn primary" disabled={busy} onClick={() => act('confirm', {}, 'Meetup confirmed. The buyer has been told.')}>Confirm meetup</button>}</div>}
         {t.status === 'accepted' && buyer && (
@@ -146,8 +185,18 @@ function ThreadView({ app, t }) {
         <div ref={end}></div>
       </div>
       {gzRisky(draft) && <div className="gz-cap gz-row" role="alert" style={{ gap: 6, padding: '10px 16px', color: 'var(--danger-text)', borderTop: '1px solid var(--hairline-light)', alignItems: 'flex-start' }}><Ic n="shield-warning" s={14} style={{ flexShrink: 0, marginTop: 1 }} />Never pay or share bank details outside Swipas. Only escrow payments are protected.</div>}
-      <div className="gz-row" style={{ padding: app.platform === 'ios' ? '8px 16px 34px' : '8px 16px 12px', borderTop: '1px solid var(--hairline-light)' }}>
-        <input className="gz-input" maxLength={1000} style={{ height: 44, borderRadius: 22 }} placeholder="Message" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
+      {reply && (
+        <div className="gz-replybar">
+          <Ic n="arrow-bend-up-left" s={18} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="gz-cap" style={{ fontWeight: 600 }}>Replying to {reply.me ? 'yourself' : s.name.split(' ')[0]}</div>
+            <div className="gz-cap gz-mute" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{reply.txt}</div>
+          </div>
+          <button className="gz-iconbtn" style={{ width: 36, height: 36, fontSize: 18 }} onClick={() => setReply(null)} aria-label="Cancel reply"><Ic n="x" /></button>
+        </div>
+      )}
+      <div className="gz-row" style={{ padding: app.platform === 'ios' ? '8px 16px 34px' : '8px 16px 12px', borderTop: reply ? 0 : '1px solid var(--hairline-light)' }}>
+        <input ref={inp} className="gz-input" maxLength={1000} style={{ height: 44, borderRadius: 22 }} placeholder="Message" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
         <button className="gz-iconbtn" style={{ background: draft ? 'var(--ink)' : undefined, color: draft ? 'var(--white)' : undefined }} onClick={send} aria-label="Send"><Ic n="paper-plane-right" fill /></button>
       </div>
       {pay && <PayFlow app={app} t={t} it={it} s={s} onExit={() => setPay(false)} onPaid={({ amt, method, escrow, refund }) => { updateThread(t.id, { status: 'done', paid: { amt, method }, paidAt: Date.now(), escrow: escrow ? { ...t.escrow, state: 'released', released: amt, refund } : t.escrow, msgs: [...t.msgs, { me: true, txt: escrow ? `Got it. Released ${gzNaira(amt)} from escrow.` : `Paid ${gzNaira(amt)} by ${method === 'card' ? 'card' : 'bank transfer'}. Thanks!` }, { me: false, txt: escrow ? 'Payment received. Enjoy it!' : 'Received. Enjoy it!' }] }); toast({ msg: escrow ? `${gzNaira(amt)} released to ${s.name.split(' ')[0]}` : 'Payment complete. Receipt saved.', icon: 'receipt' }); }} />}

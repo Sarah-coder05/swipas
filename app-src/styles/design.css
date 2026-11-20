@@ -506,6 +506,18 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 .gz-msg{max-width:78%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.4}
 .gz-msg.me{align-self:flex-end;background:var(--ink);color:var(--white);border-bottom-right-radius:6px}
 .gz-msg.them{align-self:flex-start;background:var(--surface-soft);border-bottom-left-radius:6px}
+/* Chat rows: time under each message, swipe right to reply (design, 20 Nov 2026) */
+.gz-msgrow{position:relative;display:flex;flex-direction:column;gap:4px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.gz-msgrow.me{align-items:flex-end}.gz-msgrow.them{align-items:flex-start}
+.gz-msgrow .gz-msg{align-self:auto;transition:transform 220ms cubic-bezier(.34,1.56,.64,1);-webkit-user-select:text;user-select:text}
+.gz-msg-time{font-size:12px;line-height:1;color:var(--stone);padding:0 10px;font-variant-numeric:tabular-nums}
+.gz-msg-hint{position:absolute;left:0;top:50%;margin-top:-26px;width:32px;height:32px;border-radius:50%;background:var(--surface-soft);color:var(--ink);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.gz-msg-quote{display:flex;flex-direction:column;gap:2px;margin:-2px -6px 8px;padding:8px 12px;border-radius:12px;border-left:3px solid currentColor;font-size:14px;line-height:1.35}
+.gz-msg-quote b{font-size:13px;font-weight:600}
+.gz-msg-quote span{opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gz-msg.me .gz-msg-quote{background:rgba(255,255,255,.14);border-left-color:rgba(255,255,255,.85)}
+.gz-msg.them .gz-msg-quote{background:rgba(25,28,31,.06);border-left-color:var(--ink)}
+.gz-replybar{display:flex;align-items:center;gap:12px;padding:8px 8px 4px 16px;border-top:1px solid var(--hairline-light);background:var(--white)}
 .gz-offer{align-self:stretch;border:1px solid var(--hairline-light);border-radius:var(--radius-lg);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-md)}
 .gz-opt{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md);border-radius:var(--radius-md);border:1px solid var(--hairline-light)!important;text-align:left;width:100%}
 .gz-opt.on{border-color:var(--ink)!important;background:rgba(25,28,31,.06)}

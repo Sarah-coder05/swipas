@@ -206,14 +206,14 @@ async function gzLiveOffers() {
     const otherName = (iSell ? o.buyer : o.seller) && (iSell ? o.buyer : o.seller).name;
     gzLiveSeller(other, otherName);
     gzLiveRemember([gzLiveItem({ ...o.listings, seller_name: o.seller && o.seller.name }, iSell)]);
-    const list = byOffer[o.id] || [];
+    const list = byOffer[o.id] || [], byId = Object.fromEntries(list.map((m) => [m.id, m]));
     const unread = list.filter((m) => m.sender_id !== me.id && (!seen[o.id] || m.created_at > seen[o.id])).length;
     const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null;
     const buyerSt = { pending: 'pending', countered: 'countered', accepted: meet ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
     threads.push({
       id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,
       deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale,
-      msgs: list.map((m) => ({ me: m.sender_id === me.id, txt: m.body, at: m.created_at })), unread, updated: o.updated_at,
+      msgs: list.map((m) => { const r = m.reply_to && byId[m.reply_to]; return { id: m.id, me: m.sender_id === me.id, txt: m.body, at: m.created_at, re: r ? { me: r.sender_id === me.id, txt: r.body } : null }; }), unread, updated: o.updated_at,
     });
     if (iSell) {
       const sellSt = { pending: 'new', countered: 'countered', accepted: meet ? (o.meet_confirmed ? 'confirmed' : 'booked') : 'accepted', completed: 'sold', declined: 'declined', cancelled: 'withdrawn' }[o.status];
@@ -236,9 +236,11 @@ async function gzLiveRespond(id, action, extra = {}) {
   if (error) return { ok: false, msg: /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
   return { ok: true };
 }
-async function gzLiveSendMsg(offerId, body) {
+async function gzLiveSendMsg(offerId, body, replyTo) {
   const me = gzLive.me; if (!me) return false;
-  const { error } = await gzSb().from('messages').insert({ offer_id: offerId, sender_id: me.id, body: body.slice(0, 1000) });
+  const row = { offer_id: offerId, sender_id: me.id, body: body.slice(0, 1000) };
+  if (replyTo) row.reply_to = replyTo;
+  const { error } = await gzSb().from('messages').insert(row);
   return !error;
 }
 // Calls onChange (debounced) whenever an offer or message that this person can see changes.
