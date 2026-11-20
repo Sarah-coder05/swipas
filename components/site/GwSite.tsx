@@ -5,7 +5,8 @@ import { ensureAC, currentAC, setSoundPref, SOUND_EVENT, swoosh } from '@/lib/so
 import { Button, DownloadTile, NavBar } from '../ds';
 import { GwPhone } from '../phone/GwPhone';
 import { GwWaitlist } from './GwWaitlist';
-import { GwVoices } from './GwVoices';
+// Hidden until launch (stories are examples). Restore this import and <GwVoices /> below.
+// import { GwVoices } from './GwVoices';
 import { GwFooter, GwLang } from './chrome';
 import { useT } from '@/lib/i18n';
 
@@ -225,7 +226,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
           </div>
         </div>
       </section>
-      <GwVoices />
+      {/* <GwVoices /> "Neighbours are talking": hidden until launch */}
       {wait ? (
         <GwWaitlist />
       ) : (
