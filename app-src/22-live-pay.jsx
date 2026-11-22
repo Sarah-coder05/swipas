@@ -41,17 +41,32 @@ const GZ_PAY_ERR = {
 };
 const gzPayErr = (r) => GZ_PAY_ERR[r && r.error] || 'That didn’t go through. Try again.';
 
+const GZ_PAY_COLS = 'id,offer_id,amount,method,reference,status,handed_over_at,released_amount,fee,seller_amount,refunded_amount,payout_status,created_at';
 /** Latest payment for each offer (ignoring checkouts that were replaced). */
 async function gzLivePayments(offerIds) {
   if (!offerIds.length) return {};
-  const { data } = await gzSb().from('payments').select('*').in('offer_id', offerIds).neq('status', 'expired').order('created_at', { ascending: false });
+  // Name the columns: the app may not read payments.access_code, so select('*') is refused.
+  const { data, error } = await gzSb().from('payments').select(GZ_PAY_COLS).in('offer_id', offerIds).neq('status', 'expired').order('created_at', { ascending: false });
+  if (error) console.warn('payments', error.message);
   const by = {};
   (data || []).forEach((p) => { if (!by[p.offer_id]) by[p.offer_id] = p; });
+  // A Paystack checkout still waiting: ask the server to check with Paystack (the chat updates
+  // by itself when the payment changes).
+  Object.values(by).forEach((p) => {
+    if (p.status === 'pending' && p.method === 'paystack' && !gzPayChecked[p.reference]) {
+      gzPayChecked[p.reference] = true;
+      gzPayApi('status?ref=' + encodeURIComponent(p.reference));
+    }
+  });
   return by;
 }
+const gzPayChecked = {};
+/** Checkouts opened in the last 15 minutes count as "being confirmed"; older ones were abandoned. */
+const gzPayRecent = (p) => Date.now() - Date.parse(p.created_at) < 15 * 60e3;
 /** The shape the chat screens already use for escrow (t.escrow). */
 function gzLiveEscrow(p) {
-  if (!p || p.status === 'pending') return null;
+  if (!p) return null;
+  if (p.status === 'pending') return p.method === 'paystack' && gzPayRecent(p) ? { id: p.id, amt: p.amount, ref: p.reference, method: p.method, state: 'confirming' } : null;
   return {
     id: p.id, amt: p.amount, ref: p.reference, method: p.method,
     state: { held: 'held', disputed: 'disputed', released: 'released', refunded: 'refunded' }[p.status],
@@ -178,7 +193,7 @@ function LiveSellerPay({ app, t, s }) {
   const call = async (path, body, ok) => { setBusy(true); const r = await gzPayApi(path, body); setBusy(false); app.toast(r.ok ? { msg: ok, icon: 'check-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' }); app.liveOffers(); return r.ok; };
   const box = { display: 'flex', flexDirection: 'column', gap: 10, padding: 14, borderRadius: 16, background: 'var(--surface-soft)', marginTop: 8 };
   let body;
-  if (!e && (t.raw === 'accepted')) body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}><Ic n="clock" s={18} style={{ flexShrink: 0 }} /><span>Waiting for {fn} to secure the payment in escrow. Don't hand anything over until you see it here.</span></div>;
+  if ((!e || e.state === 'confirming') && t.raw === 'accepted') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}>{e ? <GzLogoSpin s={18} /> : <Ic n="clock" s={18} style={{ flexShrink: 0 }} />}<span>{e ? `${fn} is paying ${gzNaira(e.amt)} now. Paystack is confirming it.` : `Waiting for ${fn} to secure the payment in escrow.`} Don't hand anything over until you see "secured" here.</span></div>;
   else if (e && e.state === 'held') body = <>
     <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.amt)} secured in escrow</div><div className="gz-cap gz-mute">{e.handedOver ? `You handed it over. ${fn} has until ${new Date(e.handedOver + 864e5).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} to release it or report a problem, then it's released to you automatically.` : `${fn} checks the item at the meetup and releases it to you. You get ${gzNaira(e.amt - Math.round(e.amt * 0.05))} after the 5% Swipas fee.`}</div></div></div>
     {!e.handedOver && <button className="gz-btn primary" disabled={busy} onClick={() => call('handover', { paymentId: e.id }, `Done. ${fn} has 24 hours to release it or report a problem.`)}>I've handed it over</button>}
