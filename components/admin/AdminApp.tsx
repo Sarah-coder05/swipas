@@ -3,12 +3,13 @@
 // look at the waitlist, write press stories and (super admins) manage the team.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { roleLabel, sb, type Admin, type PressRow, type Seller, type Signup } from '@/lib/admin/data';
+import { canPress, personRole, sb, type Admin, type PressRow, type Seller, type Signup } from '@/lib/admin/data';
 import { Sellers } from './Sellers';
 import { Waitlist } from './Waitlist';
 import { Team } from './Team';
 import { Press } from './Press';
 import { Toast, useToast } from './ui';
+import { LoadingBlock, LogoSpin } from '../LogoSpin';
 
 type Tab = 'sellers' | 'waitlist' | 'press' | 'team';
 
@@ -22,7 +23,7 @@ export default function AdminApp() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <div className="adm"><div className="login"><p className="caption">Loading…</p></div></div>;
+  if (session === undefined) return <div className="adm"><div className="login"><LoadingBlock size={56} /></div></div>;
   if (!session) return <div className="adm"><Login /></div>;
   return <div className="adm"><Workspace email={(session.user.email || '').toLowerCase()} /></div>;
 }
@@ -81,7 +82,7 @@ function Login() {
                 <input className="input" id="em" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
               </div>
               {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
-              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a code'}</button>
+              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? <><LogoSpin size={18} />Sending</> : 'Email me a code'}</button>
             </form>
           </>
         ) : (
@@ -96,7 +97,7 @@ function Login() {
                 <input ref={codeRef} className="input codeinput" id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
               </div>
               {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
-              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? <><LogoSpin size={18} />Checking</> : 'Sign in'}</button>
             </form>
             <div className="actions" style={{ justifyContent: 'space-between' }}>
               <button className="btn-link" type="button" onClick={() => { setStep('email'); setErr(''); }}>Use a different email</button>
@@ -177,12 +178,12 @@ function Workspace({ email }: { email: string }) {
   if (loadErr) {
     return <Centered title="The admin did not load" text="Check your connection and reload the page." action={<button className="btn btn-primary" onClick={() => location.reload()}>Reload</button>} />;
   }
-  if (!team) return <Centered title="Loading…" text="" />;
+  if (!team) return <div className="login"><LoadingBlock size={56} text="Opening the admin" /></div>;
   if (!me) {
     return <Centered title="You don't have admin access" text={`${email} is not on the Swipas admin team. Ask a super admin to add you, then sign in again.`} action={<button className="btn btn-ghost" onClick={signOut}>Sign out</button>} />;
   }
   // Which tabs each role gets. The database enforces the same rules (supabase/press-roles.sql).
-  const tabs: Tab[] = me.role === 'editor' ? ['press'] : me.role === 'super_admin' ? ['sellers', 'waitlist', 'press', 'team'] : ['sellers', 'waitlist', 'team'];
+  const tabs: Tab[] = me.role === 'editor' ? ['press'] : canPress(me) ? ['sellers', 'waitlist', 'press', 'team'] : ['sellers', 'waitlist', 'team'];
   const shown: Tab = tabs.includes(tab) ? tab : tabs[0];
   // Press editors can be on the team list but never work sellers.
   const staff = team.filter((a) => a.role !== 'editor');
@@ -200,7 +201,7 @@ function Workspace({ email }: { email: string }) {
           </nav>
           <div className="who-me">
             <span>{me.name}</span>
-            {me.role !== 'admin' && <span className={'role' + (me.role === 'super_admin' ? ' super' : '')}>{roleLabel(me.role)}</span>}
+            {(me.role !== 'admin' || me.press) && <span className={'role' + (me.role === 'super_admin' ? ' super' : '')}>{personRole(me)}</span>}
             <button className="btn-link" onClick={signOut}>Sign out</button>
           </div>
         </div>

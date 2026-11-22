@@ -6,6 +6,7 @@ import { PRESS_FIELDS, type PressPost } from '@/lib/press';
 import { cleanHtml } from '@/lib/press-clean';
 import { GwpShell } from './parts';
 import { GwpStory } from './Story';
+import { Loader } from '../Loader';
 
 export function PressPreview() {
   const [state, setState] = useState<{ post: PressPost; draft: boolean; more: PressPost[] } | 'loading' | 'denied' | 'missing'>('loading');
@@ -24,8 +25,9 @@ export function PressPreview() {
     })();
   }, []);
 
+  if (state === 'loading') return <Loader ready={false} />;
   if (typeof state === 'string') {
-    const msg = { loading: 'Loading preview…', denied: 'Sign in at swipas.com/admin first, then open the preview again.', missing: 'This story was not found. It may have been deleted.' }[state];
+    const msg = { denied: 'Sign in at swipas.com/admin first, then open the preview again.', missing: 'This story was not found. It may have been deleted.' }[state];
     return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'var(--font-body, system-ui)' }}><p>{msg}</p></main>;
   }
   return (

@@ -5,6 +5,8 @@
 --   admin        sellers and waitlist. No press.
 --   editor       "Press editor": press only. Writes drafts and submits them for review;
 --                cannot publish, change or delete a live story, and cannot see anything else.
+--   admin + press  an admin with the "Also writes press stories" box ticked (admins.press):
+--                sellers and waitlist as usual, plus Press with the same limits as a press editor.
 
 -- ── New role ───────────────────────────────────────────────────────────────
 do $$
@@ -15,6 +17,8 @@ begin
   end loop;
 end $$;
 alter table public.admins add constraint admins_role_check check (role in ('admin', 'super_admin', 'editor'));
+alter table public.admins add column if not exists press boolean not null default false;
+grant update (name, role, press) on public.admins to authenticated;
 
 -- Sellers, waitlist, history, app profiles and listings all check is_admin(): press editors are not admins.
 create or replace function public.is_admin() returns boolean
@@ -25,7 +29,7 @@ $$;
 -- Who can open the Press tab.
 create or replace function public.can_write_press() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.admins where email = public.my_email() and role in ('super_admin', 'editor'));
+  select exists (select 1 from public.admins where email = public.my_email() and (role in ('super_admin', 'editor') or (role = 'admin' and press)));
 $$;
 revoke all on function public.can_write_press() from public, anon;
 grant execute on function public.can_write_press() to authenticated;
@@ -78,10 +82,12 @@ declare
   r text := '';
   ed constant text := 'zz-test-editor@example.com';
   ad constant text := 'zz-test-admin@example.com';
+  ap constant text := 'zz-test-adminpress@example.com';
   n int; failed boolean;
 begin
   begin
     insert into public.admins (email, name, role) values (ed, 'Test editor', 'editor'), (ad, 'Test admin', 'admin');
+    insert into public.admins (email, name, role, press) values (ap, 'Test admin with press', 'admin', true);
 
     -- As the press editor
     perform set_config('request.jwt.claims', json_build_object('email', ed, 'role', 'authenticated')::text, true);
@@ -112,6 +118,18 @@ begin
     failed := false;
     begin insert into public.press_posts (slug, title, status) values ('zz-test-admin', 'Test', 'draft'); exception when others then failed := true; end;
     r := r || '13|admin cannot add stories|' || failed::text || ';';
+
+    -- As an admin who also writes press stories
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('email', ap, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    r := r || '14|admin with press is still an admin|' || public.is_admin()::text || ';';
+    r := r || '15|admin with press can use Press|' || public.can_write_press()::text || ';';
+    insert into public.press_posts (slug, title, body, status) values ('zz-test-ap', 'Test', 'x', 'review');
+    get diagnostics n = row_count;                 r := r || '16|admin with press can send for review|' || (n = 1)::text || ';';
+    failed := false;
+    begin update public.press_posts set status = 'published' where slug = 'zz-test-ap'; exception when others then failed := true; end;
+    r := r || '17|admin with press cannot publish|' || failed::text || ';';
 
     raise exception 'undo_test';
   exception when others then

@@ -7,6 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style';
+import { LogoSpin } from '../LogoSpin';
 
 /** Sizes are relative (em) so they scale with the page's text on phones and computers. */
 export const SIZES = [
@@ -116,7 +117,7 @@ function Toolbar({ editor, uploadImage }: { editor: Editor; uploadImage: Props['
 
   const B = ({ on, label, icon, run, disabled }: { on?: boolean; label: string; icon: string; run: () => void; disabled?: boolean }) => (
     <button type="button" className="rte-btn" aria-pressed={on} aria-label={label} title={label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={run}>
-      <i className={'ph' + (on ? '-bold' : '') + ' ph-' + icon}></i>
+      {icon === 'loader' ? <LogoSpin size={18} /> : <i className={'ph' + (on ? '-bold' : '') + ' ph-' + icon}></i>}
     </button>
   );
 
@@ -162,7 +163,7 @@ function Toolbar({ editor, uploadImage }: { editor: Editor; uploadImage: Props['
       <B on={s.quote} label="Quote" icon="quotes" run={() => c().toggleBlockquote().run()} />
       <span className="rte-sep" />
       <B on={s.link} label="Link" icon="link" run={link} />
-      <B label={uploading ? 'Uploading image…' : 'Image'} icon={uploading ? 'spinner' : 'image'} disabled={uploading} run={() => fileRef.current?.click()} />
+      <B label={uploading ? 'Uploading image…' : 'Image'} icon={uploading ? 'loader' : 'image'} disabled={uploading} run={() => fileRef.current?.click()} />
       <B label="Divider line" icon="minus" run={() => c().setHorizontalRule().run()} />
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="vh" tabIndex={-1} aria-hidden="true" onChange={(e) => image(e.target.files?.[0])} />
       <span className="rte-sep" />

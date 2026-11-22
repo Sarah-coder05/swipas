@@ -29,13 +29,13 @@ export async function POST(req: Request) {
   const callerEmail = who.user?.email?.toLowerCase();
   if (!callerEmail) return reply({ ok: false, error: 'unauthorized' }, 401);
 
-  const { data: rows, error } = await sb.from('admins').select('email,name,role').in('email', [callerEmail, email]);
+  const { data: rows, error } = await sb.from('admins').select('*').in('email', [callerEmail, email]);
   if (error) return reply({ ok: false, error: 'server_error' }, 502);
   const caller = rows?.find((r) => r.email === callerEmail);
   const invitee = rows?.find((r) => r.email === email);
   if (caller?.role !== 'super_admin') return reply({ ok: false, error: 'forbidden' }, 403);
   if (!invitee) return reply({ ok: false, error: 'not_found' }, 404);
 
-  const sent = await sendAdminEmail(invitee.email, inviteEmail(invitee.name, invitee.email, invitee.role, caller.name));
+  const sent = await sendAdminEmail(invitee.email, inviteEmail(invitee.name, invitee.email, invitee.role, caller.name, invitee.press === true));
   return sent ? reply({ ok: true }) : reply({ ok: false, error: 'server_error' }, 502);
 }

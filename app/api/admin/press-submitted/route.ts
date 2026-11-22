@@ -29,12 +29,12 @@ export async function POST(req: Request) {
   if (!callerEmail) return reply({ ok: false, error: 'unauthorized' }, 401);
 
   const [{ data: team, error: teamErr }, { data: post }] = await Promise.all([
-    sb.from('admins').select('email,name,role'),
+    sb.from('admins').select('*'),
     sb.from('press_posts').select('title,status').eq('id', id).maybeSingle(),
   ]);
   if (teamErr) return reply({ ok: false, error: 'server_error' }, 502);
   const caller = team?.find((a) => a.email === callerEmail);
-  if (!caller || (caller.role !== 'editor' && caller.role !== 'super_admin')) return reply({ ok: false, error: 'forbidden' }, 403);
+  if (!caller || !(caller.role === 'editor' || caller.role === 'super_admin' || (caller.role === 'admin' && caller.press === true))) return reply({ ok: false, error: 'forbidden' }, 403);
   if (!post || post.status !== 'review') return reply({ ok: false, error: 'not_found' }, 404);
 
   const to = (team ?? []).filter((a) => a.role === 'super_admin' && a.email !== callerEmail);

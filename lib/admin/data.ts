@@ -15,7 +15,10 @@ export function sb(): SupabaseClient {
 }
 
 export type Role = 'admin' | 'super_admin' | 'editor';
-export type Admin = { email: string; name: string; role: Role; added_by: string | null; created_at: string };
+/** `press`: an admin who also writes press stories (sent for review, like a press editor). */
+export type Admin = { email: string; name: string; role: Role; press?: boolean; added_by: string | null; created_at: string };
+/** Can open the Press tab. */
+export const canPress = (a: Pick<Admin, 'role' | 'press'>) => a.role === 'super_admin' || a.role === 'editor' || (a.role === 'admin' && !!a.press);
 /** What each role is called on screen, and what it can open. */
 export const ROLES: { id: Role; label: string; desc: string }[] = [
   { id: 'admin', label: 'Admin', desc: 'Sellers and waitlist' },
@@ -23,6 +26,8 @@ export const ROLES: { id: Role; label: string; desc: string }[] = [
   { id: 'editor', label: 'Press editor', desc: 'Press only. Writes stories for a super admin to approve' },
 ];
 export const roleLabel = (r: Role) => ROLES.find((x) => x.id === r)?.label ?? r;
+/** "Admin + Press" for an admin who also writes press stories. */
+export const personRole = (a: Pick<Admin, 'role' | 'press'>) => roleLabel(a.role) + (a.role === 'admin' && a.press ? ' + Press' : '');
 export type StageId = 'new' | 'contacted' | 'interested' | 'onboarding' | 'converted' | 'closed';
 export type Seller = {
   id: number;

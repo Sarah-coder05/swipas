@@ -8,6 +8,7 @@ import { PRESS_TAGS, RESERVED_SLUGS, slugify } from '@/lib/press';
 import { plainText, toHtml } from '@/lib/press-html';
 import { RichText } from './RichText';
 import { Icon, type ShowToast } from './ui';
+import { LoadingBlock, LogoSpin } from '../LogoSpin';
 
 type Props = { me: Admin; team: Admin[]; posts: PressRow[] | null; reload: () => void; toast: ShowToast };
 type Draft = Pick<PressRow, 'title' | 'slug' | 'tag' | 'dek' | 'body' | 'quote' | 'quote_by' | 'cover_url'> & { date: string };
@@ -86,7 +87,7 @@ export function Press({ me, team, posts, reload, toast }: Props) {
         </div>
       </section>
 
-      {!posts ? <div className="list"><div className="state"><h2>Loading stories</h2></div></div> : list.length === 0 ? (
+      {!posts ? <div className="list"><LoadingBlock text="Loading stories" /></div> : list.length === 0 ? (
         <div className="list"><div className="state">
           <h2>{all.length ? 'Nothing matches' : 'No stories yet'}</h2>
           {!all.length && <p className="caption">If you expected stories here, run supabase/press-setup.sql in the Supabase SQL Editor first.</p>}
@@ -243,17 +244,17 @@ function Editor({ me, nameOf, post, taken, reload, toast, close, onCreated }: { 
           {locked ? null : published ? (
             <>
               <button className="btn btn-ghost" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
-              <button className="btn btn-primary" disabled={busy || !dirty} onClick={() => save('published')}>{busy ? 'Saving…' : 'Update live story'}</button>
+              <button className="btn btn-primary" disabled={busy || !dirty} onClick={() => save('published')}>{busy ? <><LogoSpin size={18} />Saving</> : 'Update live story'}</button>
             </>
           ) : inReview ? (
             <>
               <button className="btn btn-ghost" disabled={busy} onClick={() => save('draft')}>{isSuper ? 'Send back to draft' : 'Move back to draft'}</button>
-              {(dirty || !isSuper) && <button className={'btn ' + (isSuper ? 'btn-ghost' : 'btn-primary')} disabled={busy || !dirty} onClick={() => save('review')}>{busy ? 'Saving…' : 'Save changes'}</button>}
+              {(dirty || !isSuper) && <button className={'btn ' + (isSuper ? 'btn-ghost' : 'btn-primary')} disabled={busy || !dirty} onClick={() => save('review')}>{busy ? <><LogoSpin size={18} />Saving</> : 'Save changes'}</button>}
               {isSuper && <button className="btn btn-primary" disabled={busy} onClick={() => save('published')}>Approve and publish</button>}
             </>
           ) : (
             <>
-              <button className="btn btn-ghost" disabled={busy || (!!post && !dirty)} onClick={() => save('draft')}>{busy ? 'Saving…' : 'Save draft'}</button>
+              <button className="btn btn-ghost" disabled={busy || (!!post && !dirty)} onClick={() => save('draft')}>{busy ? <><LogoSpin size={18} />Saving</> : 'Save draft'}</button>
               {isSuper
                 ? <button className="btn btn-primary" disabled={busy} onClick={() => save('published')}>Publish</button>
                 : <button className="btn btn-primary" disabled={busy} onClick={() => save('review')}>Send for review</button>}
@@ -300,7 +301,7 @@ function Editor({ me, nameOf, post, taken, reload, toast, close, onCreated }: { 
               : <div className="caption" style={{ width: 240, aspectRatio: '16/10', borderRadius: 12, border: '1px dashed var(--charcoal-40)', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 12 }}>No image. The tag’s icon is shown instead.</div>}
             <div className="actions">
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="vh" id="pcover" onChange={(e) => upload(e.target.files?.[0])} />
-              <button type="button" className="btn btn-ghost" disabled={uploading} onClick={() => fileRef.current?.click()}>{uploading ? 'Uploading…' : d.cover_url ? 'Change image' : 'Upload image'}</button>
+              <button type="button" className="btn btn-ghost" disabled={uploading} onClick={() => fileRef.current?.click()}>{uploading ? <><LogoSpin size={18} />Uploading</> : d.cover_url ? 'Change image' : 'Upload image'}</button>
               {d.cover_url && <button type="button" className="btn-link danger" onClick={() => set('cover_url', null)}>Remove</button>}
             </div>
           </div>

@@ -7,6 +7,7 @@ import {
   type Admin, type Seller, type SellerEvent, type StageId,
 } from '@/lib/admin/data';
 import { Avatar, Icon, type ShowToast } from './ui';
+import { LoadingBlock, LogoSpin } from '../LogoSpin';
 
 type Props = { me: Admin; team: Admin[]; sellers: Seller[] | null; reload: () => void; toast: ShowToast };
 type Filter = { stage: string; q: string; source: string; owner: string; cat: string; area: string; sort: string };
@@ -94,7 +95,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
               {fromSheet > 0 && <span><b>{fromSheet}</b> from the lead sheet</span>}
               <span><b>{counts.converted}</b> converted ({pct(counts.converted, all.length - counts.closed)}%)</span>
             </>
-          ) : <span>Loading pipeline</span>}
+          ) : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><LogoSpin size={18} />Loading pipeline</span>}
         </div>
         <div className="quick">
           <button className="btn btn-sm btn-tint" style={stageVars('interested')} aria-pressed={f.owner === me.email} onClick={() => set({ owner: f.owner === me.email ? '' : me.email, stage: 'all' })}>Mine ({mine})</button>
@@ -183,7 +184,7 @@ export function Sellers({ me, team, sellers, reload, toast }: Props) {
         )}
         <div className="list">
           {!sellers ? (
-            <div className="state"><h2>Loading sellers</h2></div>
+            <LoadingBlock text="Loading sellers" />
           ) : list.length === 0 ? (
             <div className="state">
               <h2>{all.length ? 'No sellers match' : 'No sellers yet'}</h2>
@@ -406,7 +407,7 @@ function SellerPanel({ s, me, team, update, close, reload, toast }: PanelProps) 
             <textarea className="textarea" id="note" placeholder="What did they say? What is the next step?" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} style={{ minHeight: 72 }} />
             <div><button className="btn btn-ghost btn-sm" type="submit" disabled={!note.trim()}>Add note</button></div>
           </form>
-          {events === null ? <p className="caption">Loading history…</p> : (
+          {events === null ? <LoadingBlock size={32} text="Loading history" style={{ padding: '24px 0' }} /> : (
             <ul className="log">
               {events.map((ev) => (
                 <li key={ev.id}>
@@ -467,7 +468,7 @@ function SellerForm({ initial, submitLabel, onSubmit, onCancel, extra }: { initi
         {extra}
       </div>
       {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
-      <div className="actions"><button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button><button className="btn btn-ghost" type="button" onClick={onCancel}>Cancel</button></div>
+      <div className="actions"><button className="btn btn-primary" type="submit" disabled={busy}>{busy ? <><LogoSpin size={18} />Saving</> : submitLabel}</button><button className="btn btn-ghost" type="button" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }

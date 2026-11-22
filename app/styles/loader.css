@@ -1,3 +1,11 @@
 #swl{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#fff;transition:opacity .4s cubic-bezier(0.16,1,0.3,1),visibility .4s}#swl.out{opacity:0;visibility:hidden}#swl svg{width:72px;height:auto;overflow:visible}#swl .a{animation:swlA 1.2s cubic-bezier(0.16,1,0.3,1) infinite}#swl .b{animation:swlB 1.2s cubic-bezier(0.16,1,0.3,1) infinite}@keyframes swlA{0%,100%{transform:translateX(0)}40%{transform:translateX(18px)}}@keyframes swlB{0%,15%,100%{transform:translateX(0)}55%{transform:translateX(-18px)}}@media (prefers-reduced-motion:reduce){#swl .a,#swl .b{animation:none}}
 /* Server-rendered homepage text (read by search engines); hidden under the loader. */
 .swp-static{position:absolute;inset:0 auto auto 0;width:100%;height:100vh;overflow:hidden;padding:120px 24px;box-sizing:border-box;font-family:var(--font-body);color:var(--ink)}
+/* Small loader (components/LogoSpin.tsx) */
+.swl-mark{flex:none;overflow:visible}
+.swl-mark .a{animation:swlA 1.2s cubic-bezier(0.16,1,0.3,1) infinite}
+.swl-mark .b{animation:swlB 1.2s cubic-bezier(0.16,1,0.3,1) infinite}
+@media (prefers-reduced-motion:reduce){.swl-mark .a,.swl-mark .b{animation:none}}
+.swl-block{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:48px 16px;color:#191c1f;text-align:center}
+.swl-block span{font-size:14px;color:#6b7178}
+.swl-block .vh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

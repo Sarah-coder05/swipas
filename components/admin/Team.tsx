@@ -1,8 +1,9 @@
 'use client';
 // The admin team. Super admins add people, change roles and remove access.
 import { useState, type FormEvent } from 'react';
-import { ROLES, errText, fmtDay, roleLabel, sb, type Admin, type Seller } from '@/lib/admin/data';
+import { ROLES, errText, fmtDay, personRole, roleLabel, sb, type Admin, type Seller } from '@/lib/admin/data';
 import { Avatar, type ShowToast } from './ui';
+import { LogoSpin } from '../LogoSpin';
 
 type Props = { me: Admin; team: Admin[]; sellers: Seller[]; reload: () => void; toast: ShowToast };
 
@@ -11,6 +12,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Admin['role']>('admin');
+  const [press, setPress] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -23,11 +25,11 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { setErr('Enter a valid email address.'); return; }
     if (team.some((a) => a.email === em)) { setErr('That email is already on the team.'); return; }
     setErr(''); setBusy(true);
-    const { error } = await sb().from('admins').insert({ email: em, name: name.trim(), role });
+    const { error } = await sb().from('admins').insert({ email: em, name: name.trim(), role, press: role === 'admin' && press });
     setBusy(false);
     if (error) { setErr(errText(error.message)); return; }
     const who = name.trim();
-    setName(''); setEmail(''); setRole('admin'); reload();
+    setName(''); setEmail(''); setRole('admin'); setPress(false); reload();
     const sent = await invite(em);
     toast(sent ? `${who} added. We emailed ${em} with how to sign in.` : `${who} added, but the invite email did not send. Use Resend invite, or tell them to sign in at swipas.com/admin.`);
   }
@@ -48,6 +50,11 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
     if (error) { toast(errText(error.message)); return; }
     reload(); toast(`${a.name} is now ${r === 'admin' ? 'an admin' : 'a ' + roleLabel(r).toLowerCase()}`);
   }
+  async function togglePress(a: Admin, on: boolean) {
+    const { error } = await sb().from('admins').update({ press: on }).eq('email', a.email);
+    if (error) { toast(errText(error.message)); return; }
+    reload(); toast(on ? `${a.name} can now write press stories (a super admin approves them)` : `${a.name} no longer has Press`);
+  }
   async function remove(a: Admin) {
     const { error } = await sb().from('admins').delete().eq('email', a.email);
     setConfirm(null);
@@ -60,7 +67,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
       <header className="top">
         <div className="intro">
           <h1>Team</h1>
-          <p>People who can sign in to the Swipas admin. Admins work the seller pipeline and waitlist. Super admins can do everything, including publishing press stories and managing the team. Press editors only see Press, and their stories need a super admin’s approval.</p>
+          <p>People who can sign in to the Swipas admin. Admins work the seller pipeline and waitlist. Super admins can do everything, including publishing press stories and managing the team. Press editors only see Press. Tick “Also writes press” to give an admin Press too. Stories from press editors and admins need a super admin’s approval.</p>
         </div>
       </header>
 
@@ -74,8 +81,9 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
               <div className="field"><label htmlFor="tr">Role</label>
                 <select className="select" id="tr" value={role} onChange={(e) => setRole(e.target.value as Admin['role'])}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
               </div>
-              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
+              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? <><LogoSpin size={18} />Adding</> : 'Add to team'}</button>
             </div>
+            {role === 'admin' && <label className="check"><input type="checkbox" checked={press} onChange={(e) => setPress(e.target.checked)} />Also writes press stories (a super admin approves them before they go live)</label>}
             {err && <p className="note-err" role="alert" style={{ margin: 0 }}>{err}</p>}
             <p className="caption" style={{ margin: 0 }}>They sign in at <b>www.swipas.com/admin</b> with this email. We email them right away to let them know, and send a code each time they sign in, so there is no password to share.</p>
           </form>
@@ -92,7 +100,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
                 <div className="who">
                   <Avatar name={a.name} email={a.email} team={team} />
                   <div className="t">
-                    <span style={{ color: 'var(--charcoal)', fontWeight: 600 }}>{a.name}{a.email === me.email ? ' (you)' : ''} <span className={'role' + (a.role === 'super_admin' ? ' super' : '')}>{roleLabel(a.role)}</span></span>
+                    <span style={{ color: 'var(--charcoal)', fontWeight: 600 }}>{a.name}{a.email === me.email ? ' (you)' : ''} <span className={'role' + (a.role === 'super_admin' ? ' super' : '')}>{personRole(a)}</span></span>
                     <span className="caption">{a.email} · {a.role === 'editor' ? 'Press only' : `${active} active · ${done} converted`} · added {fmtDay(a.created_at)}{a.added_by ? ` by ${nameOf(a.added_by)}` : ''}</span>
                   </div>
                 </div>
@@ -108,6 +116,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
                       <select className="select" id={'r-' + a.email} style={{ width: 'auto' }} value={a.role} onChange={(e) => changeRole(a, e.target.value as Admin['role'])}>
                         {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
                       </select>
+                      {a.role === 'admin' && <label className="check" style={{ fontSize: 14 }}><input type="checkbox" checked={!!a.press} onChange={(e) => togglePress(a, e.target.checked)} />Also writes press</label>}
                       <button className="btn-link" onClick={() => resend(a)}>Resend invite</button>
                       <button className="btn-link danger" onClick={() => setConfirm(a.email)}>Remove</button>
                     </span>

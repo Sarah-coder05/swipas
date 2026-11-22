@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { DAY, errText, fmtDay, sb, type Admin, type Seller, type Signup } from '@/lib/admin/data';
 import { Icon, type ShowToast } from './ui';
+import { LoadingBlock } from '../LogoSpin';
 
 type Props = { me: Admin; signups: Signup[] | null; sellers: Seller[]; reload: () => void; toast: ShowToast; goSellers: () => void };
 const ROLE_LABEL = { Buy: 'Buyer', Sell: 'Seller', Both: 'Buyer and seller' } as const;
@@ -76,7 +77,7 @@ export function Waitlist({ me, signups, sellers, reload, toast, goSellers }: Pro
         </div>
       </section>
 
-      {!signups ? <div className="list"><div className="state"><h2>Loading the waitlist</h2></div></div> : list.length === 0 ? (
+      {!signups ? <div className="list"><LoadingBlock text="Loading the waitlist" /></div> : list.length === 0 ? (
         <div className="list"><div className="state"><h2>{all.length ? 'Nobody matches' : 'No signups yet'}</h2></div></div>
       ) : (
         <div className="tablewrap">
