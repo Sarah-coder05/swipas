@@ -314,3 +314,4 @@
 .adm .rte-pal-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .adm .rte-custom{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .adm .rte-custom input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.adm .role.review{background:var(--s-contacted-bg);color:var(--s-contacted)}

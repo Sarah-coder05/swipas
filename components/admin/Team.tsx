@@ -1,7 +1,7 @@
 'use client';
 // The admin team. Super admins add people, change roles and remove access.
 import { useState, type FormEvent } from 'react';
-import { errText, fmtDay, sb, type Admin, type Seller } from '@/lib/admin/data';
+import { ROLES, errText, fmtDay, roleLabel, sb, type Admin, type Seller } from '@/lib/admin/data';
 import { Avatar, type ShowToast } from './ui';
 
 type Props = { me: Admin; team: Admin[]; sellers: Seller[]; reload: () => void; toast: ShowToast };
@@ -46,7 +46,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
   async function changeRole(a: Admin, r: Admin['role']) {
     const { error } = await sb().from('admins').update({ role: r }).eq('email', a.email);
     if (error) { toast(errText(error.message)); return; }
-    reload(); toast(`${a.name} is now ${r === 'super_admin' ? 'a super admin' : 'an admin'}`);
+    reload(); toast(`${a.name} is now ${r === 'admin' ? 'an admin' : 'a ' + roleLabel(r).toLowerCase()}`);
   }
   async function remove(a: Admin) {
     const { error } = await sb().from('admins').delete().eq('email', a.email);
@@ -60,7 +60,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
       <header className="top">
         <div className="intro">
           <h1>Team</h1>
-          <p>People who can sign in to the Swipas admin. Admins work the seller pipeline. Super admins can also add and remove people.</p>
+          <p>People who can sign in to the Swipas admin. Admins work the seller pipeline and waitlist. Super admins can do everything, including publishing press stories and managing the team. Press editors only see Press, and their stories need a super admin’s approval.</p>
         </div>
       </header>
 
@@ -72,7 +72,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
               <div className="field grow"><label htmlFor="tn">Name</label><input className="input" id="tn" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></div>
               <div className="field grow"><label htmlFor="te">Email</label><input className="input" id="te" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} /></div>
               <div className="field"><label htmlFor="tr">Role</label>
-                <select className="select" id="tr" value={role} onChange={(e) => setRole(e.target.value as Admin['role'])}><option value="admin">Admin</option><option value="super_admin">Super admin</option></select>
+                <select className="select" id="tr" value={role} onChange={(e) => setRole(e.target.value as Admin['role'])}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
               </div>
               <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
             </div>
@@ -92,8 +92,8 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
                 <div className="who">
                   <Avatar name={a.name} email={a.email} team={team} />
                   <div className="t">
-                    <span style={{ color: 'var(--charcoal)', fontWeight: 600 }}>{a.name}{a.email === me.email ? ' (you)' : ''} {a.role === 'super_admin' ? <span className="role super">Super admin</span> : <span className="role">Admin</span>}</span>
-                    <span className="caption">{a.email} · {active} active · {done} converted · added {fmtDay(a.created_at)}{a.added_by ? ` by ${nameOf(a.added_by)}` : ''}</span>
+                    <span style={{ color: 'var(--charcoal)', fontWeight: 600 }}>{a.name}{a.email === me.email ? ' (you)' : ''} <span className={'role' + (a.role === 'super_admin' ? ' super' : '')}>{roleLabel(a.role)}</span></span>
+                    <span className="caption">{a.email} · {a.role === 'editor' ? 'Press only' : `${active} active · ${done} converted`} · added {fmtDay(a.created_at)}{a.added_by ? ` by ${nameOf(a.added_by)}` : ''}</span>
                   </div>
                 </div>
                 {isSuper && a.email !== me.email && (
@@ -106,7 +106,7 @@ export function Team({ me, team, sellers, reload, toast }: Props) {
                     <span className="actions">
                       <label className="vh" htmlFor={'r-' + a.email}>Role for {a.name}</label>
                       <select className="select" id={'r-' + a.email} style={{ width: 'auto' }} value={a.role} onChange={(e) => changeRole(a, e.target.value as Admin['role'])}>
-                        <option value="admin">Admin</option><option value="super_admin">Super admin</option>
+                        {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
                       </select>
                       <button className="btn-link" onClick={() => resend(a)}>Resend invite</button>
                       <button className="btn-link danger" onClick={() => setConfirm(a.email)}>Remove</button>

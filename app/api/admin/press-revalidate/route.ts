@@ -13,12 +13,12 @@ const reply = (body: { ok: boolean; error?: string }, status = 200) =>
 export async function POST(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return reply({ ok: false, error: 'unauthorized' }, 401);
-  // Ask the database, as this user, whether they are on the admin team.
+  // Ask the database, as this user, whether they are a super admin (only they can change live stories).
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: 'Bearer ' + token } },
   });
-  const { data, error } = await sb.rpc('is_admin');
+  const { data, error } = await sb.rpc('is_super_admin');
   if (error) return reply({ ok: false, error: 'unauthorized' }, 401);
   if (data !== true) return reply({ ok: false, error: 'forbidden' }, 403);
   revalidateTag(PRESS_TAG, { expire: 0 });

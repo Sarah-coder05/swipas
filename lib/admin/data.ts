@@ -14,7 +14,15 @@ export function sb(): SupabaseClient {
   return client;
 }
 
-export type Admin = { email: string; name: string; role: 'admin' | 'super_admin'; added_by: string | null; created_at: string };
+export type Role = 'admin' | 'super_admin' | 'editor';
+export type Admin = { email: string; name: string; role: Role; added_by: string | null; created_at: string };
+/** What each role is called on screen, and what it can open. */
+export const ROLES: { id: Role; label: string; desc: string }[] = [
+  { id: 'admin', label: 'Admin', desc: 'Sellers and waitlist' },
+  { id: 'super_admin', label: 'Super admin', desc: 'Everything, including the team and publishing press stories' },
+  { id: 'editor', label: 'Press editor', desc: 'Press only. Writes stories for a super admin to approve' },
+];
+export const roleLabel = (r: Role) => ROLES.find((x) => x.id === r)?.label ?? r;
 export type StageId = 'new' | 'contacted' | 'interested' | 'onboarding' | 'converted' | 'closed';
 export type Seller = {
   id: number;
@@ -46,7 +54,7 @@ export type Seller = {
 export type SellerEvent = { id: number; seller_id: number; at: string; by_email: string | null; kind: 'created' | 'stage' | 'assign' | 'check' | 'edit' | 'note'; text: string };
 export type PressRow = {
   id: number; slug: string; title: string; tag: string; dek: string; body: string; quote: string; quote_by: string;
-  cover_url: string | null; status: 'draft' | 'published'; published_at: string | null;
+  cover_url: string | null; status: 'draft' | 'review' | 'published'; published_at: string | null;
   created_at: string; created_by: string | null; updated_at: string; updated_by: string | null;
 };
 export type Signup = { id: number; name: string; email: string; role: 'Buy' | 'Sell' | 'Both'; created_at: string; flagged: boolean };
@@ -132,6 +140,7 @@ export function firstMessage(s: Seller, me: string) {
 export function errText(msg: string | undefined) {
   if (!msg) return 'Something went wrong. Check your connection and try again.';
   if (msg.includes('last_super_admin')) return 'The team needs at least one super admin. Make someone else a super admin first.';
+  if (msg.includes('row-level security') && msg.includes('press_posts')) return 'You don’t have permission to do that. Only a super admin can publish or change a live story.';
   if (msg.includes('duplicate key') && msg.includes('press_posts_slug')) return 'Another story already uses that web address. Change it a little.';
   if (msg.includes('duplicate key') && msg.includes('admins_pkey')) return 'That email is already on the team.';
   if (msg.includes('duplicate key') && msg.includes('waitlist_id')) return 'That person is already in the seller pipeline.';

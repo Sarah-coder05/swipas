@@ -31,11 +31,13 @@ export function appCodeEmail(code: string) {
   return { subject: `${code} is your Swipas code`, html, text };
 }
 
-export function inviteEmail(name: string, email: string, role: 'admin' | 'super_admin', by: string) {
-  const roleText = role === 'super_admin' ? 'a Super admin' : 'an Admin';
+export function inviteEmail(name: string, email: string, role: 'admin' | 'super_admin' | 'editor', by: string) {
+  const roleText = role === 'super_admin' ? 'a Super admin' : role === 'editor' ? 'a Press editor' : 'an Admin';
   const what = role === 'super_admin'
-    ? 'You can work the seller pipeline, see the waitlist, and add or remove people on the team.'
-    : 'You can work the seller pipeline: contact new sellers, track their progress and add notes.';
+    ? 'You can work the seller pipeline, see the waitlist, publish press stories, and add or remove people on the team.'
+    : role === 'editor'
+      ? 'You can write stories for the Swipas press page. A super admin reviews each one before it goes live.'
+      : 'You can work the seller pipeline: contact new sellers, track their progress and add notes.';
   const html = shell(`<tr><td style="padding-top:28px;font-size:22px;font-weight:600">You've been added to the Swipas admin team</td></tr>
 <tr><td style="padding-top:12px;font-size:16px;line-height:1.5;color:#505a63">Hi ${esc(first(name))}, ${esc(by)} added you as ${roleText}. ${what}</td></tr>
 <tr><td style="padding-top:24px"><a href="https://www.swipas.com/admin" style="display:inline-block;padding:12px 22px;border-radius:9999px;background:#191c1f;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none">Open the admin</a></td></tr>
@@ -43,6 +45,15 @@ export function inviteEmail(name: string, email: string, role: 'admin' | 'super_
 <tr><td style="padding-top:24px;font-size:14px;line-height:1.5;color:#8d969e">Not expecting this? Reply to let us know.</td></tr>`);
   const text = `Hi ${first(name)}, ${by} added you to the Swipas admin team as ${roleText}. ${what}\n\nOpen https://www.swipas.com/admin and sign in with ${email}. We'll email you a code each time, so there's no password to remember.\n\nNot expecting this? Reply to let us know.`;
   return { subject: "You've been added to the Swipas admin team", html, text };
+}
+
+/** To super admins: a press editor submitted a story for review. */
+export function reviewEmail(name: string, by: string, title: string) {
+  const html = shell(`<tr><td style="padding-top:28px;font-size:22px;font-weight:600">A press story is waiting for you</td></tr>
+<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;color:#505a63">Hi ${esc(first(name))}, ${esc(by)} sent <b style="color:#191c1f">${esc(title)}</b> for review. It goes live on swipas.com/press only after a super admin publishes it.</td></tr>
+<tr><td style="padding-top:24px"><a href="https://www.swipas.com/admin#press" style="display:inline-block;padding:12px 22px;border-radius:9999px;background:#191c1f;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none">Review the story</a></td></tr>`);
+  const text = `Hi ${first(name)}, ${by} sent "${title}" for review. It goes live on swipas.com/press only after a super admin publishes it.\n\nReview it at https://www.swipas.com/admin#press`;
+  return { subject: `Press story to review: ${title}`, html, text };
 }
 
 export async function sendAdminEmail(to: string, msg: { subject: string; html: string; text: string }, from?: string) {

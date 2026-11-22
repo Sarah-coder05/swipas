@@ -29,11 +29,14 @@ type Props = {
   /** Uploads a picture and returns its web address, or null if it failed. */
   uploadImage: (f: File) => Promise<string | null>;
   placeholder?: string;
+  /** Show the text without letting anyone change it. */
+  readOnly?: boolean;
 };
 
-export function RichText({ id, value, onChange, uploadImage, placeholder }: Props) {
+export function RichText({ id, value, onChange, uploadImage, placeholder, readOnly }: Props) {
   const editor = useEditor({
     immediatelyRender: false,
+    editable: !readOnly,
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
@@ -53,7 +56,7 @@ export function RichText({ id, value, onChange, uploadImage, placeholder }: Prop
 
   return (
     <div className="rte">
-      {editor && <Toolbar editor={editor} uploadImage={uploadImage} />}
+      {editor && !readOnly && <Toolbar editor={editor} uploadImage={uploadImage} />}
       <EditorContent editor={editor} />
     </div>
   );

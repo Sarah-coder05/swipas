@@ -3,7 +3,7 @@
 // look at the waitlist, write press stories and (super admins) manage the team.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { sb, type Admin, type PressRow, type Seller, type Signup } from '@/lib/admin/data';
+import { roleLabel, sb, type Admin, type PressRow, type Seller, type Signup } from '@/lib/admin/data';
 import { Sellers } from './Sellers';
 import { Waitlist } from './Waitlist';
 import { Team } from './Team';
@@ -181,6 +181,11 @@ function Workspace({ email }: { email: string }) {
   if (!me) {
     return <Centered title="You don't have admin access" text={`${email} is not on the Swipas admin team. Ask a super admin to add you, then sign in again.`} action={<button className="btn btn-ghost" onClick={signOut}>Sign out</button>} />;
   }
+  // Which tabs each role gets. The database enforces the same rules (supabase/press-roles.sql).
+  const tabs: Tab[] = me.role === 'editor' ? ['press'] : me.role === 'super_admin' ? ['sellers', 'waitlist', 'press', 'team'] : ['sellers', 'waitlist', 'team'];
+  const shown: Tab = tabs.includes(tab) ? tab : tabs[0];
+  // Press editors can be on the team list but never work sellers.
+  const staff = team.filter((a) => a.role !== 'editor');
 
   return (
     <>
@@ -188,22 +193,22 @@ function Workspace({ email }: { email: string }) {
         <div className="nav-in">
           <a className="brand" href="/admin"><img src="/assets/swipas-logo.svg" alt="Swipas" /><span>Admin</span></a>
           <nav className="tabs" aria-label="Admin sections">
-            <button className="tab" aria-current={tab === 'sellers' ? 'page' : undefined} onClick={() => setTab('sellers')}>Sellers{sellers && <span className="n">{sellers.length}</span>}</button>
-            <button className="tab" aria-current={tab === 'waitlist' ? 'page' : undefined} onClick={() => setTab('waitlist')}>Waitlist{signups && <span className="n">{signups.length}</span>}</button>
-            <button className="tab" aria-current={tab === 'press' ? 'page' : undefined} onClick={() => setTab('press')}>Press{press && <span className="n">{press.length}</span>}</button>
-            <button className="tab" aria-current={tab === 'team' ? 'page' : undefined} onClick={() => setTab('team')}>Team<span className="n">{team.length}</span></button>
+            {tabs.includes('sellers') && <button className="tab" aria-current={shown === 'sellers' ? 'page' : undefined} onClick={() => setTab('sellers')}>Sellers{sellers && <span className="n">{sellers.length}</span>}</button>}
+            {tabs.includes('waitlist') && <button className="tab" aria-current={shown === 'waitlist' ? 'page' : undefined} onClick={() => setTab('waitlist')}>Waitlist{signups && <span className="n">{signups.length}</span>}</button>}
+            {tabs.includes('press') && <button className="tab" aria-current={shown === 'press' ? 'page' : undefined} onClick={() => setTab('press')}>Press{press && <span className="n">{me.role === 'super_admin' ? press.filter((p) => p.status === 'review').length || press.length : press.length}</span>}</button>}
+            {tabs.includes('team') && <button className="tab" aria-current={shown === 'team' ? 'page' : undefined} onClick={() => setTab('team')}>Team<span className="n">{team.length}</span></button>}
           </nav>
           <div className="who-me">
             <span>{me.name}</span>
-            {me.role === 'super_admin' && <span className="role super">Super admin</span>}
+            {me.role !== 'admin' && <span className={'role' + (me.role === 'super_admin' ? ' super' : '')}>{roleLabel(me.role)}</span>}
             <button className="btn-link" onClick={signOut}>Sign out</button>
           </div>
         </div>
       </header>
-      {tab === 'sellers' && <Sellers me={me} team={team} sellers={sellers} reload={loadSellers} toast={toast.show} />}
-      {tab === 'waitlist' && <Waitlist me={me} signups={signups} sellers={sellers ?? []} reload={() => { loadSignups(); loadSellers(); }} toast={toast.show} goSellers={() => setTab('sellers')} />}
-      {tab === 'press' && <Press team={team} posts={press} reload={loadPress} toast={toast.show} />}
-      {tab === 'team' && <Team me={me} team={team} sellers={sellers ?? []} reload={loadTeam} toast={toast.show} />}
+      {shown === 'sellers' && <Sellers me={me} team={staff} sellers={sellers} reload={loadSellers} toast={toast.show} />}
+      {shown === 'waitlist' && <Waitlist me={me} signups={signups} sellers={sellers ?? []} reload={() => { loadSignups(); loadSellers(); }} toast={toast.show} goSellers={() => setTab('sellers')} />}
+      {shown === 'press' && <Press me={me} team={team} posts={press} reload={loadPress} toast={toast.show} />}
+      {shown === 'team' && <Team me={me} team={team} sellers={sellers ?? []} reload={loadTeam} toast={toast.show} />}
       <Toast state={toast.state} />
     </>
   );

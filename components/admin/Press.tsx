@@ -1,5 +1,7 @@
 'use client';
 // Press tab: write, preview, publish and unpublish the stories on www.swipas.com/press.
+// Press editors write drafts and submit them for review; only super admins publish, and only
+// they can change or delete a live story. The database enforces this too (press-roles.sql).
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errText, fmtDay, sb, type Admin, type PressRow } from '@/lib/admin/data';
 import { PRESS_TAGS, RESERVED_SLUGS, slugify } from '@/lib/press';
@@ -7,7 +9,7 @@ import { plainText, toHtml } from '@/lib/press-html';
 import { RichText } from './RichText';
 import { Icon, type ShowToast } from './ui';
 
-type Props = { team: Admin[]; posts: PressRow[] | null; reload: () => void; toast: ShowToast };
+type Props = { me: Admin; team: Admin[]; posts: PressRow[] | null; reload: () => void; toast: ShowToast };
 type Draft = Pick<PressRow, 'title' | 'slug' | 'tag' | 'dek' | 'body' | 'quote' | 'quote_by' | 'cover_url'> & { date: string };
 
 const MAX_COVER = 5 * 1024 * 1024;
@@ -18,14 +20,28 @@ const toDraft = (p: PressRow): Draft => ({ title: p.title, slug: p.slug, tag: p.
 
 /** Tell the website to show the change right away (otherwise it updates within 10 minutes). */
 async function refreshSite() {
+  return post('/api/admin/press-revalidate');
+}
+/** Emails the super admins that a story is waiting for review. */
+async function notifyReview(id: number) {
+  return post('/api/admin/press-submitted', { id });
+}
+async function post(url: string, body?: object) {
   const { data } = await sb().auth.getSession();
   const token = data.session?.access_token;
   if (!token) return false;
-  const res = await fetch('/api/admin/press-revalidate', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
+  const res = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
   return !!res?.ok;
 }
 
-export function Press({ team, posts, reload, toast }: Props) {
+const STATUS: Record<PressRow['status'], { label: string; cls: string; order: number }> = {
+  review: { label: 'Waiting for review', cls: 'role review', order: 0 },
+  draft: { label: 'Draft', cls: 'role', order: 1 },
+  published: { label: 'Published', cls: 'role super', order: 2 },
+};
+
+export function Press({ me, team, posts, reload, toast }: Props) {
+  const isSuper = me.role === 'super_admin';
   const [editing, setEditing] = useState<PressRow | 'new' | null>(null);
   const [q, setQ] = useState('');
   const all = useMemo(() => posts ?? [], [posts]);
@@ -33,29 +49,34 @@ export function Press({ team, posts, reload, toast }: Props) {
     const t = q.trim().toLowerCase();
     return all
       .filter((p) => !t || p.title.toLowerCase().includes(t) || p.slug.includes(t))
-      .sort((a, b) => (a.status === b.status ? Date.parse(b.published_at ?? b.updated_at) - Date.parse(a.published_at ?? a.updated_at) : a.status === 'draft' ? -1 : 1));
+      .sort((a, b) => STATUS[a.status].order - STATUS[b.status].order || Date.parse(b.published_at ?? b.updated_at) - Date.parse(a.published_at ?? a.updated_at));
   }, [all, q]);
-  const nameOf = (e: string | null) => team.find((a) => a.email === e)?.name ?? e ?? 'someone';
+  // Press editors only see themselves on the team, so anyone else shows as "a teammate".
+  const nameOf = (e: string | null) => (e === me.email ? 'you' : team.find((a) => a.email === e)?.name ?? 'a teammate');
 
   if (editing) {
     const current = editing === 'new' ? null : all.find((p) => p.id === editing.id) ?? editing;
-    return <Editor key={current?.id ?? 'new'} post={current} taken={all.filter((p) => p.id !== current?.id).map((p) => p.slug)} reload={reload} toast={toast} close={() => setEditing(null)} onCreated={(p) => setEditing(p)} />;
+    return <Editor key={current?.id ?? 'new'} me={me} nameOf={nameOf} post={current} taken={all.filter((p) => p.id !== current?.id).map((p) => p.slug)} reload={reload} toast={toast} close={() => setEditing(null)} onCreated={(p) => setEditing(p)} />;
   }
 
-  const live = all.filter((p) => p.status === 'published').length;
+  const count = (s: PressRow['status']) => all.filter((p) => p.status === s).length;
+  const waiting = count('review');
   return (
     <main className="wrap">
       <header className="top">
         <div className="intro">
           <h1>Press</h1>
-          <p>Stories on <a href="/press" target="_blank" rel="noopener">swipas.com/press</a>. Drafts are only visible here until you publish them.</p>
+          <p>Stories on <a href="/press" target="_blank" rel="noopener">swipas.com/press</a>. {isSuper
+            ? (waiting ? <b>{waiting === 1 ? '1 story is' : `${waiting} stories are`} waiting for your review.</b> : 'Press editors send stories here for you to review and publish.')
+            : 'Write a story and send it for review. A super admin publishes it.'}</p>
         </div>
         <button className="btn btn-primary" onClick={() => setEditing('new')}><Icon n="plus" />New story</button>
       </header>
 
       <section className="statrow" aria-label="Press numbers">
-        <div className="stat"><span className="k">Published</span><span className="v">{posts ? live : '–'}</span></div>
-        <div className="stat"><span className="k">Drafts</span><span className="v">{posts ? all.length - live : '–'}</span></div>
+        <div className="stat"><span className="k">Waiting for review</span><span className="v">{posts ? waiting : '–'}</span></div>
+        <div className="stat"><span className="k">Drafts</span><span className="v">{posts ? count('draft') : '–'}</span></div>
+        <div className="stat"><span className="k">Published</span><span className="v">{posts ? count('published') : '–'}</span></div>
       </section>
 
       <section className="tools" aria-label="Search">
@@ -79,12 +100,12 @@ export function Press({ team, posts, reload, toast }: Props) {
                 <tr key={p.id}>
                   <td className="nm2"><button className="btn-link" style={{ fontSize: 16, textAlign: 'left' }} onClick={() => setEditing(p)}>{p.title}</button></td>
                   <td>{p.tag}</td>
-                  <td>{p.status === 'published' ? <span className="role super">Published</span> : <span className="role">Draft</span>}</td>
+                  <td><span className={STATUS[p.status].cls}>{STATUS[p.status].label}</span></td>
                   <td className="num">{p.published_at ? fmtDay(p.published_at) : '–'}</td>
                   <td className="caption">{fmtDay(p.updated_at)} by {nameOf(p.updated_by)}</td>
                   <td className="act">
                     <span className="actions" style={{ justifyContent: 'flex-end' }}>
-                      <button className="btn btn-sm btn-ghost" onClick={() => setEditing(p)}>Edit</button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => setEditing(p)}>{!isSuper && p.status === 'published' ? 'Open' : isSuper && p.status === 'review' ? 'Review' : 'Edit'}</button>
                       {p.status === 'published'
                         ? <a className="btn-link" href={'/press/' + p.slug} target="_blank" rel="noopener">View</a>
                         : <a className="btn-link" href={'/press/preview?id=' + p.id} target="_blank" rel="noopener">Preview</a>}
@@ -100,7 +121,7 @@ export function Press({ team, posts, reload, toast }: Props) {
   );
 }
 
-function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressRow | null; taken: string[]; reload: () => void; toast: ShowToast; close: () => void; onCreated: (p: PressRow) => void }) {
+function Editor({ me, nameOf, post, taken, reload, toast, close, onCreated }: { me: Admin; nameOf: (e: string | null) => string; post: PressRow | null; taken: string[]; reload: () => void; toast: ShowToast; close: () => void; onCreated: (p: PressRow) => void }) {
   const start = useMemo(() => (post ? toDraft(post) : blank), [post]);
   const [d, setD] = useState<Draft>(start);
   const [slugTouched, setSlugTouched] = useState(!!post);
@@ -110,6 +131,10 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
   const [confirmDel, setConfirmDel] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const published = post?.status === 'published';
+  const inReview = post?.status === 'review';
+  const isSuper = me.role === 'super_admin';
+  // Press editors can open a live story but not change it.
+  const locked = published && !isSuper;
   const dirty = JSON.stringify(d) !== JSON.stringify(start);
 
   // Warn before closing the tab with unsaved changes.
@@ -131,16 +156,16 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
     return '';
   }
 
-  async function save(status: 'draft' | 'published') {
+  async function save(status: PressRow['status']) {
     const p = problem();
-    if (status === 'published' && !plainText(d.body)) { setErr('Write the story before publishing it.'); return; }
+    if (status !== 'draft' && !plainText(d.body)) { setErr(status === 'review' ? 'Write the story before sending it for review.' : 'Write the story before publishing it.'); return; }
     if (p) { setErr(p); return; }
     if (d.body.length > 20000) { setErr('The story is too long. Split it into two stories or shorten it.'); return; }
     setBusy(true); setErr('');
     const row = {
       title: d.title.trim(), slug: d.slug, tag: d.tag, dek: d.dek.trim(), body: d.body.trim(), quote: d.quote.trim(), quote_by: d.quote_by.trim(), cover_url: d.cover_url, status,
       // Keep the chosen date; with no date, the database stamps the moment it is first published.
-      published_at: d.date ? d.date + 'T09:00:00+01:00' : status === 'draft' ? null : post?.published_at ?? null,
+      published_at: d.date ? d.date + 'T09:00:00+01:00' : status !== 'published' ? null : post?.published_at ?? null,
     };
     const res = post
       ? await sb().from('press_posts').update(row).eq('id', post.id).select().single()
@@ -153,7 +178,15 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
     reload();
     if (!post) onCreated(saved);
     else setD(toDraft(saved));
-    const what = status === 'published' ? (published ? 'Changes are live' : 'Published') : published ? 'Unpublished. It is a draft again' : 'Draft saved';
+    if (status === 'review' && !inReview) {
+      const told = await notifyReview(saved.id);
+      toast(isSuper ? 'Marked as waiting for review' : told ? 'Sent for review. The super admins have been emailed.' : 'Sent for review. The email to the super admins did not send, so let them know.');
+      return;
+    }
+    const what = status === 'published' ? (published ? 'Changes are live' : 'Published')
+      : published ? 'Unpublished. It is a draft again'
+      : status === 'review' ? 'Changes saved'
+      : inReview ? (isSuper ? 'Sent back to draft' : 'Moved back to draft') : 'Draft saved';
     toast(refreshed ? what : what + '. The website may take up to 10 minutes to update.');
   }
 
@@ -191,7 +224,7 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
     close();
   }
 
-  const onSubmit = (e: FormEvent) => { e.preventDefault(); void save(published ? 'published' : 'draft'); };
+  const onSubmit = (e: FormEvent) => { e.preventDefault(); if (!locked) void save(post?.status ?? 'draft'); };
   const text = plainText(d.body);
   const words = text ? text.split(' ').length : 0;
 
@@ -201,19 +234,29 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
         <div className="intro">
           <button className="btn-link" onClick={back}>← All stories</button>
           <h1>{post ? 'Edit story' : 'New story'}</h1>
-          <p>{published ? <>Live at <a href={'/press/' + post!.slug} target="_blank" rel="noopener">swipas.com/press/{post!.slug}</a>. Saving updates the live story.</> : 'Draft. Only the admin team can see it until you publish.'}</p>
+          <p>{published ? <>Live at <a href={'/press/' + post!.slug} target="_blank" rel="noopener">swipas.com/press/{post!.slug}</a>. {locked ? 'Only a super admin can change a live story.' : 'Saving updates the live story.'}</>
+            : inReview ? (isSuper ? <>Sent for review by <b>{nameOf(post!.updated_by)}</b>. Read it, then publish it or send it back to draft.</> : 'Waiting for a super admin to review. You can still make changes.')
+            : isSuper ? 'Draft. Only the press team can see it until you publish.' : 'Draft. When it’s ready, send it for review and a super admin will publish it.'}</p>
         </div>
         <div className="actions">
           {post && <a className="btn btn-ghost" href={'/press/preview?id=' + post.id} target="_blank" rel="noopener" title={dirty ? 'Save first to preview your latest changes' : undefined}>Preview</a>}
-          {published ? (
+          {locked ? null : published ? (
             <>
               <button className="btn btn-ghost" disabled={busy} onClick={() => save('draft')}>Unpublish</button>
               <button className="btn btn-primary" disabled={busy || !dirty} onClick={() => save('published')}>{busy ? 'Saving…' : 'Update live story'}</button>
             </>
+          ) : inReview ? (
+            <>
+              <button className="btn btn-ghost" disabled={busy} onClick={() => save('draft')}>{isSuper ? 'Send back to draft' : 'Move back to draft'}</button>
+              {(dirty || !isSuper) && <button className={'btn ' + (isSuper ? 'btn-ghost' : 'btn-primary')} disabled={busy || !dirty} onClick={() => save('review')}>{busy ? 'Saving…' : 'Save changes'}</button>}
+              {isSuper && <button className="btn btn-primary" disabled={busy} onClick={() => save('published')}>Approve and publish</button>}
+            </>
           ) : (
             <>
               <button className="btn btn-ghost" disabled={busy || (!!post && !dirty)} onClick={() => save('draft')}>{busy ? 'Saving…' : 'Save draft'}</button>
-              <button className="btn btn-primary" disabled={busy} onClick={() => save('published')}>Publish</button>
+              {isSuper
+                ? <button className="btn btn-primary" disabled={busy} onClick={() => save('published')}>Publish</button>
+                : <button className="btn btn-primary" disabled={busy} onClick={() => save('review')}>Send for review</button>}
             </>
           )}
         </div>
@@ -222,6 +265,7 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
       {err && <p className="note-err" role="alert">{err}</p>}
 
       <form className="card" onSubmit={onSubmit} noValidate style={{ gap: 20 }}>
+        <fieldset disabled={locked} style={{ all: 'unset', display: 'grid', gap: 20 }}>
         <div className="field">
           <label htmlFor="ptitle">Title</label>
           <input className="input" id="ptitle" value={d.title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Swipas opens its waitlist in Abuja" style={{ fontSize: 20 }} />
@@ -269,7 +313,7 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
         </div>
         <div className="field">
           <label htmlFor="pbody">Story</label>
-          <RichText id="pbody" value={d.body} onChange={(v) => set('body', v)} uploadImage={putImage} placeholder="Start writing the story…" />
+          <RichText id="pbody" value={d.body} onChange={(v) => set('body', v)} uploadImage={putImage} placeholder="Start writing the story…" readOnly={locked} />
           <span className="caption">{words} words{d.body.length > 18000 ? ` · ${Math.round(d.body.length / 200)}% of the maximum length` : ''}. The quote below appears after the first paragraph.</span>
         </div>
         <div className="tools" style={{ alignItems: 'flex-start' }}>
@@ -282,9 +326,10 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
             <input className="input" id="pqby" value={d.quote_by} onChange={(e) => set('quote_by', e.target.value)} maxLength={100} placeholder="Founder, Swipas" />
           </div>
         </div>
+        </fieldset>
       </form>
 
-      {post && (
+      {post && !locked && (
         <section className="card" style={{ marginTop: 24 }} aria-label="Delete story">
           {confirmDel ? (
             <span className="actions"><span className="caption">Delete “{post.title}” for good? This can’t be undone.</span>
