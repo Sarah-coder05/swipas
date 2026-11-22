@@ -292,6 +292,16 @@ function EscrowFund({ app, t, it, s, meet, onExit, onFunded }) {
 
 function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   const fn = s.name.split(' ')[0], held = t.escrow.amt;
+  // Live: after handover the buyer can't just walk away; a problem goes to Swipas support instead.
+  const afterHandover = t.live && t.escrow.handedOver;
+  const [liveBusy, setLiveBusy] = useState(false), liveRes = useRef(null);
+  const liveWalk = async (reason) => {
+    setLiveBusy(true);
+    const r = await gzPayApi(afterHandover ? 'dispute' : 'refund', afterHandover ? { paymentId: t.escrow.id, note: reason } : { paymentId: t.escrow.id, reason });
+    setLiveBusy(false);
+    app.toast(r.ok ? { msg: afterHandover ? 'Problem reported. The money stays in escrow while support looks into it.' : `${gzNaira(held)} is back in your Swipas wallet`, icon: r.ok ? 'arrow-counter-clockwise' : 'warning-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
+    if (r.ok) { app.liveOffers(); onExit(); }
+  };
   const [step, setStep] = useState('inspect'), [chk, setChk] = useState([]), [issue, setIssue] = useState(null), [amt, setAmt] = useState(held), [edit, setEdit] = useState(false);
   const refund = Math.max(0, held - amt);
   const i = step === 'issue' ? 0 : step === 'working' ? 1 : ['inspect', 'release', 'done'].indexOf(step);
@@ -320,9 +330,9 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
     return (
       <FlowShell app={app} title="What's wrong?" sub={sub} prog={prog} onBack={back} foot={issue && <>
         {issue !== 'price' && <button className="gz-btn primary block" onClick={() => { setEdit(true); setStep('release'); }}>Agree a lower price</button>}
-        <button className={'gz-btn block' + (issue === 'price' ? ' primary' : '')} onClick={() => { app.walletTx('refund', held, 'Refund · ' + it.title, { item: it.title, reason: 'Walked away at inspection' }); app.updateThread(t.id, { status: 'cancelled', meet: null, escrow: { ...t.escrow, state: 'refunded' }, msgs: [...t.msgs, { me: true, txt: `Walked away: ${I.t.toLowerCase()}. Escrow refunded.` }] }); app.toast({ msg: `${gzNaira(held)} refunded to your wallet`, icon: 'arrow-counter-clockwise' }); onExit(); }}>Walk away, full refund</button>
+        <button className={'gz-btn block' + (issue === 'price' ? ' primary' : '')} disabled={liveBusy} onClick={() => { if (t.live) { liveWalk(I.t); return; } app.walletTx('refund', held, 'Refund · ' + it.title, { item: it.title, reason: 'Walked away at inspection' }); app.updateThread(t.id, { status: 'cancelled', meet: null, escrow: { ...t.escrow, state: 'refunded' }, msgs: [...t.msgs, { me: true, txt: `Walked away: ${I.t.toLowerCase()}. Escrow refunded.` }] }); app.toast({ msg: `${gzNaira(held)} refunded to your wallet`, icon: 'arrow-counter-clockwise' }); onExit(); }}>{afterHandover ? 'Report a problem to Swipas' : t.live ? 'Walk away, refund to my wallet' : 'Walk away, full refund'}</button>
       </>}>
-        <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Agree a lower price and get the difference back, or walk away with a full {gzNaira(held)} refund.</p>
+        <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{afterHandover ? `Agree a lower price and get the difference back, or report a problem. The ${gzNaira(held)} stays in escrow while Swipas support looks into it.` : t.live ? `Agree a lower price and get the difference back, or walk away and the full ${gzNaira(held)} goes to your Swipas wallet.` : `Agree a lower price and get the difference back, or walk away with a full ${gzNaira(held)} refund.`}</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {GZ_ISSUES.map((x) => <button key={x.k} className={'gz-opt' + (issue === x.k ? ' on' : '')} onClick={() => setIssue(x.k)}><Ic n={x.icon} s={22} /><span style={{ flex: 1, fontSize: 15 }}>{x.t}</span><span className="gz-radio"></span></button>)}
         </div>
@@ -331,7 +341,7 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
     );
   }
   if (step === 'release') return (
-    <FlowShell app={app} title="Release payment" sub={sub} prog={prog} onBack={back} foot={<SwipeToPay label={`Swipe to release ${gzNaira(amt || 0)}`} disabled={!amt || amt > held} onDone={() => setStep('working')} />}>
+    <FlowShell app={app} title="Release payment" sub={sub} prog={prog} onBack={back} foot={<SwipeToPay label={`Swipe to release ${gzNaira(amt || 0)}`} disabled={!amt || amt > held} onDone={() => { if (t.live) liveRes.current = gzPayApi('release', { paymentId: t.escrow.id, amount: amt }); setStep('working'); }} />}>
       <p className="gz-mute" style={{ margin: '0 0 24px', fontSize: 15 }}>Only release once it's in your hands. This can't be undone.</p>
       <div style={{ textAlign: 'center', padding: '8px 0 20px' }}>
         {edit ? (
@@ -348,7 +358,13 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   );
   if (step === 'working') return (
     <FlowShell app={app} title="Releasing payment" sub={sub} prog={prog} onBack={back}>
-      <GzWorking lines={['Confirming you received it', 'Releasing ' + gzNaira(amt) + ' to ' + fn, refund > 0 ? 'Refunding ' + gzNaira(refund) + ' to your wallet' : 'Closing escrow']} onDone={() => { if (refund > 0) app.walletTx('refund', refund, 'Refund · ' + it.title, { item: it.title, reason: 'Agreed a lower price' }); onPaid({ amt, method: t.escrow.method, escrow: true, refund }); setStep('done'); }} />
+      <GzWorking lines={['Confirming you received it', 'Releasing ' + gzNaira(amt) + ' to ' + fn, refund > 0 ? 'Refunding ' + gzNaira(refund) + ' to your wallet' : 'Closing escrow']} onDone={async () => {
+        if (t.live) {
+          const r = await liveRes.current;
+          if (!r || !r.ok) { app.toast({ msg: gzPayErr(r), icon: 'warning-circle' }); setStep('release'); return; }
+          app.liveOffers(); setStep('done'); return;
+        }
+        if (refund > 0) app.walletTx('refund', refund, 'Refund · ' + it.title, { item: it.title, reason: 'Agreed a lower price' }); onPaid({ amt, method: t.escrow.method, escrow: true, refund }); setStep('done'); }} />
     </FlowShell>
   );
   return (

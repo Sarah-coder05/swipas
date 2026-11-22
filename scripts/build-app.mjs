@@ -21,7 +21,7 @@ const css = ['styles/design.css', 'styles/web.css'].map((f) => readFileSync(join
 //   preview (swipas.com/app): sample data, no live code.
 //   live (the phone app, mobile/www): real accounts and listings through Supabase (21-live.jsx).
 async function make(live, outDir) {
-  const files = all.filter((f) => live || !f.startsWith('21-'));
+  const files = all.filter((f) => live || !/^2[12]-/.test(f));   // 21-live, 22-live-pay: phone app only
   const code = [
     "import * as React from 'react';",
     "import * as ReactDOM from 'react-dom/client';",

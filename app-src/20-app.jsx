@@ -154,6 +154,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   // Live offers and chat: load, compare with what we had, and tell the person what changed.
   const offPrev = useRef(null);
   const liveOffers = async () => {
+    gzLiveWallet().then((w) => { if (w) setWallet(w); });
     const r = await gzLiveOffers(); if (!r) return;
     const prev = offPrev.current, nm = (id) => (GZ_SELLERS[id] ? GZ_SELLERS[id].name.split(' ')[0] : 'Someone');
     if (prev) r.threads.forEach((t) => {
@@ -174,11 +175,20 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
         else said = false;
       }
       if (!said && t.role === 'seller' && t.meet && (!p.meet || p.meet.spot !== t.meet.spot || p.meet.when !== t.meet.when)) { said = true; notify({ icon: 'calendar-check', title: `${who} picked a meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}. Confirm it on the offer.`, act: 'Confirm meetup', ...base }); }
+      const es = t.escrow && t.escrow.state, pes = p.escrow;
+      if (!said && es !== pes) {
+        said = true;
+        if (t.role === 'seller' && es === 'held') notify({ icon: 'shield-check', title: `${who} secured ${gzNaira(t.escrow.amt)}`, body: `It's in escrow for ${title}. You're paid when they release it at the meetup.`, ...base });
+        else if (t.role === 'seller' && es === 'released') notify({ icon: 'hand-coins', title: `${gzNaira(t.escrow.sellerGets)} released to you`, body: `For ${title}, after the 5% Swipas fee.`, ...base });
+        else if (t.role === 'seller' && es === 'disputed') notify({ icon: 'shield-warning', title: `${who} reported a problem`, body: `The money for ${title} stays in escrow while support looks into it.`, ...base });
+        else if (es === 'refunded') notify({ icon: 'arrow-counter-clockwise', title: t.role === 'buyer' ? `${gzNaira(t.escrow.amt)} is in your wallet` : `Deal called off`, body: `For ${title}.`, ...base });
+        else said = false;
+      }
       if (!said && t.role === 'buyer' && t.confirmed && !p.confirmed) { said = true; notify({ icon: 'calendar-check', title: `${who} confirmed the meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}.`, ...base }); }
       const last = t.msgs[t.msgs.length - 1];
       if (!said && t.msgs.length > p.n && last && !last.me && threadRef.current !== t.id) notify({ icon: 'chat-circle-text', title: who, body: last.txt, threadId: t.id });
     });
-    offPrev.current = Object.fromEntries(r.threads.map((t) => [t.id, { raw: t.raw, offer: t.offer, meet: t.meet, confirmed: t.confirmed, n: t.msgs.length }]));
+    offPrev.current = Object.fromEntries(r.threads.map((t) => [t.id, { raw: t.raw, offer: t.offer, meet: t.meet, confirmed: t.confirmed, n: t.msgs.length, escrow: t.escrow && t.escrow.state }]));
     setThreads(r.threads.map((t) => (t.id === threadRef.current ? { ...t, unread: 0 } : t)));
     if (threadRef.current) gzLiveMarkSeen(threadRef.current);
     setSellOffers(r.sellOffers.map((o) => (o.id === threadRef.current ? { ...o, unread: 0 } : o)));

@@ -72,6 +72,16 @@ export type PressRow = {
   cover_url: string | null; status: 'draft' | 'review' | 'published'; published_at: string | null;
   created_at: string; created_by: string | null; updated_at: string; updated_by: string | null;
 };
+export type PayRow = {
+  id: string; offer_id: string; amount: number; method: 'paystack' | 'wallet'; reference: string;
+  status: 'pending' | 'held' | 'disputed' | 'released' | 'refunded' | 'expired';
+  handed_over_at: string | null; dispute_note: string | null; released_amount: number | null; fee: number | null; seller_amount: number | null;
+  refunded_amount: number | null; closed_by: string | null; payout_status: 'none' | 'waiting_account' | 'processing' | 'paid' | 'failed';
+  payout_error: string | null; created_at: string;
+  buyer: { name: string } | null; seller: { name: string } | null; offers: { listings: { title: string } | null } | null;
+};
+export const PAY_FIELDS = 'id,offer_id,amount,method,reference,status,handed_over_at,dispute_note,released_amount,fee,seller_amount,refunded_amount,closed_by,payout_status,payout_error,created_at,'
+  + 'buyer:profiles!payments_buyer_id_fkey(name),seller:profiles!payments_seller_id_fkey(name),offers(listings(title))';
 export type Signup = { id: number; name: string; email: string; role: 'Buy' | 'Sell' | 'Both'; created_at: string; flagged: boolean };
 
 export const STAGES: { id: Exclude<StageId, 'closed'>; label: string; desc: string; next: string | null }[] = [

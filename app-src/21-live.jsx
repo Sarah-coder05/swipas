@@ -197,6 +197,7 @@ async function gzLiveOffers() {
   if (error) { console.warn('offers', error.message); return null; }
   const ids = offers.map((o) => o.id);
   const { data: msgs } = ids.length ? await gzSb().from('messages').select('*').in('offer_id', ids).order('created_at').limit(2000) : { data: [] };
+  const pays = await gzLivePayments(ids);
   const seen = gzSeen(), byOffer = {};
   (msgs || []).forEach((m) => (byOffer[m.offer_id] = byOffer[m.offer_id] || []).push(m));
   const threads = [], sellOffers = [];
@@ -212,7 +213,7 @@ async function gzLiveOffers() {
     const buyerSt = { pending: 'pending', countered: 'countered', accepted: meet ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
     threads.push({
       id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,
-      deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale,
+      deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale, escrow: gzLiveEscrow(pays[o.id]),
       msgs: list.map((m) => { const r = m.reply_to && byId[m.reply_to]; return { id: m.id, me: m.sender_id === me.id, txt: m.body, at: m.created_at, re: r ? { me: r.sender_id === me.id, txt: r.body } : null }; }), unread, updated: o.updated_at,
     });
     if (iSell) {
@@ -220,7 +221,7 @@ async function gzLiveOffers() {
       sellOffers.push({
         id: o.id, live: true, mineId: o.listing_id, buyer: { id: o.buyer_id, name: gzShortName(otherName), verified: false, rating: null },
         amt: o.amount, counter: o.counter, msg: list[0] && list[0].sender_id === o.buyer_id ? list[0].body : '', status: sellSt, meet,
-        sold: o.closed_by_sale, when: gzLiveAgo(o.created_at), seen: !!seen['o:' + o.id], unread,
+        sold: o.closed_by_sale, when: gzLiveAgo(o.created_at), seen: !!seen['o:' + o.id], unread, escrow: gzLiveEscrow(pays[o.id]),
       });
     }
   }
@@ -233,7 +234,7 @@ async function gzLiveMakeOffer(listingId, amount, note) {
 }
 async function gzLiveRespond(id, action, extra = {}) {
   const { error } = await gzSb().rpc('respond_offer', { p_id: id, p_action: action, p_amount: extra.amount || null, p_spot: extra.spot || null, p_when: extra.when || null });
-  if (error) return { ok: false, msg: /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
+  if (error) return { ok: false, msg: /payment_held/.test(error.message) ? 'Money is held in escrow for this deal. Use the payment steps in the chat.' : /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
   return { ok: true };
 }
 async function gzLiveSendMsg(offerId, body, replyTo) {
@@ -251,6 +252,8 @@ function gzLiveWatch(onChange) {
   const ch = gzSb().channel('swipas-offers')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'offers' }, fire)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, fire)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, fire)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wallets' }, fire)
     .subscribe();
   return () => { clearTimeout(t); gzSb().removeChannel(ch); };
 }

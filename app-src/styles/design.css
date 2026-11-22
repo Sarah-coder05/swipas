@@ -725,4 +725,10 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 .gz-chip.exp:not(.on){color:var(--danger-text);border-color:color-mix(in oklch,var(--danger) 35%,white)!important;background:color-mix(in oklch,var(--danger) 6%,white)}.gz-chip.exp.on{background:var(--danger-text);border-color:var(--danger-text)!important;color:#fff}
 .gz-exp-tag{display:inline-flex;padding:2px 8px;border-radius:999px;background:color-mix(in oklch,var(--danger) 12%,white);color:var(--danger-text);font-size:12px;font-weight:600}
 
-html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:hover{color:var(--cobalt-400)}
+html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:hover{color:var(--cobalt-400)}/* Swipas loader (logo arrows sliding), same as the website's: used for "working" states. */
+.gz-logospin{flex:none;overflow:visible;vertical-align:middle}
+.gz-logospin .a{animation:gzSwlA 1.2s cubic-bezier(0.16,1,0.3,1) infinite}
+.gz-logospin .b{animation:gzSwlB 1.2s cubic-bezier(0.16,1,0.3,1) infinite}
+@keyframes gzSwlA{0%,100%{transform:translateX(0)}40%{transform:translateX(18px)}}
+@keyframes gzSwlB{0%,15%,100%{transform:translateX(0)}55%{transform:translateX(-18px)}}
+@media (prefers-reduced-motion:reduce){.gz-logospin .a,.gz-logospin .b{animation:none}}

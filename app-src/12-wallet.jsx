@@ -66,16 +66,26 @@ function AddFunds({ app, onExit }) {
 }
 
 function WalletView({ app }) {
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState(false), [bank, setBank] = useState(false), [acct, setAcct] = useState(undefined);
   const { bal, tx } = app.wallet;
+  // Live: where this person's sales are paid (their payout bank account).
+  useEffect(() => { if (GZ_LIVE && !bank && gzLive.me) gzSb().from('payout_accounts').select('bank_name,account_number,account_name').eq('user_id', gzLive.me.id).maybeSingle().then(({ data }) => setAcct(data || null)); }, [bank]);
   if (add) return <AddFunds app={app} onExit={() => setAdd(false)} />;
+  if (bank) return <PayoutSheet app={app} onExit={() => setBank(false)} />;
   return (
     <AcctShell app={app} title="Wallet">
       <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 20, padding: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="gz-cap" style={{ color: 'rgba(255,255,255,.72)' }}>Available balance</span>
         <span className="gz-display" style={{ fontSize: 40, lineHeight: 1.1 }}>{gzNaira(bal)}</span>
-        <button className="gz-btn block" style={{ marginTop: 16, background: '#fff', color: 'var(--ink)' }} onClick={() => setAdd(true)}><Ic n="plus" s={18} />Add money</button>
+        {!GZ_LIVE && <button className="gz-btn block" style={{ marginTop: 16, background: '#fff', color: 'var(--ink)' }} onClick={() => setAdd(true)}><Ic n="plus" s={18} />Add money</button>}
       </div>
+      {GZ_LIVE && acct !== undefined && (
+        <button className="gz-row" onClick={() => setBank(true)} style={{ ...acctCard, width: '100%', textAlign: 'left', gap: 12, marginTop: 12, cursor: 'pointer' }}>
+          <Ic n="bank" s={22} />
+          <div style={{ flex: 1, minWidth: 0 }}><div className="gz-sm" style={{ fontWeight: 600 }}>{acct ? acct.bank_name : 'Add a bank account'}</div><div className="gz-cap gz-mute">{acct ? `${acct.account_name} · ••••${acct.account_number.slice(-4)}. Your sales are paid here.` : 'Where we pay you when you sell something'}</div></div>
+          <span className="gz-cap" style={{ fontWeight: 600 }}>{acct ? 'Change' : 'Add'}</span>
+        </button>
+      )}
       <div className="gz-row gz-cap gz-mute" style={{ gap: 8, margin: '14px 4px 0', alignItems: 'flex-start' }}><Ic n="info" s={16} style={{ flexShrink: 0 }} /><span>Use your wallet to secure escrow payments. Refunds come back here. Wallet money can't be withdrawn.</span></div>
       <div className="gz-label" style={{ margin: '24px 0 8px' }}>Activity</div>
       {tx.length === 0 ? <div className="gz-sm gz-mute">No activity yet.</div> : (
