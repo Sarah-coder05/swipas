@@ -1,15 +1,16 @@
 'use client';
 // www.swipas.com/admin — sign in with an emailed code, then work the seller pipeline,
-// look at the waitlist and (super admins) manage the team.
+// look at the waitlist, write press stories and (super admins) manage the team.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { sb, type Admin, type Seller, type Signup } from '@/lib/admin/data';
+import { sb, type Admin, type PressRow, type Seller, type Signup } from '@/lib/admin/data';
 import { Sellers } from './Sellers';
 import { Waitlist } from './Waitlist';
 import { Team } from './Team';
+import { Press } from './Press';
 import { Toast, useToast } from './ui';
 
-type Tab = 'sellers' | 'waitlist' | 'team';
+type Tab = 'sellers' | 'waitlist' | 'press' | 'team';
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -113,11 +114,12 @@ function Login() {
 function Workspace({ email }: { email: string }) {
   const [tab, setTab] = useState<Tab>(() => {
     const h = typeof location !== 'undefined' ? location.hash.slice(1) : '';
-    return h === 'waitlist' || h === 'team' ? h : 'sellers';
+    return h === 'waitlist' || h === 'press' || h === 'team' ? h : 'sellers';
   });
   const [team, setTeam] = useState<Admin[] | null>(null);
   const [sellers, setSellers] = useState<Seller[] | null>(null);
   const [signups, setSignups] = useState<Signup[] | null>(null);
+  const [press, setPress] = useState<PressRow[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const toast = useToast();
 
@@ -147,9 +149,14 @@ function Workspace({ email }: { email: string }) {
     }
     setSignups(rows);
   }, []);
+  const loadPress = useCallback(async () => {
+    const { data, error } = await sb().from('press_posts').select('*').order('updated_at', { ascending: false });
+    // Before press-setup.sql has been run the table doesn't exist: show an empty list, not an error.
+    setPress(error ? [] : (data as PressRow[]));
+  }, []);
 
   useEffect(() => {
-    loadTeam(); loadSellers(); loadSignups();
+    loadTeam(); loadSellers(); loadSignups(); loadPress();
     // Live updates from the rest of the team.
     let t: ReturnType<typeof setTimeout> | undefined;
     const soon = (fn: () => void) => { clearTimeout(t); t = setTimeout(fn, 300); };
@@ -157,10 +164,10 @@ function Workspace({ email }: { email: string }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sellers' }, () => soon(() => { loadSellers(); loadSignups(); }))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admins' }, () => loadTeam())
       .subscribe();
-    const onFocus = () => { loadSellers(); loadSignups(); loadTeam(); };
+    const onFocus = () => { loadSellers(); loadSignups(); loadTeam(); loadPress(); };
     addEventListener('focus', onFocus);
     return () => { clearTimeout(t); sb().removeChannel(ch); removeEventListener('focus', onFocus); };
-  }, [loadTeam, loadSellers, loadSignups]);
+  }, [loadTeam, loadSellers, loadSignups, loadPress]);
 
   useEffect(() => { history.replaceState(null, '', tab === 'sellers' ? location.pathname : '#' + tab); }, [tab]);
 
@@ -183,6 +190,7 @@ function Workspace({ email }: { email: string }) {
           <nav className="tabs" aria-label="Admin sections">
             <button className="tab" aria-current={tab === 'sellers' ? 'page' : undefined} onClick={() => setTab('sellers')}>Sellers{sellers && <span className="n">{sellers.length}</span>}</button>
             <button className="tab" aria-current={tab === 'waitlist' ? 'page' : undefined} onClick={() => setTab('waitlist')}>Waitlist{signups && <span className="n">{signups.length}</span>}</button>
+            <button className="tab" aria-current={tab === 'press' ? 'page' : undefined} onClick={() => setTab('press')}>Press{press && <span className="n">{press.length}</span>}</button>
             <button className="tab" aria-current={tab === 'team' ? 'page' : undefined} onClick={() => setTab('team')}>Team<span className="n">{team.length}</span></button>
           </nav>
           <div className="who-me">
@@ -194,6 +202,7 @@ function Workspace({ email }: { email: string }) {
       </header>
       {tab === 'sellers' && <Sellers me={me} team={team} sellers={sellers} reload={loadSellers} toast={toast.show} />}
       {tab === 'waitlist' && <Waitlist me={me} signups={signups} sellers={sellers ?? []} reload={() => { loadSignups(); loadSellers(); }} toast={toast.show} goSellers={() => setTab('sellers')} />}
+      {tab === 'press' && <Press team={team} posts={press} reload={loadPress} toast={toast.show} />}
       {tab === 'team' && <Team me={me} team={team} sellers={sellers ?? []} reload={loadTeam} toast={toast.show} />}
       <Toast state={toast.state} />
     </>

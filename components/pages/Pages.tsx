@@ -4,36 +4,41 @@
 import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { Button } from '../ds';
-import { GwpCard, GwpHead, GwpPh, storyHref } from './parts';
+import { GwpCard, GwpHead, GwpPh } from './parts';
 import { GWP_TINTS } from '@/lib/pages-data';
 import { useT, type Dict } from '@/lib/i18n';
+import { pressDate, tagLook, type PressPost } from '@/lib/press';
 
 const EMAIL = 'support@swipas.com';
 const mail = (subject?: string) => () => { location.href = 'mailto:' + EMAIL + (subject ? '?subject=' + encodeURIComponent(subject) : ''); };
 
-type News = Dict['content']['news'][number];
+/** Cover image, or a soft tinted icon when the story has no image. */
+export function GwpCover({ p }: { p: PressPost }) {
+  const k = tagLook(p.tag);
+  return p.cover_url ? <img className="gwp-cover-img" src={p.cover_url} alt="" /> : <GwpPh bg={k.tint} icon={k.icon} color={k.color} />;
+}
 
 /** One news card (used on Press and under each story). */
-export function GwpStoryCard({ n, lead }: { n: News; lead?: boolean }) {
+export function GwpStoryCard({ p, lead }: { p: PressPost; lead?: boolean }) {
   const T = useT();
-  const [d, t, tag, ic, c, id] = n;
+  const k = tagLook(p.tag);
   return (
-    <Link href={storyHref(id)} className={'gwp-story' + (lead ? ' lead' : '')}>
+    <Link href={'/press/' + p.slug} className={'gwp-story' + (lead ? ' lead' : '')}>
       <div className="gwp-story-img">
-        <GwpPh bg={T.content.bodies[id]?.q || '#f1f2f6'} icon={ic} color={c} />
-        <span className="gwp-story-tag" style={{ background: c }}><i className={'ph-fill ph-' + ic}></i>{tag}</span>
+        <GwpCover p={p} />
+        <span className="gwp-story-tag" style={{ background: k.color }}><i className={'ph-fill ph-' + k.icon}></i>{p.tag}</span>
       </div>
       <div className="gwp-story-body">
-        <time>{d}</time>
-        <h4>{t}</h4>
+        <time dateTime={p.published_at ?? undefined}>{pressDate(p.published_at)}</time>
+        <h4>{p.title}</h4>
         <span className="gwp-story-go">{T.common.readStory}<i className="ph-bold ph-arrow-right"></i></span>
       </div>
     </Link>
   );
 }
 
-export function GwpPress() {
-  const T = useT(), t = T.press, news = T.content.news;
+export function GwpPress({ news }: { news: PressPost[] }) {
+  const T = useT(), t = T.press;
   const [more, setMore] = useState(false);
   return (
     <>
@@ -46,9 +51,11 @@ export function GwpPress() {
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
         <div className="gwp-news-head"><h2 className="gwp-h2" style={{ margin: 0 }}>{T.common.latest}</h2></div>
-        <div className="gwp-news">
-          {news.slice(0, more ? news.length : 4).map((n, i) => <GwpStoryCard key={n[5]} n={n} lead={i === 0} />)}
-        </div>
+        {news.length ? (
+          <div className="gwp-news">
+            {news.slice(0, more ? news.length : 4).map((p, i) => <GwpStoryCard key={p.slug} p={p} lead={i === 0} />)}
+          </div>
+        ) : <p className="gwp-sub">{t.none}</p>}
         {news.length > 4 && (
           <div className="gwp-news-more">
             <Button variant="outline-light" iconRight={<i className={'ph-bold ph-caret-' + (more ? 'up' : 'down')} style={{ fontSize: 14 }}></i>} onClick={() => setMore((m) => !m)}>{more ? T.common.showLess : T.common.showMore}</Button>

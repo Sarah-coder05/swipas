@@ -1,5 +1,5 @@
 // English: the master copy of every piece of website text. Other languages copy this shape.
-import { GWP_BANNED, GWP_BODIES, GWP_BOILER, GWP_NEWS, GWP_PRIVACY, GWP_RESTRICTED, GWP_ROLES, GWP_TEAM, GWP_TERMS, GWP_VALUES } from '../pages-data';
+import { GWP_BANNED, GWP_BOILER, GWP_PRIVACY, GWP_RESTRICTED, GWP_ROLES, GWP_TEAM, GWP_TERMS, GWP_VALUES } from '../pages-data';
 import { GW_CH } from '../site';
 
 export const en = {
@@ -67,7 +67,7 @@ export const en = {
   common: { readStory: 'Read story', allNews: 'All news', moreNews: 'More news', latest: 'Latest news', showMore: 'See all stories', showLess: 'Show fewer stories', minRead: (n: number) => `${n} min read`, lastUpdated: (d: string) => `Last updated ${d}` },
   press: {
     title: 'Press', lede: 'Covering Swipas? Find our latest news, logos and a direct line to the team here.',
-    mediaH: 'Talk to the team', mediaP: 'Interviews, quotes or data for your story. We reply within one working day.', mediaBtn: 'Email the press team',
+    mediaH: 'Talk to the team', mediaP: 'Interviews, quotes or data for your story. We reply within one working day.', mediaBtn: 'Email the press team', none: 'No stories yet. Check back soon.',
     brandH: 'Logos', brandP: 'Download the Swipas logo for your article. Please use it as it is: no new colours, stretching or effects.',
     logoDark: 'Logo, dark', logoDarkD: 'For light backgrounds · SVG', logoLight: 'Logo, light', logoLightD: 'For dark backgrounds · SVG', download: 'Download SVG',
     writingH: 'Writing about Swipas?', writingP: 'Get quotes, images and background from our press team.',
@@ -125,8 +125,8 @@ export const en = {
     tabTerms: 'Terms', tabPrivacy: 'Privacy', short: 'The short version', contents: 'Contents',
   },
   content: {
-    boiler: GWP_BOILER, news: GWP_NEWS, banned: GWP_BANNED, restricted: GWP_RESTRICTED, team: GWP_TEAM,
-    values: GWP_VALUES, roles: GWP_ROLES, bodies: GWP_BODIES, terms: GWP_TERMS, privacy: GWP_PRIVACY,
+    boiler: GWP_BOILER, banned: GWP_BANNED, restricted: GWP_RESTRICTED, team: GWP_TEAM,
+    values: GWP_VALUES, roles: GWP_ROLES, terms: GWP_TERMS, privacy: GWP_PRIVACY,
   },
 };
 

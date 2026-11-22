@@ -15,16 +15,6 @@ export const GWP_TINTS = ['var(--teal)', 'var(--pink)', 'var(--orange)', 'var(--
 
 export const GWP_BOILER = 'Swipas is a local marketplace for secondhand items where every listing ends in 24 hours. Buyers swipe through items for sale nearby, make offers, and pay through escrow that is only released after they inspect the item in person. Swipas is based in Abuja, Nigeria.';
 
-/** [date, title, tag, icon, tag colour, story id] */
-export const GWP_NEWS: [string, string, string, string, string, string][] = [
-  ['10 Nov 2026', 'Swipas opens its waitlist in Abuja', 'Launch', 'rocket-launch', 'var(--teal)', 'news-waitlist'],
-  ['22 Oct 2026', 'Introducing escrow for in-person meetups', 'Product', 'lock-simple', 'var(--pink)', 'news-escrow'],
-  ['8 Oct 2026', 'Why every Swipas listing ends in 24 hours', 'Story', 'timer', 'var(--orange)', 'news-24h'],
-  ['24 Sep 2026', 'Suggested meeting spots arrive in Wuse and Garki', 'Product', 'map-pin', 'var(--light-blue)', 'news-spots'],
-  ['9 Sep 2026', 'Meet the team building Swipas', 'Company', 'users-three', 'var(--teal)', 'news-team'],
-  ['28 Aug 2026', 'Our approach to safety and prohibited items', 'Safety', 'shield-check', 'var(--pink)', 'news-safety'],
-];
-
 export const GWP_BANNED: [string, string, string][] = [
   ['sword', 'Weapons', 'Guns, ammunition, knives sold as weapons, explosives and replicas.'],
   ['pill', 'Drugs and medicines', 'Prescription and illegal drugs, supplements with medical claims, drug paraphernalia.'],
@@ -70,16 +60,6 @@ export const GWP_VALUES: [string, string, string, string][] = [
 ];
 
 export const GWP_ROLES: [string, string, string][] = [['Senior mobile engineer', 'Engineering', 'Abuja · Hybrid'], ['Operations associate', 'Operations', 'Abuja · On-site'], ['Customer support lead', 'Support', 'Abuja · Hybrid']];
-
-export interface StoryBody { q: string; dek: string; p: string[]; quote: [string, string] }
-export const GWP_BODIES: Record<string, StoryBody> = {
-  'news-waitlist': { q: '#e2f3ee', dek: 'Buyers and sellers in Abuja can now reserve their spot on Swipas ahead of launch.', p: ['Swipas is a local marketplace for secondhand items where every listing ends in 24 hours. Starting today, people in Abuja can join the waitlist on swipas.com and be among the first to buy and sell when the app goes live.', 'Waitlist members get early access in the order they sign up. Anyone who invites a friend moves up the list.', 'The first areas to go live will be Wuse 2, Maitama, Garki, Asokoro, Jabi, Gwarinpa, Utako and Wuye.'], quote: ['We wanted selling something to feel as quick as posting a photo. Twenty-four hours keeps every listing fresh.', 'Founder, Swipas'] },
-  'news-escrow': { q: '#f6e7f1', dek: 'Payments now wait safely until the buyer has seen the item in person.', p: ['When a buyer pays on Swipas, the money is held by our licensed payment partner. It is only released to the seller once the buyer has inspected the item at the meetup and tapped Release.', 'If something isn’t as described, the buyer can open a dispute instead. Our team reviews the chat, photos and meetup details before deciding what happens to the funds.', 'If neither side acts within 24 hours of the meetup, payment is released to the seller automatically.'], quote: ['Cash at a meetup is stressful for both sides. Escrow means nobody has to carry money or take a risk.', 'Head of Payments, Swipas'] },
-  'news-24h': { q: '#fbeee6', dek: 'A short timer keeps the feed fresh and helps people decide faster.', p: ['Most secondhand listings sit online for weeks after the item has gone. On Swipas, every listing closes 24 hours after it goes live.', 'Buyers know that everything they see is still available. Sellers get a clear moment to lower the price or relist once.'], quote: ['The timer is the product. It’s what makes the feed worth opening every day.', 'Head of Product, Swipas'] },
-  'news-spots': { q: '#e4e9f8', dek: 'Swipas now suggests busy, public places to meet near both people.', p: ['When an offer is accepted, Swipas suggests a few meeting spots between the buyer and seller, such as malls, supermarkets and filling stations with good lighting and foot traffic.', 'Both people can see the spot, the time and each other’s rating before they leave home.'], quote: ['A good meeting spot does more for safety than any setting in the app.', 'Trust & Safety Lead, Swipas'] },
-  'news-team': { q: '#edf5e4', dek: 'A small team in Abuja building a faster way to buy and sell secondhand locally.', p: ['Swipas started with a simple question: why does selling a used TV take three weeks and twenty phone calls?', 'The team brings together people from payments, logistics and consumer apps, and is hiring across engineering and operations.'], quote: ['We test every feature at real meetups before it ships.', 'Founder, Swipas'] },
-  'news-safety': { q: '#fbf3df', dek: 'How we decide what can and can’t be sold on Swipas.', p: ['Our Prohibited items list covers weapons, drugs, counterfeits, stolen goods and other items that put people at risk or break Nigerian law.', 'Listings are checked automatically when they’re posted and reviewed by our team when reported. Repeat or serious breaks lead to suspension.'], quote: ['Clear rules make it easier for honest sellers and harder for everyone else.', 'Trust & Safety Lead, Swipas'] },
-};
 
 export interface LegalDoc { updated: string; summary: [string, string][]; sections: [string, string[]][] }
 export const GWP_TERMS: LegalDoc = {

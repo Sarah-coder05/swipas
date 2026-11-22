@@ -71,7 +71,7 @@ export const es: Dict = {
   common: { readStory: 'Leer noticia', allNews: 'Todas las noticias', moreNews: 'Más noticias', latest: 'Últimas noticias', showMore: 'Ver todas las noticias', showLess: 'Ver menos noticias', minRead: (n: number) => `${n} min de lectura`, lastUpdated: (d: string) => `Última actualización: ${d}` },
   press: {
     title: 'Prensa', lede: '¿Escribes sobre Swipas? Aquí tienes nuestras últimas noticias, los logotipos y contacto directo con el equipo.',
-    mediaH: 'Habla con el equipo', mediaP: 'Entrevistas, citas o datos para tu artículo. Respondemos en un día laborable.', mediaBtn: 'Escribir al equipo de prensa',
+    mediaH: 'Habla con el equipo', mediaP: 'Entrevistas, citas o datos para tu artículo. Respondemos en un día laborable.', mediaBtn: 'Escribir al equipo de prensa', none: 'Aún no hay noticias. Vuelve pronto.',
     brandH: 'Logotipos', brandP: 'Descarga el logotipo de Swipas para tu artículo. Úsalo tal cual: sin colores nuevos, sin estirarlo y sin efectos.',
     logoDark: 'Logotipo, oscuro', logoDarkD: 'Para fondos claros · SVG', logoLight: 'Logotipo, claro', logoLightD: 'Para fondos oscuros · SVG', download: 'Descargar SVG',
     writingH: '¿Escribes sobre Swipas?', writingP: 'Consigue citas, imágenes e información de nuestro equipo de prensa.',
@@ -130,14 +130,6 @@ export const es: Dict = {
   },
   content: {
     boiler: 'Swipas es un mercado local de artículos de segunda mano donde cada anuncio termina en 24 horas. Los compradores deslizan artículos en venta cerca, hacen ofertas y pagan mediante un depósito de garantía que solo se libera después de revisar el artículo en persona. Swipas tiene su sede en Abuja, Nigeria.',
-    news: [
-      ['10 nov 2026', 'Swipas abre su lista de espera en Abuja', 'Lanzamiento', 'rocket-launch', 'var(--teal)', 'news-waitlist'],
-      ['22 oct 2026', 'Llega el depósito de garantía para encuentros en persona', 'Producto', 'lock-simple', 'var(--pink)', 'news-escrow'],
-      ['8 oct 2026', 'Por qué cada anuncio de Swipas termina en 24 horas', 'Historia', 'timer', 'var(--orange)', 'news-24h'],
-      ['24 sept 2026', 'Llegan los puntos de encuentro sugeridos a Wuse y Garki', 'Producto', 'map-pin', 'var(--light-blue)', 'news-spots'],
-      ['9 sept 2026', 'Conoce al equipo que construye Swipas', 'Empresa', 'users-three', 'var(--teal)', 'news-team'],
-      ['28 ago 2026', 'Nuestro enfoque sobre la seguridad y los artículos prohibidos', 'Seguridad', 'shield-check', 'var(--pink)', 'news-safety'],
-    ],
     banned: [
       ['sword', 'Armas', 'Armas de fuego, munición, cuchillos vendidos como armas, explosivos y réplicas.'],
       ['pill', 'Drogas y medicamentos', 'Medicamentos con receta y drogas ilegales, suplementos con afirmaciones médicas, accesorios para drogas.'],
@@ -178,14 +170,6 @@ export const es: Dict = {
       ['ear', 'var(--pink)', 'Escuchar primero', 'Hablamos con compradores y vendedores antes de construir, y observamos lo que hacen después.'],
     ],
     roles: [['Ingeniero/a móvil sénior', 'Ingeniería', 'Abuja · Híbrido'], ['Asociado/a de operaciones', 'Operaciones', 'Abuja · Presencial'], ['Responsable de atención al cliente', 'Soporte', 'Abuja · Híbrido']],
-    bodies: {
-      'news-waitlist': { q: '#e2f3ee', dek: 'Compradores y vendedores de Abuja ya pueden reservar su plaza en Swipas antes del lanzamiento.', p: ['Swipas es un mercado local de artículos de segunda mano donde cada anuncio termina en 24 horas. Desde hoy, la gente de Abuja puede unirse a la lista de espera en swipas.com y estar entre los primeros en comprar y vender cuando la app se lance.', 'Los miembros de la lista de espera obtienen acceso anticipado en el orden en que se registran. Quien invita a un amigo sube en la lista.', 'Las primeras zonas en estrenarse serán Wuse 2, Maitama, Garki, Asokoro, Jabi, Gwarinpa, Utako y Wuye.'], quote: ['Queríamos que vender algo fuera tan rápido como publicar una foto. Veinticuatro horas mantienen cada anuncio fresco.', 'Fundador, Swipas'] },
-      'news-escrow': { q: '#f6e7f1', dek: 'Los pagos ahora esperan seguros hasta que el comprador ha visto el artículo en persona.', p: ['Cuando un comprador paga en Swipas, nuestro socio de pagos autorizado guarda el dinero. Solo se entrega al vendedor cuando el comprador ha revisado el artículo en el encuentro y ha tocado Liberar.', 'Si algo no es como se describía, el comprador puede abrir una disputa. Nuestro equipo revisa el chat, las fotos y los detalles del encuentro antes de decidir qué pasa con los fondos.', 'Si ninguna de las partes actúa en las 24 horas siguientes al encuentro, el pago se libera automáticamente al vendedor.'], quote: ['El efectivo en un encuentro estresa a ambas partes. Con el depósito de garantía nadie tiene que llevar dinero ni correr riesgos.', 'Director de pagos, Swipas'] },
-      'news-24h': { q: '#fbeee6', dek: 'Un temporizador corto mantiene el feed fresco y ayuda a decidir más rápido.', p: ['La mayoría de los anuncios de segunda mano siguen en línea semanas después de que el artículo se haya vendido. En Swipas, cada anuncio se cierra 24 horas después de publicarse.', 'Los compradores saben que todo lo que ven sigue disponible. Los vendedores tienen un momento claro para bajar el precio o volver a publicar una vez.'], quote: ['El temporizador es el producto. Es lo que hace que merezca la pena abrir el feed cada día.', 'Directora de producto, Swipas'] },
-      'news-spots': { q: '#e4e9f8', dek: 'Swipas ahora sugiere lugares públicos y concurridos para quedar cerca de ambas personas.', p: ['Cuando se acepta una oferta, Swipas sugiere algunos puntos de encuentro entre el comprador y el vendedor, como centros comerciales, supermercados y gasolineras con buena iluminación y mucho paso de gente.', 'Ambas personas pueden ver el lugar, la hora y la valoración de la otra antes de salir de casa.'], quote: ['Un buen punto de encuentro hace más por la seguridad que cualquier ajuste de la app.', 'Responsable de confianza y seguridad, Swipas'] },
-      'news-team': { q: '#edf5e4', dek: 'Un pequeño equipo en Abuja que construye una forma más rápida de comprar y vender de segunda mano en local.', p: ['Swipas nació de una pregunta sencilla: ¿por qué vender una tele usada lleva tres semanas y veinte llamadas?', 'El equipo reúne a personas de pagos, logística y apps de consumo, y está contratando en ingeniería y operaciones.'], quote: ['Probamos cada función en encuentros reales antes de lanzarla.', 'Fundador, Swipas'] },
-      'news-safety': { q: '#fbf3df', dek: 'Cómo decidimos qué se puede vender y qué no en Swipas.', p: ['Nuestra lista de artículos prohibidos incluye armas, drogas, falsificaciones, bienes robados y otros artículos que ponen en riesgo a las personas o incumplen la ley nigeriana.', 'Los anuncios se revisan automáticamente al publicarse y nuestro equipo los examina cuando se denuncian. Las infracciones repetidas o graves llevan a la suspensión.'], quote: ['Las normas claras se lo ponen más fácil a los vendedores honestos y más difícil a todos los demás.', 'Responsable de confianza y seguridad, Swipas'] },
-    },
     terms: {
       updated: '1 de noviembre de 2026',
       summary: [

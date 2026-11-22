@@ -71,7 +71,7 @@ export const fr: Dict = {
   common: { readStory: 'Lire l’article', allNews: 'Toutes les actualités', moreNews: 'Plus d’actualités', latest: 'Dernières actualités', showMore: 'Voir tous les articles', showLess: 'Voir moins d’articles', minRead: (n: number) => `${n} min de lecture`, lastUpdated: (d: string) => `Dernière mise à jour : ${d}` },
   press: {
     title: 'Presse', lede: 'Vous écrivez sur Swipas ? Retrouvez ici nos dernières actualités, nos logos et un contact direct avec l’équipe.',
-    mediaH: 'Parlez à l’équipe', mediaP: 'Interviews, citations ou chiffres pour votre article. Nous répondons sous un jour ouvré.', mediaBtn: 'Écrire à l’équipe presse',
+    mediaH: 'Parlez à l’équipe', mediaP: 'Interviews, citations ou chiffres pour votre article. Nous répondons sous un jour ouvré.', mediaBtn: 'Écrire à l’équipe presse', none: 'Aucun article pour le moment. Revenez bientôt.',
     brandH: 'Logos', brandP: 'Téléchargez le logo Swipas pour votre article. Utilisez-le tel quel : pas de nouvelles couleurs, pas d’étirement, pas d’effets.',
     logoDark: 'Logo, foncé', logoDarkD: 'Pour fonds clairs · SVG', logoLight: 'Logo, clair', logoLightD: 'Pour fonds sombres · SVG', download: 'Télécharger le SVG',
     writingH: 'Vous écrivez sur Swipas ?', writingP: 'Obtenez citations, images et informations auprès de notre équipe presse.',
@@ -130,14 +130,6 @@ export const fr: Dict = {
   },
   content: {
     boiler: 'Swipas est une place de marché locale d’objets d’occasion où chaque annonce expire en 24 heures. Les acheteurs swipent les articles en vente à proximité, font des offres et paient via un séquestre qui n’est libéré qu’après avoir inspecté l’objet en personne. Swipas est basé à Abuja, au Nigeria.',
-    news: [
-      ['10 nov. 2026', 'Swipas ouvre sa liste d’attente à Abuja', 'Lancement', 'rocket-launch', 'var(--teal)', 'news-waitlist'],
-      ['22 oct. 2026', 'Le séquestre arrive pour les rencontres en personne', 'Produit', 'lock-simple', 'var(--pink)', 'news-escrow'],
-      ['8 oct. 2026', 'Pourquoi chaque annonce Swipas expire en 24 heures', 'Histoire', 'timer', 'var(--orange)', 'news-24h'],
-      ['24 sept. 2026', 'Des lieux de rendez-vous suggérés à Wuse et Garki', 'Produit', 'map-pin', 'var(--light-blue)', 'news-spots'],
-      ['9 sept. 2026', 'Découvrez l’équipe qui construit Swipas', 'Entreprise', 'users-three', 'var(--teal)', 'news-team'],
-      ['28 août 2026', 'Notre approche de la sécurité et des articles interdits', 'Sécurité', 'shield-check', 'var(--pink)', 'news-safety'],
-    ],
     banned: [
       ['sword', 'Armes', 'Armes à feu, munitions, couteaux vendus comme armes, explosifs et répliques.'],
       ['pill', 'Drogues et médicaments', 'Médicaments sur ordonnance et drogues illégales, compléments revendiquant des effets médicaux, accessoires pour drogues.'],
@@ -178,14 +170,6 @@ export const fr: Dict = {
       ['ear', 'var(--pink)', 'Écouter d’abord', 'Nous parlons aux acheteurs et aux vendeurs avant de construire, et observons ce qu’ils font ensuite.'],
     ],
     roles: [['Ingénieur mobile senior', 'Ingénierie', 'Abuja · Hybride'], ['Associé aux opérations', 'Opérations', 'Abuja · Sur site'], ['Responsable du support client', 'Support', 'Abuja · Hybride']],
-    bodies: {
-      'news-waitlist': { q: '#e2f3ee', dek: 'Les acheteurs et vendeurs d’Abuja peuvent désormais réserver leur place sur Swipas avant le lancement.', p: ['Swipas est une place de marché locale d’objets d’occasion où chaque annonce expire en 24 heures. Dès aujourd’hui, les habitants d’Abuja peuvent rejoindre la liste d’attente sur swipas.com et être parmi les premiers à acheter et vendre au lancement de l’application.', 'Les membres de la liste d’attente obtiennent un accès anticipé dans l’ordre d’inscription. Inviter un ami permet de remonter dans la liste.', 'Les premiers quartiers lancés seront Wuse 2, Maitama, Garki, Asokoro, Jabi, Gwarinpa, Utako et Wuye.'], quote: ['Nous voulions que vendre quelque chose soit aussi rapide que publier une photo. Vingt-quatre heures gardent chaque annonce fraîche.', 'Fondateur, Swipas'] },
-      'news-escrow': { q: '#f6e7f1', dek: 'Les paiements attendent désormais en sécurité jusqu’à ce que l’acheteur ait vu l’objet en personne.', p: ['Lorsqu’un acheteur paie sur Swipas, l’argent est conservé par notre partenaire de paiement agréé. Il n’est versé au vendeur qu’une fois que l’acheteur a inspecté l’objet au rendez-vous et touché Libérer.', 'Si quelque chose ne correspond pas à la description, l’acheteur peut ouvrir un litige. Notre équipe examine le chat, les photos et les détails du rendez-vous avant de décider du sort des fonds.', 'Si aucune des deux parties n’agit dans les 24 heures suivant le rendez-vous, le paiement est automatiquement versé au vendeur.'], quote: ['Les espèces lors d’un rendez-vous sont stressantes pour les deux parties. Le séquestre évite à chacun de transporter de l’argent ou de prendre un risque.', 'Responsable des paiements, Swipas'] },
-      'news-24h': { q: '#fbeee6', dek: 'Un minuteur court garde le fil frais et aide à décider plus vite.', p: ['La plupart des annonces d’occasion restent en ligne des semaines après le départ de l’objet. Sur Swipas, chaque annonce se termine 24 heures après sa mise en ligne.', 'Les acheteurs savent que tout ce qu’ils voient est encore disponible. Les vendeurs ont un moment clair pour baisser le prix ou republier une fois.'], quote: ['Le minuteur, c’est le produit. C’est ce qui donne envie d’ouvrir le fil chaque jour.', 'Responsable produit, Swipas'] },
-      'news-spots': { q: '#e4e9f8', dek: 'Swipas suggère désormais des lieux publics et fréquentés à mi-chemin des deux personnes.', p: ['Lorsqu’une offre est acceptée, Swipas suggère quelques lieux de rendez-vous entre l’acheteur et le vendeur, comme des centres commerciaux, des supermarchés et des stations-service bien éclairés et fréquentés.', 'Les deux personnes voient le lieu, l’heure et la note de l’autre avant de partir de chez elles.'], quote: ['Un bon lieu de rendez-vous fait plus pour la sécurité que n’importe quel réglage de l’application.', 'Responsable confiance et sécurité, Swipas'] },
-      'news-team': { q: '#edf5e4', dek: 'Une petite équipe à Abuja qui construit une façon plus rapide d’acheter et vendre d’occasion localement.', p: ['Swipas est né d’une question simple : pourquoi vendre une télévision d’occasion prend-il trois semaines et vingt appels ?', 'L’équipe réunit des profils venus des paiements, de la logistique et des applications grand public, et recrute en ingénierie et en opérations.'], quote: ['Nous testons chaque fonctionnalité lors de vrais rendez-vous avant de la lancer.', 'Fondateur, Swipas'] },
-      'news-safety': { q: '#fbf3df', dek: 'Comment nous décidons de ce qui peut ou non être vendu sur Swipas.', p: ['Notre liste d’articles interdits couvre les armes, les drogues, les contrefaçons, les biens volés et d’autres articles qui mettent les gens en danger ou enfreignent la loi nigériane.', 'Les annonces sont vérifiées automatiquement à leur publication et examinées par notre équipe en cas de signalement. Les infractions répétées ou graves entraînent une suspension.'], quote: ['Des règles claires facilitent la vie des vendeurs honnêtes et la compliquent pour les autres.', 'Responsable confiance et sécurité, Swipas'] },
-    },
     terms: {
       updated: '1er novembre 2026',
       summary: [

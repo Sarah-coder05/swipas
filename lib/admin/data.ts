@@ -44,6 +44,11 @@ export type Seller = {
   updated_by: string | null;
 };
 export type SellerEvent = { id: number; seller_id: number; at: string; by_email: string | null; kind: 'created' | 'stage' | 'assign' | 'check' | 'edit' | 'note'; text: string };
+export type PressRow = {
+  id: number; slug: string; title: string; tag: string; dek: string; body: string; quote: string; quote_by: string;
+  cover_url: string | null; status: 'draft' | 'published'; published_at: string | null;
+  created_at: string; created_by: string | null; updated_at: string; updated_by: string | null;
+};
 export type Signup = { id: number; name: string; email: string; role: 'Buy' | 'Sell' | 'Both'; created_at: string; flagged: boolean };
 
 export const STAGES: { id: Exclude<StageId, 'closed'>; label: string; desc: string; next: string | null }[] = [
@@ -127,6 +132,7 @@ export function firstMessage(s: Seller, me: string) {
 export function errText(msg: string | undefined) {
   if (!msg) return 'Something went wrong. Check your connection and try again.';
   if (msg.includes('last_super_admin')) return 'The team needs at least one super admin. Make someone else a super admin first.';
+  if (msg.includes('duplicate key') && msg.includes('press_posts_slug')) return 'Another story already uses that web address. Change it a little.';
   if (msg.includes('duplicate key') && msg.includes('admins_pkey')) return 'That email is already on the team.';
   if (msg.includes('duplicate key') && msg.includes('waitlist_id')) return 'That person is already in the seller pipeline.';
   if (msg.includes('row-level security') || msg.includes('permission denied')) return "You don't have permission to do that.";

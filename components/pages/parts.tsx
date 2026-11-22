@@ -110,5 +110,3 @@ export function GwpPh({ bg, icon, text, color }: { bg: string; icon?: string; te
   );
 }
 
-/** "Press story" address for a news id, e.g. news-escrow → /press/escrow */
-export const storyHref = (id: string) => '/press/' + id.replace(/^news-/, '');

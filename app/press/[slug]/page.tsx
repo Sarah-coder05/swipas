@@ -2,22 +2,28 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { GwpShell } from '@/components/pages/parts';
 import { GwpStory } from '@/components/pages/Story';
-import { GWP_BODIES, GWP_NEWS } from '@/lib/pages-data';
+import { getPress, listPress } from '@/lib/press-server';
 
-const find = (slug: string) => GWP_NEWS.find((n) => n[5] === 'news-' + slug);
-
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return GWP_NEWS.map((n) => ({ slug: n[5].replace(/^news-/, '') }));
+// Stories published after the last deploy are rendered on first visit, then cached.
+export async function generateStaticParams() {
+  return (await listPress()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const n = find((await params).slug);
-  return n ? { title: n[1], description: GWP_BODIES[n[5]]?.dek, alternates: { canonical: '/press/' + (await params).slug }, openGraph: { type: 'article', title: n[1], description: GWP_BODIES[n[5]]?.dek } } : {};
+  const { slug } = await params;
+  const p = await getPress(slug);
+  if (!p) return {};
+  return {
+    title: p.title,
+    description: p.dek || undefined,
+    alternates: { canonical: '/press/' + slug },
+    openGraph: { type: 'article', title: p.title, description: p.dek || undefined, publishedTime: p.published_at ?? undefined, images: p.cover_url ? [p.cover_url] : undefined },
+  };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const n = find((await params).slug);
-  if (!n) notFound();
-  return <GwpShell><GwpStory id={n[5]} /></GwpShell>;
+  const { slug } = await params;
+  const [post, all] = await Promise.all([getPress(slug), listPress()]);
+  if (!post) notFound();
+  return <GwpShell><GwpStory post={post} more={all.filter((p) => p.slug !== slug)} /></GwpShell>;
 }
