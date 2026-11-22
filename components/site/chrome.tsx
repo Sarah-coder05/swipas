@@ -65,7 +65,7 @@ export function GwFooter() {
             e.preventDefault();
             if (location.hash) history.replaceState(null, '', '/');
             scrollTo({ top: 0, behavior: 'smooth' });
-          }}><img src="/assets/swipas-logo-white.svg" alt="Swipas" style={{ height: 34, width: 'auto', display: 'block' }} /></Link>
+          }}><img src="/assets/swipas-logo-white.svg" alt="Swipas" width={146} height={34} style={{ height: 34, width: 'auto', display: 'block' }} /></Link>
           <p className="gzw-foot-legal">{t.foot.tag}</p>
           <div className="gzw-foot-copy">{t.foot.copy}</div>
         </div>
@@ -79,13 +79,28 @@ export function GwFooter() {
           </div>
         </div>
       </div>
-      <div className="gzw-foot-mark" aria-hidden="true" onPointerMove={(e) => {
+      <FootMark />
+    </footer>
+  );
+}
+
+/** The big "Swipas" at the bottom. Its shine only runs while it's on screen (it repaints every frame). */
+function FootMark() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle('run', e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+      <div ref={ref} className="gzw-foot-mark" aria-hidden="true" onPointerMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px');
         e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px');
       }}>
         <span className="base">Swipas</span><span className="glow">Swipas</span>
       </div>
-    </footer>
   );
 }

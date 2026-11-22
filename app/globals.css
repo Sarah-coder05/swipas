@@ -1,9 +1,7 @@
 @import './styles/fonts.css';
 @import './styles/tokens.css';
-@import './styles/phosphor-regular.css';
-@import './styles/phosphor-fill.css';
-@import './styles/phosphor-bold.css';
+/* Only the icons the site uses (generated from the three Phosphor files by scripts/build-icons.mjs). */
+@import './styles/icons.css';
 @import './styles/app.css';
 @import './styles/site.css';
-@import './styles/pages.css';
 @import './styles/loader.css';

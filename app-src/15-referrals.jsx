@@ -7,8 +7,6 @@ const GZ_REFS0 = [
   { id: 'r4', name: 'Chidi Okafor', stage: 3, when: 'Paid 12 Oct', dates: ['2 Oct', '3 Oct', '11 Oct', '12 Oct'] },
   { id: 'r5', name: 'Bisi Ojo', stage: 1, when: 'Joined 6 days ago', dates: ['24 Oct', '27 Oct'] },
 ];
-const GZ_REF_LABEL = ['Invited', 'Joined', 'First deal', 'Earned'];
-const GZ_REF_TONES = ['var(--teal)', 'var(--cobalt-500)', 'var(--orange)', 'var(--pink)', 'var(--green)'];
 const refShort = (n) => n.split(' ')[0] + (n.split(' ')[1] ? ' ' + n.split(' ')[1][0] + '.' : '');
 
 function RefTracker({ r }) {
@@ -33,26 +31,6 @@ function RefTracker({ r }) {
   );
 }
 
-function RefHero({ refs }) {
-  const pills = [
-    { l: '6%', t: 58, r: -5, big: true }, { l: '55%', t: 74, r: 4 },
-    { l: '0%', t: 146, r: 0 }, { l: '35%', t: 146, r: -2 }, { l: '68%', t: 146, r: 2 },
-  ];
-  const bubbles = [{ l: '1%', t: 4, n: 'Ngozi Eze', z: 48 }, { l: '27%', t: 0, n: 'Tunde Bakare', z: 44 }, { l: '68%', t: 10, n: 'Aisha Musa', z: 48 }, { l: '84%', t: 72, n: 'Kemi Lawal', z: 44 }];
-  return (
-    <div className="gz-ref-hero" aria-hidden="true">
-      {refs.slice(0, 2).map((r, i) => {
-        const p = pills[i], tone = GZ_REF_TONES[i];
-        return (
-          <div key={r.id} className="gz-ref-pill" style={{ left: p.l, top: p.t, '--r': p.r + 'deg', '--d': i * 70 + 'ms', '--fd': (i * 0.4) + 's', background: `color-mix(in oklch, ${tone} 16%, white)`, color: tone, height: p.big ? 60 : 46, padding: p.big ? '0 22px 0 8px' : '0 16px 0 6px', fontSize: p.big ? 22 : 16, border: `2px solid color-mix(in oklch, ${tone} 22%, white)` }}>
-            <span className="gz-ref-ava" style={{ '--pd': i * 0.45 + 's' }}><Avatar name={r.name} size={p.big ? 44 : 32} /></span>{GZ_REF_LABEL[r.stage]}
-          </div>
-        );
-      })}
-      {bubbles.map((c, i) => <span key={i} className="gz-ref-bubble" style={{ left: c.l, top: c.t, '--d': 300 + i * 80 + 'ms', '--fd': (1 + i * 0.5) + 's' }}><span className="gz-ref-ava" style={{ '--pd': (5 + i) * 0.45 + 's' }}><Avatar name={c.n} size={c.z} /></span></span>)}
-    </div>
-  );
-}
 
 function ReferralView({ app }) {
   const { acctState: st, setAcctState, toast, walletTx, setAcct, platform } = app;

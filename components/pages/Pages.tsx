@@ -68,7 +68,7 @@ export function GwpPress({ news }: { news: PressPost[] }) {
         <div className="gwp-grid two">
           {[['', '/assets/swipas-logo.svg', t.logoDark, t.logoDarkD, 'swipas-logo.svg'], ['k', '/assets/swipas-logo-white.svg', t.logoLight, t.logoLightD, 'swipas-logo-white.svg']].map(([c, src, n, d, file]) => (
             <div key={file} className="gwp-asset">
-              <div className={'gwp-logo ' + c}><img src={src} alt={'Swipas ' + n} /></div>
+              <div className={'gwp-logo ' + c}><img src={src} alt={'Swipas ' + n} width={1049} height={245} /></div>
               <div className="gwp-asset-f">
                 <span>{n}<small>{d}</small></span>
                 <a href={src} download={file} style={{ textDecoration: 'none' }} tabIndex={-1}>

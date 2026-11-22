@@ -6,6 +6,8 @@ import { NavBar } from '../ds';
 import { GwFooter, GwLang } from '../site/chrome';
 import { GWP_LOOK, type Look } from '@/lib/pages-data';
 import { useT } from '@/lib/i18n';
+// Info-page styles load only on the info pages (not the homepage).
+import '@/app/styles/pages.css';
 
 export function GwpShell({ children }: { children: ReactNode }) {
   const t = useT().nav;
@@ -20,7 +22,7 @@ export function GwpShell({ children }: { children: ReactNode }) {
     <div className="gwp">
       <div className="gzw-navwrap">
         <NavBar
-          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" style={{ height: 24, width: 'auto', display: 'block' }} />}
+          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" width={103} height={24} style={{ height: 24, width: 'auto', display: 'block' }} />}
           links={narrow ? [] : [t.how, t.sell]}
           cta={t.join}
           onCta={() => home('#get')}

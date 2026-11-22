@@ -10,7 +10,6 @@ const PAYSTACK = 'https://api.paystack.co';
 
 /** Set in Vercel: PAYSTACK_SECRET_KEY (sk_test_… while testing) and SUPABASE_SECRET_KEY. */
 export const payConfigured = () => !!process.env.PAYSTACK_SECRET_KEY && !!process.env.SUPABASE_SECRET_KEY;
-export const isTestMode = () => (process.env.PAYSTACK_SECRET_KEY ?? '').startsWith('sk_test_');
 
 let admin: SupabaseClient | null = null;
 /** Supabase with the secret key: can call the payment functions. Never send it to a browser. */

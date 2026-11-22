@@ -179,7 +179,6 @@ async function gzLiveMine() {
   return items;
 }
 async function gzLiveRelist(id) { const { data, error } = await gzSb().rpc('relist_listing', { p_id: id }); return error ? null : Date.parse(data); }
-async function gzLiveRemove(id) { const { error } = await gzSb().from('listings').update({ status: 'removed' }).eq('id', id); return !error; }
 
 /* ── Offers and chat ─────────────────────────────────────────────────────── */
 // One conversation per buyer per listing (table `offers`), with its messages. The buyer sees it
@@ -259,4 +258,4 @@ function gzLiveWatch(onChange) {
 }
 
 Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen });
-Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveRemove });
+Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist });

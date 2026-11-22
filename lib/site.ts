@@ -19,11 +19,11 @@ export const GW_CH = [
  *  with permission, once there are beta users.
  *  n: hours to sell (kind 'Sold') or km from the buyer (kind 'Bought'). */
 export const GW_VOICES = [
-  { id: 'v1', p: 'TikTok', name: 'Amaka N.', area: 'Jabi', kind: 'Sold', img: '/assets/listings/sneakers-court.jpg', price: 45000, n: 3 },
-  { id: 'v2', p: 'X', name: 'Tunde A.', area: 'Utako', kind: 'Bought', img: '/assets/listings/tv-lg50.jpg', price: 395000, n: 2.4 },
-  { id: 'v3', p: 'Instagram', name: 'Chidi O.', area: 'Jabi', kind: 'Sold', img: '/assets/listings/clogs-boston.jpg', price: 38000, n: 5 },
-  { id: 'v4', p: 'Facebook', name: 'Ngozi E.', area: 'Maitama', kind: 'Bought', img: '/assets/listings/ac-hisense.jpg', price: 340000, n: 1.9 },
-  { id: 'v5', p: 'Instagram', name: 'Tola B.', area: 'Gwarinpa', kind: 'Sold', img: '/assets/listings/washer-samsung.jpg', price: 620000, n: 19 },
-  { id: 'v6', p: 'TikTok', name: 'Kemi A.', area: 'Garki', kind: 'Bought', img: '/assets/listings/slides-navy.jpg', price: 18000, n: 0.6 },
+  { id: 'v1', p: 'TikTok', name: 'Amaka N.', area: 'Jabi', kind: 'Sold', img: '/assets/listings/sneakers-court.webp', price: 45000, n: 3 },
+  { id: 'v2', p: 'X', name: 'Tunde A.', area: 'Utako', kind: 'Bought', img: '/assets/listings/tv-lg50.webp', price: 395000, n: 2.4 },
+  { id: 'v3', p: 'Instagram', name: 'Chidi O.', area: 'Jabi', kind: 'Sold', img: '/assets/listings/clogs-boston.webp', price: 38000, n: 5 },
+  { id: 'v4', p: 'Facebook', name: 'Ngozi E.', area: 'Maitama', kind: 'Bought', img: '/assets/listings/ac-hisense.webp', price: 340000, n: 1.9 },
+  { id: 'v5', p: 'Instagram', name: 'Tola B.', area: 'Gwarinpa', kind: 'Sold', img: '/assets/listings/washer-samsung.webp', price: 620000, n: 19 },
+  { id: 'v6', p: 'TikTok', name: 'Kemi A.', area: 'Garki', kind: 'Bought', img: '/assets/listings/slides-navy.webp', price: 18000, n: 0.6 },
 ] as const;
 export const GW_PLATFORMS = ['TikTok', 'Instagram', 'X', 'Facebook'] as const;

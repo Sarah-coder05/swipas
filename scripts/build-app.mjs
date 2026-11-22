@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, cpSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { phosphorSubset, readSources } from './icons.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const src = join(root, 'app-src');
@@ -14,7 +15,8 @@ mkdirSync(out, { recursive: true });
 
 const all = readdirSync(src).filter((f) => f.endsWith('.jsx')).sort();
 const css = ['styles/design.css', 'styles/web.css'].map((f) => readFileSync(join(src, f), 'utf8'))
-  .concat(['phosphor-regular.css', 'phosphor-fill.css', 'phosphor-bold.css'].map((f) => readFileSync(join(root, 'app/styles', f), 'utf8')))
+  // Only the icons the app uses (both builds read the same files, so one subset covers both).
+  .concat([phosphorSubset(readSources(['app-src'], /\.jsx$/)).css])
   .join('\n');
 
 // Two builds from the same design files:
@@ -72,8 +74,11 @@ for (const d of ['assets', 'fonts']) cpSync(join(root, 'public', d), join(mob, d
     outfile: join(ofOut, 'offline.js'),
     logLevel: 'warning',
   });
-  const ofCss = ['app/styles/fonts.css', 'app/styles/tokens.css', 'app/styles/phosphor-regular.css', 'app/styles/phosphor-fill.css', 'app/styles/phosphor-bold.css', 'offline-src/offline.css']
-    .map((f) => readFileSync(join(root, f), 'utf8')).join('\n');
+  const ofCss = [
+    ...['app/styles/fonts.css', 'app/styles/tokens.css'].map((f) => readFileSync(join(root, f), 'utf8')),
+    phosphorSubset(readSources(['offline-src'], /\.jsx$/)).css,   // only the icons the offline screen uses
+    readFileSync(join(root, 'offline-src/offline.css'), 'utf8'),
+  ].join('\n');
   writeFileSync(join(ofOut, 'offline.css'), ofCss);
   const page = (mode) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1${mode === 'app' ? ', user-scalable=no' : ''}">

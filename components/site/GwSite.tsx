@@ -172,7 +172,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
       <div className="gzw-navwrap">
         <NavBar
           style={{ background: 'transparent' }}
-          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" style={{ height: 24, width: 'auto', display: 'block' }} />}
+          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" width={103} height={24} style={{ height: 24, width: 'auto', display: 'block' }} />}
           links={narrow ? [] : [T.nav.how, T.nav.sell]}
           cta={CTA}
           onCta={toEnd}
