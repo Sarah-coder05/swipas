@@ -127,7 +127,7 @@ async function gzWaitHeld(ref) {
 /* ── Buyer: secure the money before the meetup ───────────────────────────── */
 function LiveFund({ app, t, it, s, onExit }) {
   const fn = s.name.split(' ')[0], amt = t.deal, bal = app.wallet.bal, canW = bal >= amt;
-  const [step, setStep] = useState('intro'), [method, setMethod] = useState(canW ? 'wallet' : 'paystack'), [err, setErr] = useState('');
+  const [step, setStep] = useState('intro'), [method, setMethod] = useState(canW ? 'wallet' : 'paystack'), [err, setErr] = useState(''), [ref, setRef] = useState('');
   const order = ['intro', 'method', 'done'], i = Math.max(0, order.indexOf(step === 'working' ? 'method' : step));
   const prog = i / 2, sub = step === 'done' ? '' : (i + 1) + ' of 2';
   const METHODS = [
@@ -138,6 +138,7 @@ function LiveFund({ app, t, it, s, onExit }) {
     setErr(''); setStep('working');
     const r = await gzPayApi('start', { offerId: t.id, method });
     if (!r.ok) { setErr(gzPayErr(r)); setStep('method'); return; }
+    if (r.reference) setRef(r.reference);
     if (method === 'paystack') {
       const res = await gzPaystackPopup(r.accessCode, r.url);
       if (res === 'away') return;
@@ -179,8 +180,9 @@ function LiveFund({ app, t, it, s, onExit }) {
   );
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<button className="gz-btn primary block" onClick={onExit}>Back to chat</button>}>
-      <GzDone icon="shield-check" h={`${gzNaira(amt)} secured`} p={`It stays in escrow until you check the item and release it. ${fn} can see it's ready.`}>
+      <GzDone icon="shield-check" h={`${gzNaira(amt)} secured`} p={`It stays in escrow until you confirm you've received the item. ${fn} can see it's ready.`}>
         <div style={{ ...acctCard, textAlign: 'left', marginTop: 24 }}><EscrowSteps at={1} /></div>
+        {ref && <div className="gz-cap gz-mute" style={{ marginTop: 12 }}>Reference {ref}</div>}
       </GzDone>
     </FlowShell>
   );

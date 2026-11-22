@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const reference = newReference();
   const { data: pay, error } = await db().rpc('pay_start', { p_user: me.id, p_offer: offerId, p_method: method, p_reference: reference }).single<{ id: string; amount: number; status: string }>();
   if (error || !pay) return reply(req, { ok: false, error: dbError(error?.message) }, 400);
-  if (method === 'wallet') return reply(req, { ok: true, paymentId: pay.id, status: pay.status });
+  if (method === 'wallet') return reply(req, { ok: true, paymentId: pay.id, reference, status: pay.status });
 
   const init = await paystack<{ authorization_url: string; access_code: string }>('/transaction/initialize', {
     method: 'POST',
