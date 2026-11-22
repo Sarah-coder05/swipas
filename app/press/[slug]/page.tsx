@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { GwpShell } from '@/components/pages/parts';
 import { GwpStory } from '@/components/pages/Story';
 import { getPress, listPress } from '@/lib/press-server';
+import { cleanHtml } from '@/lib/press-clean';
 
 // Stories published after the last deploy are rendered on first visit, then cached.
 export async function generateStaticParams() {
@@ -25,5 +26,5 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const [post, all] = await Promise.all([getPress(slug), listPress()]);
   if (!post) notFound();
-  return <GwpShell><GwpStory post={post} more={all.filter((p) => p.slug !== slug)} /></GwpShell>;
+  return <GwpShell><GwpStory post={{ ...post, body: cleanHtml(post.body) }} more={all.filter((p) => p.slug !== slug)} /></GwpShell>;
 }

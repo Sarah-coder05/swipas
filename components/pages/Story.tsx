@@ -5,21 +5,22 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { GwpHead } from './parts';
 import { GwpCover, GwpStoryCard } from './Pages';
 import { useT } from '@/lib/i18n';
-import { paragraphs, pressDate, tagLook, type PressPost } from '@/lib/press';
+import { pressDate, tagLook, type PressPost } from '@/lib/press';
+import { plainText, splitFirst } from '@/lib/press-html';
 
-/** `more` is the other stories to suggest underneath (already without this one). */
+/** `post.body` must already be cleaned with cleanHtml(). `more` is the other stories to suggest underneath. */
 export function GwpStory({ post, more }: { post: PressPost; more: PressPost[] }) {
   const T = useT(), t = T.press;
   const { title, tag } = post;
   const k = tagLook(tag);
-  const P = paragraphs(post.body);
+  const [first, after] = splitFirst(post.body);
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState('');
   useEffect(() => { setUrl(location.href); }, []);
   const copy = () => { void navigator.clipboard?.writeText(location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); };
   const rest = more.slice(0, 3);
   // ~200 words a minute.
-  const words = [post.dek, ...P, post.quote].join(' ').split(/\s+/).length;
+  const words = [post.dek, plainText(post.body), post.quote].join(' ').split(/\s+/).length;
   const mins = Math.max(1, Math.round(words / 200));
   const u = encodeURIComponent(url), tx = encodeURIComponent(title);
   return (
@@ -41,9 +42,9 @@ export function GwpStory({ post, more }: { post: PressPost; more: PressPost[] })
           </div>
           <article className="gwp-art-body" style={{ '--q': k.tint } as CSSProperties}>
             {post.dek && <p className="dek">{post.dek}</p>}
-            {P.slice(0, 1).map((x, i) => <p key={i}>{x}</p>)}
+            <div className="gwp-rich" dangerouslySetInnerHTML={{ __html: first }} />
             {post.quote && <blockquote><p>“{post.quote}”</p>{post.quote_by && <cite>{post.quote_by}</cite>}</blockquote>}
-            {P.slice(1).map((x, i) => <p key={i + 1}>{x}</p>)}
+            {after && <div className="gwp-rich" dangerouslySetInnerHTML={{ __html: after }} />}
           </article>
           <aside className="gwp-art-aside">
             <h5>{t.writingH}</h5>

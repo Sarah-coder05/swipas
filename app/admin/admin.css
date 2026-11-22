@@ -276,3 +276,31 @@
 .adm .card{border:1px solid var(--light-cream);border-radius:var(--r-card);padding:20px;display:grid;gap:16px}
 .adm [hidden]{display:none!important}
 .adm .tools .field:not(.grow){flex:0 1 180px}
+
+/* ── Rich text editor (Press) ─────────────────────────────────────────────── */
+.adm .rte{background:var(--off-white);border:1px solid var(--light-cream);border-radius:var(--r-std);transition:box-shadow .15s}
+.adm .rte:focus-within{box-shadow:var(--focus-ring)}
+.adm .rte-bar{position:sticky;top:64px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px;background:var(--cream);border-bottom:1px solid var(--light-cream);border-radius:var(--r-std) var(--r-std) 0 0}
+.adm .rte-btn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:var(--charcoal-82);font-size:19px;cursor:pointer}
+.adm .rte-btn:hover:not(:disabled){background:var(--charcoal-4)}
+.adm .rte-btn[aria-pressed="true"]{background:var(--charcoal);color:var(--off-white)}
+.adm .rte-btn:disabled{opacity:.35;cursor:default}
+.adm .rte-btn:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.adm .rte-btn .ph-spinner{animation:rteSpin 1s linear infinite}
+@keyframes rteSpin{to{transform:rotate(360deg)}}
+.adm .rte-select{height:36px;border:1px solid var(--light-cream);border-radius:8px;background:var(--off-white);padding:0 8px;font-size:15px;color:var(--charcoal);cursor:pointer}
+.adm .rte-sep{width:1px;height:22px;background:var(--light-cream);margin:0 4px}
+.adm .rte-body{min-height:360px;padding:16px 20px;outline:none;font-size:17px;line-height:1.65;color:var(--charcoal)}
+.adm .rte-body>*{margin:0 0 14px}
+.adm .rte-body h2{font-size:26px;line-height:1.25;margin:28px 0 10px}
+.adm .rte-body h3{font-size:20px;line-height:1.3;margin:22px 0 8px}
+.adm .rte-body>:first-child{margin-top:0}
+.adm .rte-body ul,.adm .rte-body ol{padding-left:26px}
+.adm .rte-body li p{margin:0 0 4px}
+.adm .rte-body blockquote{margin-left:0;padding:8px 16px;border-left:3px solid var(--charcoal-40);color:var(--charcoal-82);font-style:italic}
+.adm .rte-body a{color:var(--charcoal);text-decoration:underline}
+.adm .rte-body hr{border:0;border-top:1px solid var(--charcoal-40);margin:24px 0}
+.adm .rte-body img{display:block;max-width:100%;height:auto;border-radius:12px}
+.adm .rte-body img.ProseMirror-selectednode{outline:3px solid var(--charcoal)}
+.adm .rte-body p.is-editor-empty:first-child::before{content:attr(data-placeholder);color:var(--muted-gray);float:left;height:0;pointer-events:none}
+@media (max-width:700px){.adm .rte-bar{top:0}.adm .rte-body{padding:14px;min-height:280px}}

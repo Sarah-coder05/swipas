@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { sb } from '@/lib/admin/data';
 import { PRESS_FIELDS, type PressPost } from '@/lib/press';
+import { cleanHtml } from '@/lib/press-clean';
 import { GwpShell } from './parts';
 import { GwpStory } from './Story';
 
@@ -19,7 +20,7 @@ export function PressPreview() {
       ]);
       if (!one.data) { setState('missing'); return; }
       const row = one.data as unknown as PressPost & { status: string };
-      setState({ post: row, draft: row.status !== 'published', more: (rest.data ?? []) as unknown as PressPost[] });
+      setState({ post: { ...row, body: cleanHtml(row.body) }, draft: row.status !== 'published', more: (rest.data ?? []) as unknown as PressPost[] });
     })();
   }, []);
 

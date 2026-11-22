@@ -2,7 +2,9 @@
 // Press tab: write, preview, publish and unpublish the stories on www.swipas.com/press.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errText, fmtDay, sb, type Admin, type PressRow } from '@/lib/admin/data';
-import { PRESS_TAGS, RESERVED_SLUGS, paragraphs, slugify } from '@/lib/press';
+import { PRESS_TAGS, RESERVED_SLUGS, slugify } from '@/lib/press';
+import { plainText, toHtml } from '@/lib/press-html';
+import { RichText } from './RichText';
 import { Icon, type ShowToast } from './ui';
 
 type Props = { team: Admin[]; posts: PressRow[] | null; reload: () => void; toast: ShowToast };
@@ -12,7 +14,7 @@ const MAX_COVER = 5 * 1024 * 1024;
 const blank: Draft = { title: '', slug: '', tag: 'Product', dek: '', body: '', quote: '', quote_by: '', cover_url: null, date: '' };
 /** Lagos calendar day of a timestamp, for the date picker. */
 const dayOf = (t: string | null) => (t ? new Date(new Date(t).getTime() + 3600e3).toISOString().slice(0, 10) : '');
-const toDraft = (p: PressRow): Draft => ({ title: p.title, slug: p.slug, tag: p.tag, dek: p.dek, body: p.body, quote: p.quote, quote_by: p.quote_by, cover_url: p.cover_url, date: dayOf(p.published_at) });
+const toDraft = (p: PressRow): Draft => ({ title: p.title, slug: p.slug, tag: p.tag, dek: p.dek, body: p.body ? toHtml(p.body) : '', quote: p.quote, quote_by: p.quote_by, cover_url: p.cover_url, date: dayOf(p.published_at) });
 
 /** Tell the website to show the change right away (otherwise it updates within 10 minutes). */
 async function refreshSite() {
@@ -131,8 +133,9 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
 
   async function save(status: 'draft' | 'published') {
     const p = problem();
-    if (status === 'published' && !paragraphs(d.body).length) { setErr('Write the story before publishing it.'); return; }
+    if (status === 'published' && !plainText(d.body)) { setErr('Write the story before publishing it.'); return; }
     if (p) { setErr(p); return; }
+    if (d.body.length > 20000) { setErr('The story is too long. Split it into two stories or shorten it.'); return; }
     setBusy(true); setErr('');
     const row = {
       title: d.title.trim(), slug: d.slug, tag: d.tag, dek: d.dek.trim(), body: d.body.trim(), quote: d.quote.trim(), quote_by: d.quote_by.trim(), cover_url: d.cover_url, status,
@@ -164,17 +167,23 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
     reload(); close(); toast(`“${post.title}” deleted`);
   }
 
-  async function upload(f: File | undefined) {
-    if (!f) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setErr('Use a JPG, PNG or WebP image.'); return; }
-    if (f.size > MAX_COVER) { setErr('That image is over 5 MB. Use a smaller one.'); return; }
-    setUploading(true); setErr('');
+  /** Puts a picture in the "press" storage bucket and returns its public address. */
+  async function putImage(f: File): Promise<string | null> {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { setErr('Use a JPG, PNG or WebP image.'); return null; }
+    if (f.size > MAX_COVER) { setErr('That image is over 5 MB. Use a smaller one.'); return null; }
+    setErr('');
     const path = `${Date.now()}-${(d.slug || 'story').slice(0, 40)}.${f.type.split('/')[1].replace('jpeg', 'jpg')}`;
     const { error } = await sb().storage.from('press').upload(path, f, { contentType: f.type, cacheControl: '31536000' });
-    setUploading(false);
+    if (error) { setErr('The image did not upload. ' + (error.message.includes('row-level') ? 'Run supabase/press-setup.sql first.' : 'Try again.')); return null; }
+    return sb().storage.from('press').getPublicUrl(path).data.publicUrl;
+  }
+  async function upload(f: File | undefined) {
     if (fileRef.current) fileRef.current.value = '';
-    if (error) { setErr('The image did not upload. ' + (error.message.includes('row-level') ? 'Run supabase/press-setup.sql first.' : 'Try again.')); return; }
-    set('cover_url', sb().storage.from('press').getPublicUrl(path).data.publicUrl);
+    if (!f) return;
+    setUploading(true);
+    const url = await putImage(f);
+    setUploading(false);
+    if (url) set('cover_url', url);
   }
 
   function back() {
@@ -183,7 +192,8 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
   }
 
   const onSubmit = (e: FormEvent) => { e.preventDefault(); void save(published ? 'published' : 'draft'); };
-  const words = d.body.trim() ? d.body.trim().split(/\s+/).length : 0;
+  const text = plainText(d.body);
+  const words = text ? text.split(' ').length : 0;
 
   return (
     <main className="wrap">
@@ -259,8 +269,8 @@ function Editor({ post, taken, reload, toast, close, onCreated }: { post: PressR
         </div>
         <div className="field">
           <label htmlFor="pbody">Story</label>
-          <textarea className="textarea" id="pbody" rows={14} value={d.body} onChange={(e) => set('body', e.target.value)} maxLength={20000} placeholder={'First paragraph…\n\nLeave an empty line between paragraphs.'} />
-          <span className="caption">{paragraphs(d.body).length} paragraphs · {words} words. Leave an empty line between paragraphs. The quote appears after the first paragraph.</span>
+          <RichText id="pbody" value={d.body} onChange={(v) => set('body', v)} uploadImage={putImage} placeholder="Start writing the story…" />
+          <span className="caption">{words} words{d.body.length > 18000 ? ` · ${Math.round(d.body.length / 200)}% of the maximum length` : ''}. The quote below appears after the first paragraph.</span>
         </div>
         <div className="tools" style={{ alignItems: 'flex-start' }}>
           <div className="field grow" style={{ flexBasis: 420 }}>
