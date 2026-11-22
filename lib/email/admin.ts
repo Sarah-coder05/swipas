@@ -32,7 +32,7 @@ export function appCodeEmail(code: string) {
 }
 
 export function inviteEmail(name: string, email: string, role: 'admin' | 'super_admin' | 'editor', by: string, press = false) {
-  const roleText = role === 'super_admin' ? 'a Super admin' : role === 'editor' ? 'a Press editor' : 'an Admin';
+  const roleText = role === 'super_admin' ? 'a Super admin' : role === 'editor' ? 'a Press editor' : press ? 'an Admin and Press editor' : 'an Admin';
   const what = role === 'super_admin'
     ? 'You can work the seller pipeline, see the waitlist, publish press stories, and add or remove people on the team.'
     : role === 'editor'

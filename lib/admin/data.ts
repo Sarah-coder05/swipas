@@ -26,8 +26,18 @@ export const ROLES: { id: Role; label: string; desc: string }[] = [
   { id: 'editor', label: 'Press editor', desc: 'Press only. Writes stories for a super admin to approve' },
 ];
 export const roleLabel = (r: Role) => ROLES.find((x) => x.id === r)?.label ?? r;
-/** "Admin + Press" for an admin who also writes press stories. */
-export const personRole = (a: Pick<Admin, 'role' | 'press'>) => roleLabel(a.role) + (a.role === 'admin' && a.press ? ' + Press' : '');
+/** Each person's roles. An admin can also hold the Press editor role (admins.press). */
+export const rolesOf = (a: Pick<Admin, 'role' | 'press'>): Role[] => (a.role === 'admin' && a.press ? ['admin', 'editor'] : [a.role]);
+export const personRole = (a: Pick<Admin, 'role' | 'press'>) => rolesOf(a).map(roleLabel).join(' + ');
+/** The choices in the Role menus on the Team page. */
+export const ACCESS = [
+  { id: 'admin', role: 'admin', press: false, label: 'Admin' },
+  { id: 'editor', role: 'editor', press: false, label: 'Press editor' },
+  { id: 'admin_press', role: 'admin', press: true, label: 'Admin + Press editor' },
+  { id: 'super_admin', role: 'super_admin', press: false, label: 'Super admin' },
+] as const;
+export type AccessId = (typeof ACCESS)[number]['id'];
+export const accessOf = (a: Pick<Admin, 'role' | 'press'>): AccessId => (a.role === 'admin' && a.press ? 'admin_press' : a.role);
 export type StageId = 'new' | 'contacted' | 'interested' | 'onboarding' | 'converted' | 'closed';
 export type Seller = {
   id: number;
