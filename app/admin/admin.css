@@ -304,3 +304,13 @@
 .adm .rte-body img.ProseMirror-selectednode{outline:3px solid var(--charcoal)}
 .adm .rte-body p.is-editor-empty:first-child::before{content:attr(data-placeholder);color:var(--muted-gray);float:left;height:0;pointer-events:none}
 @media (max-width:700px){.adm .rte-bar{top:0}.adm .rte-body{padding:14px;min-height:280px}}
+.adm .rte-pal-wrap{position:relative}
+.adm .rte-a{font-weight:700;font-size:17px;line-height:1;padding:0 2px 1px;border-bottom:4px solid currentColor}
+.adm .rte-pal{position:absolute;top:calc(100% + 6px);left:0;z-index:5;background:var(--off-white);border:1px solid var(--light-cream);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:12px;display:grid;gap:12px;width:max-content}
+.adm .rte-swatches{display:grid;grid-template-columns:repeat(5,28px);gap:8px}
+.adm .rte-sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--off-white);box-shadow:0 0 0 1px var(--light-cream);cursor:pointer;padding:0}
+.adm .rte-sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--charcoal)}
+.adm .rte-sw:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.adm .rte-pal-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.adm .rte-custom{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.adm .rte-custom input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
