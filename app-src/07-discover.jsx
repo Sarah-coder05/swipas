@@ -232,6 +232,56 @@ function OfferSheet({ item, now, onClose, onSend }) {
 }
 
 const GZ_AREAS = ['Wuse 2', 'Jabi', 'Maitama', 'Garki', 'Asokoro', 'Utako', 'Gwarinpa', 'Lugbe'];
+
+/* ── Distance: never further than the edge of Abuja (FCT) ─────────────────── */
+// Rough outline of the Federal Capital Territory, [lat, lng].
+const GZ_FCT = [[9.35, 7.30], [9.27, 7.55], [9.05, 7.63], [8.80, 7.60], [8.55, 7.40], [8.38, 7.00], [8.55, 6.78], [8.85, 6.74], [9.10, 6.95], [9.30, 7.10]];
+const gzKmBetween = ([a, b], [c, d]) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+/** Where the person is: their phone's location in the app, central Abuja in the preview. */
+const gzMyLL = () => (GZ_LIVE && window.gzLive ? (gzLive.loc || (gzLive.profile && gzLive.profile.lat != null ? [gzLive.profile.lat, gzLive.profile.lng] : null)) : null) || [9.0765, 7.4794];
+/** The furthest you can search: to the far edge of Abuja from where you are (rounded up to 5 km). */
+const gzStateKm = () => Math.ceil(Math.max(...GZ_FCT.map((p) => gzKmBetween(gzMyLL(), p))) / 5) * 5;
+const gzKmLabel = (km) => (km >= gzStateKm() ? 'All of Abuja' : `${km} km`);
+
+// The slider is stretched so short distances get more room: 1→10 km takes the first 30%.
+function gzKmScale(max) {
+  const pts = [[1, 0], [10, 0.3], [50, 0.68], [max, 1]].filter(([k], i, a) => i === 0 || k > a[i - 1][0]);
+  const toPos = (km) => { for (let i = 1; i < pts.length; i++) if (km <= pts[i][0]) { const [k0, p0] = pts[i - 1], [k1, p1] = pts[i]; return p0 + (p1 - p0) * (km - k0) / (k1 - k0); } return 1; };
+  const toKm = (pos) => { for (let i = 1; i < pts.length; i++) if (pos <= pts[i][1]) { const [k0, p0] = pts[i - 1], [k1, p1] = pts[i]; const k = k0 + (k1 - k0) * (pos - p0) / (p1 - p0); return k < 10 ? Math.round(k) : Math.round(k / 5) * 5 || 1; } return max; };
+  return { toPos, toKm, ticks: [1, 10, 50, max].filter((k, i, a) => a.indexOf(k) === i && k <= max) };
+}
+
+/** Distance picker: slider, "All" (all of Abuja), and tap the number to type it. */
+function DistancePicker({ km, setKm }) {
+  const max = gzStateKm(), sc = gzKmScale(max), val = Math.min(Math.max(1, km), max);
+  const [typing, setTyping] = useState(false), [txt, setTxt] = useState(String(val)), [note, setNote] = useState('');
+  const done = () => {
+    const n = parseInt(txt, 10);
+    setTyping(false);
+    if (!n || n < 1) { setNote(''); return; }
+    if (n > max) { setKm(max); setNote(`Abuja ends about ${max} km from you, so that's as far as Swipas looks.`); return; }
+    setKm(n); setNote('');
+  };
+  const pct = sc.toPos(val) * 100;
+  return (
+    <div className="gz-field"><div className="gz-between" style={{ alignItems: 'center' }}>
+      <span className="gz-label">Distance</span>
+      <span className="gz-row" style={{ gap: 8 }}>
+        {typing ? (
+          <span className="gz-row" style={{ gap: 6, fontWeight: 600 }}>Within<input className="gz-kmin" autoFocus inputMode="numeric" aria-label="Distance in km" value={txt} onChange={(e) => setTxt(e.target.value.replace(/\D/g, '').slice(0, 3))} onBlur={done} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />km</span>
+        ) : (
+          <button className="gz-kmval" onClick={() => { setTxt(String(val)); setTyping(true); }} aria-label="Type a distance">{val >= max ? 'All of Abuja' : `Within ${val} km`}<Ic n="pencil-simple" s={14} /></button>
+        )}
+        <button className={'gz-chip gz-chip-soft' + (val >= max ? ' on' : '')} onClick={() => { setKm(max); setNote(''); }}>All</button>
+      </span>
+    </div>
+      <input className="gz-range" type="range" min={0} max={1000} value={Math.round(pct * 10)} style={{ '--p': pct + '%' }} aria-label="Distance" aria-valuetext={gzKmLabel(val)}
+        onChange={(e) => { setKm(sc.toKm(+e.target.value / 1000)); setNote(''); }} />
+      <div className="gz-ticks">{sc.ticks.map((k) => <span key={k} style={{ left: sc.toPos(k) * 100 + '%' }}>{k === max ? 'All' : k}</span>)}</div>
+      {note && <div className="gz-cap gz-mute">{note}</div>}
+    </div>
+  );
+}
 function LocationSheet({ f, setF, onClose }) {
   const cur = GZ_ME.area.split(',')[0];
   const [a, setA] = useState(cur), [km, setKm] = useState(f.km), [q, setQ] = useState(''), [gps, setGps] = useState(false);
@@ -248,8 +298,7 @@ function LocationSheet({ f, setF, onClose }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 248, overflowY: 'auto' }}>
         {list.length ? list.map((x) => <button key={x} className={'gz-opt' + (a === x ? ' on' : '')} onClick={() => setA(x)}><span className="gz-radio"></span><span style={{ flex: 1, textAlign: 'left', fontSize: 15 }}>{x}</span></button>) : <span className="gz-mute gz-sm" style={{ padding: '8px 2px' }}>No areas match "{q}"</span>}
       </div>
-      <div className="gz-field" style={{ marginTop: 16 }}><span className="gz-label">Distance</span>
-        <div className="gz-seg">{[1, 3, 5, 10].map((k) => <button key={k} className={km === k ? 'on' : ''} onClick={() => setKm(k)}>{k} km</button>)}</div></div>
+      <div style={{ marginTop: 16 }}><DistancePicker km={km} setKm={setKm} /></div>
       <button className="gz-btn primary block" onClick={apply}>Show listings near {a}</button>
     </Sheet>
   );
@@ -258,8 +307,7 @@ function FilterSheet({ f, setF, onClose, count }) {
   const [d, setD] = useState(f);
   return (
     <Sheet onClose={onClose} title="Filters">
-      <div className="gz-field"><span className="gz-label">Distance</span>
-        <div className="gz-seg">{[1, 3, 5, 10].map((k) => <button key={k} className={d.km === k ? 'on' : ''} onClick={() => setD({ ...d, km: k })}>{k} km</button>)}</div></div>
+      <DistancePicker km={d.km} setKm={(km) => setD({ ...d, km })} />
       <div className="gz-field"><span className="gz-label">Sort by</span>
         <div className="gz-seg">{['Nearest', 'Ending soon', 'Lowest price'].map((k) => <button key={k} className={d.sort === k ? 'on' : ''} onClick={() => setD({ ...d, sort: k })}>{k}</button>)}</div></div>
       <div className="gz-field"><span className="gz-label">Condition</span>
@@ -283,7 +331,7 @@ function DiscoverScreen({ app }) {
       </div>
       <div className="gz-head">
         <div style={{ flex: 1, display: 'flex' }}><img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 22, width: 'auto', display: 'block' }} /></div>
-        <button className="gz-loc" onClick={() => setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={16} />{GZ_ME.area.split(',')[0]} · {f.km} km</button>
+        <button className="gz-loc" onClick={() => setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={16} />{GZ_ME.area.split(',')[0]} · {gzKmLabel(f.km)}</button>
         <button className="gz-iconbtn" style={{ position: 'relative' }} onClick={() => setSheet({ type: 'filter' })} aria-label="Filters"><Ic n="sliders-horizontal" />{active ? <span className="gz-dot" style={{ top: 4, right: 4 }}>{active}</span> : null}</button>
       </div>
       <div className="gz-chips" style={{ paddingBottom: 24 }}>
