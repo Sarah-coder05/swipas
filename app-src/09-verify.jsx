@@ -40,7 +40,19 @@ function GzWorking({ lines, onDone }) {
   );
 }
 
-function GzDone({ icon, h, p, children }) {
+function GzDone({ icon, h, p, children, success }) {
+  if (success) return (
+    <div style={{ textAlign: 'center', paddingTop: 48 }}>
+      <span className="gz-win" role="img" aria-label={h}>
+        <span className="gz-win-ring"></span><span className="gz-win-ring r2"></span>
+        {Array.from({ length: 14 }).map((_, i) => <span key={i} className="gz-win-bit" style={{ '--a': (i * 360 / 14 + (i % 2) * 11) + 'deg', '--d': (62 + (i % 3) * 14) + 'px', '--c': ['var(--success)', 'var(--teal, #00a87e)', 'var(--yellow, #f5c518)', 'var(--pink, #e94c8b)', 'var(--cobalt-400, #494fdf)', 'var(--orange, #ec7e00)'][i % 6], '--r': (i % 4) * 45 + 'deg', '--dl': (i % 3) * 30 + 'ms' }}></span>)}
+        <span className="gz-win-disc"><Ic n={icon} fill s={48} /></span>
+      </span>
+      <h2 className="gz-display gz-win-h" style={{ fontSize: 28, lineHeight: 1.15, margin: '0 0 8px' }}>{h}</h2>
+      <p className="gz-mute gz-win-p" style={{ margin: '0 auto', fontSize: 15, maxWidth: 300 }}>{p}</p>
+      {children}
+    </div>
+  );
   return (
     <div style={{ textAlign: 'center', paddingTop: 48 }}>
       <span style={{ width: 88, height: 88, borderRadius: '50%', margin: '0 auto 20px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-soft)', animation: 'gzPop 320ms var(--ease-out)' }}><Ic n={icon} fill s={44} /></span>

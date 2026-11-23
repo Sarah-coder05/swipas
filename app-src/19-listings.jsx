@@ -68,7 +68,7 @@ function ListingRow({ app, m, sel, onSel, selecting }) {
       <Thumb item={m} size={48} dim={st === 'expired' || st === 'sold'} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.title}</div>
-        <div className="gz-cap gz-mute gz-row" style={{ gap: 6 }}>{gzNaira(m.price)} · {m.views} views{o > 0 && st !== 'sold' && <span className="gz-lofr">{`${o} offer${o > 1 ? 's' : ''}`}</span>}</div>
+        <div className="gz-cap gz-mute gz-row" style={{ gap: 6 }}>{gzNaira(m.price)} · <b style={{ fontWeight: 600 }}>{m.views} views</b>{o > 0 && st !== 'sold' && <span className="gz-lofr">{`${o} offer${o > 1 ? 's' : ''}`}</span>}</div>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>{right}</div>
       {!selecting && st === 'expired' && <button className="gz-iconbtn" style={{ width: 36, height: 36, background: 'var(--white)', border: '1px solid var(--hairline-light)' }} aria-label="Relist" onClick={(e) => { e.stopPropagation(); app.setRelist(m.id); }}><Ic n="arrow-clockwise" s={16} /></button>}
@@ -145,4 +145,64 @@ function ListingsManager({ app, init }) {
     </div>
   );
 }
-Object.assign(window, { GZ_MINE_X, ListingsSummary, ListingsManager, gzOffersFor });
+
+/** Edit a live listing (design 10). Saving keeps the 24-hour timer running; the price is locked during a deal. */
+function EditListingView({ app, m }) {
+  const { now, setEditId, updateListing, sellOffers, setRelist } = app;
+  const pics = m.pics || [m.hue];
+  const init = { title: m.title, price: String(m.price), cond: m.cond || 'Good', cat: m.cat, why: m.why || '', photos: m.imgs ? m.imgs.map((_, i) => i) : pics, imgs: m.imgs, slots: m.slots || pics.map((_, i) => `ph-${m.id}-${i}`), nego: m.nego !== false, icon: m.icon };
+  const [d, setD] = useState(init);
+  const [tell, setTell] = useState(true), [busy, setBusy] = useState(false);
+  const up = (k, v) => setD((x) => ({ ...x, [k]: v }));
+  const left = m.exp - now, ended = left <= 0, warn = !ended && left < 2 * GZ_H;
+  const deal = sellOffers.find((o) => o.mineId === m.id && GZ_OFF_LIVE.includes(o.status));
+  const changed = ['title', 'price', 'cond', 'why', 'nego'].some((k) => d[k] !== init[k]);
+  const drop = +d.price < m.price, savers = m.saves || 0;
+  const valid = d.title.trim().length >= 3 && +d.price >= GZ_MIN_PRICE;
+  const close = () => setEditId(null);
+  const save = () => {
+    const patch = { title: d.title.trim(), cond: d.cond, why: d.why.trim(), nego: d.nego };
+    if (!deal && +d.price !== m.price) patch.price = +d.price;
+    setBusy(true);
+    updateListing(m.id, patch, !GZ_LIVE && tell && drop && savers > 0).then((ok) => { setBusy(false); if (ok) close(); });
+  };
+  return (
+    <div className="gz-full">
+      <Header title="Edit listing" sub={m.title} left={<button className="gz-iconbtn" onClick={close} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
+      <div className="gz-body">
+        <div style={{ padding: '4px 16px 0' }}>
+          <div className="gz-row" style={{ gap: 12, padding: '12px 14px', borderRadius: 12, background: 'var(--surface-soft)', marginBottom: 12, alignItems: 'flex-start' }}>
+            <Ic n="timer" s={22} style={{ flexShrink: 0, color: ended ? 'var(--stone)' : warn ? 'var(--warning)' : undefined }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="gz-display" style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums', color: ended ? 'var(--stone)' : warn ? 'var(--warning)' : undefined }}>{ended ? 'Listing ended' : gzClock(left) + ' left'}</div>
+              <div className="gz-cap gz-mute">{ended ? 'This listing ran out while you were editing. Relist it to go live again.' : 'Saving keeps the timer running. It won’t restart at 24 hours.'}</div>
+            </div>
+          </div>
+          <ListingPreview d={d} now={now} exp={m.exp} height={440} />
+        </div>
+        <div className="gz-section">Details</div>
+        <div style={{ padding: '0 16px' }}>
+          <div className="gz-field"><span className="gz-label">Title</span><input className="gz-input" maxLength={60} value={d.title} onChange={(e) => up('title', e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ').slice(0, 60))} />{d.title.trim().length < 3 && <GzErr msg="Use at least 3 characters" />}</div>
+          <div className="gz-field"><span className="gz-label">Price</span>
+            {deal ? (
+              <div className="gz-row gz-cap" style={{ gap: 8, padding: '12px 14px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="lock-simple" s={16} style={{ flexShrink: 0 }} /><span>{gzNaira(m.price)}. Price is locked while your deal with {deal.buyer.name.split(' ')[0]} is in progress.</span></div>
+            ) : <>
+              <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div>
+              <GzFeeBox price={d.price} />
+            </>}
+            <div className="gz-between" style={{ alignItems: 'center', marginTop: 4 }}><span className="gz-sm">Open to offers</span><button className={'gz-toggle' + (d.nego ? ' on' : '')} onClick={() => up('nego', !d.nego)} aria-label="Open to offers"></button></div></div>
+          <div className="gz-field"><span className="gz-label">Condition</span>
+            <div className="gz-seg">{['New', 'Like new', 'Good', 'Fair', 'Old'].map((c) => <button key={c} className={d.cond === c ? 'on' : ''} onClick={() => up('cond', c)}>{c}</button>)}</div></div>
+          <div className="gz-field"><span className="gz-label">Reason for selling <span className="gz-mute" style={{ fontWeight: 400 }}>(optional)</span></span><input className="gz-input" maxLength={80} placeholder="e.g. Moving out this month" value={d.why} onChange={(e) => up('why', e.target.value.slice(0, 80))} /></div>
+          {!GZ_LIVE && drop && savers > 0 && !deal && <div className="gz-between" style={{ alignItems: 'center', gap: 12, marginBottom: 16 }}><span className="gz-sm" style={{ flex: 1 }}>Tell the {savers} {savers === 1 ? 'person' : 'people'} who saved it the new price is {gzNaira(+d.price)}</span><button className={'gz-toggle' + (tell ? ' on' : '')} onClick={() => setTell(!tell)} aria-label="Notify people who saved it"></button></div>}
+          {ended
+            ? <button className="gz-btn primary block" onClick={() => { close(); setRelist(m.id); }}>Relist instead</button>
+            : <button className="gz-btn primary block" disabled={!changed || !valid || busy} onClick={save}>{busy && GZ_LIVE ? gzBusy('Saving') : 'Save changes'}</button>}
+          <div style={{ height: app.platform === 'ios' ? 40 : 20 }}></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { EditListingView, GZ_MINE_X, ListingsSummary, ListingsManager, gzOffersFor });

@@ -38,9 +38,79 @@ function PromoSheet({ m, savers, onClose, onSend }) {
   );
 }
 
+/** Share a listing (design 10): a card with the countdown, then WhatsApp, X, Facebook, copy or the phone's share menu. */
+function ShareListingSheet({ app, m, onClose }) {
+  const { now, toast } = app, ms = Math.max(0, m.exp - now), urgent = ms < 3 * GZ_H;
+  const hh = Math.floor(ms / GZ_H), mm = Math.floor(ms % GZ_H / GZ_M), ss = Math.floor(ms % GZ_M / 1000), p2 = (n) => String(n).padStart(2, '0');
+  const url = 'https://www.swipas.com/l/' + m.id + (GZ_ME.code ? '?ref=' + GZ_ME.code : '');
+  const left = hh ? `${hh}h ${mm}m` : `${mm} min`;
+  const txt = `${m.title} for ${gzNaira(m.price)} on Swipas. Only ${left} left before it's gone. Join Swipas to make an offer: ${url}`;
+  const copy = () => { navigator.clipboard && navigator.clipboard.writeText(url).catch(() => {}); toast({ msg: 'Link copied', icon: 'link-simple' }); onClose(); };
+  const go = (u) => { window.open(u, '_blank', 'noopener'); onClose(); };
+  const T = [
+    ['whatsapp-logo', 'WhatsApp', () => go('https://wa.me/?text=' + encodeURIComponent(txt))],
+    ['x-logo', 'X', () => go('https://twitter.com/intent/tweet?text=' + encodeURIComponent(txt))],
+    ['facebook-logo', 'Facebook', () => go('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url))],
+    ['link-simple', 'Copy link', copy],
+    ['dots-three', 'More', () => { if (navigator.share) navigator.share({ title: m.title, text: txt, url }).catch(() => {}); else copy(); onClose(); }],
+  ];
+  return (
+    <Sheet onClose={onClose} title="Share listing" stack>
+      <div className="gz-share-card">
+        <div className="gz-share-ph"><Photo item={m} style={{ height: '100%' }} />
+          <span className={'gz-share-live' + (urgent ? ' warn' : '')}><i></i>Live now</span>
+        </div>
+        <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="gz-between" style={{ alignItems: 'flex-start', gap: 12 }}>
+            <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 16 }}>{m.title}</div><div className="gz-cap" style={{ color: 'rgba(255,255,255,.72)' }}>{m.cond || 'Good'} · {(m.area || GZ_ME.area || 'Abuja').split(',')[0]}</div></div>
+            <div className="gz-display" style={{ fontSize: 22, whiteSpace: 'nowrap' }}>{gzNaira(m.price)}</div>
+          </div>
+          <div className={'gz-share-timer' + (urgent ? ' warn' : '')}>
+            <span className="gz-cap" style={{ fontWeight: 600 }}>Gone in</span>
+            <span className="gz-display" style={{ fontSize: 26, fontVariantNumeric: 'tabular-nums', letterSpacing: '0.5px' }}>{p2(hh)}:{p2(mm)}:{p2(ss)}</span>
+            <span className="gz-share-bar"><span style={{ width: Math.min(100, ms / (24 * GZ_H) * 100) + '%' }}></span></span>
+          </div>
+          <div className="gz-share-cta">Join Swipas to make an offer<Ic n="arrow-right" s={16} /></div>
+        </div>
+      </div>
+      {!GZ_LIVE && <div className="gz-cap gz-mute" style={{ textAlign: 'center', margin: '10px 0 0' }}>Friends who join with your link get ₦1,000 off their first buy.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, margin: '16px 0 8px' }}>
+        {T.map(([ic, l, fn]) => <button key={l} onClick={fn} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '4px 0' }}><span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--surface-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Ic n={ic} s={24} fill={ic.endsWith('-logo')} /></span><span className="gz-cap">{l}</span></button>)}
+      </div>
+    </Sheet>
+  );
+}
+
+/** The ⋯ menu on a listing's offers page: numbers, then edit, relist or share. */
+function ListingMoreSheet({ app, m, offers, onClose }) {
+  const { now } = app, exp = m.exp <= now, live = !exp && !m.sold;
+  const views = m.views || 0, saves = m.saves || 0, rate = views ? Math.round(saves / views * 100) : 0;
+  const stats = GZ_LIVE ? [['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers']] : [['eye', views, 'Views'], ['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers'], ['percent', rate + '%', 'Save rate']];
+  const acts = [
+    live && ['pencil-simple', 'Edit listing', 'Timer keeps running', () => { onClose(); app.setEditId(m.id); }],
+    exp && !m.sold && ['arrow-clockwise', 'Relist', 'Live for another 24 hours', () => { onClose(); app.setListing(null); app.setRelist(m.id); }],
+    live && ['share-network', 'Share listing', 'Send the link on WhatsApp or anywhere', () => { onClose(); app.setShareId(m.id); }],
+  ].filter(Boolean);
+  return (
+    <Sheet onClose={onClose} title={m.title}>
+      <div className="gz-between" style={{ alignItems: 'center', marginBottom: 12 }}>
+        <span className="gz-display" style={{ fontSize: 22 }}>{gzNaira(m.price)}</span>
+        <span className="gz-cap" style={{ fontWeight: 600, color: m.sold ? 'var(--success)' : exp ? 'var(--stone)' : 'var(--text-secondary)' }}>{m.sold ? 'Sold for ' + gzNaira(m.sold) : exp ? 'Expired' : gzClock(m.exp - now) + ' left'}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 20 }}>
+        {stats.map(([ic, v, l]) => <div key={l} style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}><Ic n={ic} s={18} style={{ color: 'var(--text-secondary)' }} /><span className="gz-display" style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{v}</span><span className="gz-cap gz-mute">{l}</span></div>)}
+      </div>
+      {m.edited && <div className="gz-cap gz-mute gz-row" style={{ gap: 6, marginTop: -8, marginBottom: 16 }}><Ic n="clock-counter-clockwise" s={14} />Last edited {gzClock(now - m.edited)} ago</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8 }}>
+        {acts.map(([ic, t, d, fn]) => <button key={t} className="gz-opt" onClick={fn}><Ic n={ic} s={22} /><span style={{ flex: 1, textAlign: 'left' }}><span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{t}</span><span className="gz-cap gz-mute">{d}</span></span><Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></button>)}
+      </div>
+    </Sheet>
+  );
+}
+
 function ListingOffersView({ app, m }) {
   const { now, sellOffers, setSellOffers, promos, setPromos, toast, setListing } = app;
-  const [counter, setCounter] = useState(null), [promo, setPromo] = useState(false);
+  const [counter, setCounter] = useState(null), [promo, setPromo] = useState(false), [more, setMore] = useState(false);
   const list = sellOffers.filter((o) => o.mineId === m.id).sort((a, b) => b.amt - a.amt);
   const P = promos[m.id] && promos[m.id].end > now ? promos[m.id] : null;
   const savers = m.saves || 0, exp = m.exp <= now, accepted = list.find((o) => GZ_OFF_LIVE.includes(o.status));
@@ -50,12 +120,13 @@ function ListingOffersView({ app, m }) {
   const chat = (o) => { setListing(null); app.setThread(o.id); };
   return (
     <div className="gz-full">
-      <Header title="Offers" sub={m.title} left={<button className="gz-iconbtn" onClick={() => setListing(null)} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
+      <Header title="Offers" sub={m.title} right={<button className="gz-iconbtn" onClick={() => setMore(true)} aria-label="More"><Ic n={app.platform === 'ios' ? 'dots-three' : 'dots-three-vertical'} /></button>} left={<button className="gz-iconbtn" onClick={() => setListing(null)} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
       <div className="gz-body"><div style={{ padding: '4px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="gz-row" style={{ gap: 14, ...acctCard }}>
           <Thumb item={m} size={56} dim={exp} />
           <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 15 }}>{m.title}</div><div className="gz-cap gz-mute">Your price {gzNaira(m.price)}{P ? ` · now ${gzNaira(P.amt)} for savers` : ''}</div><div className="gz-cap" style={{ marginTop: 2 }}>{m.sold ? <span style={{ color: 'var(--success)', fontWeight: 600 }}>Sold for {gzNaira(m.sold)}</span> : exp ? 'Expired' : <span className="gz-display" style={{ fontSize: 15 }}>{gzClock(m.exp - now)} left</span>}</div></div>
         </div>
+        {!exp && !m.sold && <button className="gz-btn outline block" style={{ height: 44, fontSize: 15 }} onClick={() => app.setEditId(m.id)}><Ic n="pencil-simple" s={18} />Edit listing</button>}
         <div className="gz-label" style={{ marginTop: 12 }}>Offers from buyers{list.length ? ` (${list.length})` : ''}</div>
         {!list.length && <div className="gz-sm gz-mute">{exp ? 'No offers. Relist the item to get new offers.' : 'No offers yet. Send an offer to people who saved it to get things moving.'}</div>}
         {list.map((o) => { const fn = o.buyer.name.split(' ')[0], st = GZ_OFF_ST[o.status], deal = GZ_OFF_LIVE.includes(o.status) && o.counter ? o.counter : o.amt, off = gzPct(deal, m.price); return (
@@ -69,7 +140,7 @@ function ListingOffersView({ app, m }) {
             {o.msg && <div className="gz-msg them" style={{ alignSelf: 'flex-start', margin: 0 }}>{o.msg}</div>}
             {o.sold && <div className="gz-cap gz-mute">Closed automatically. The item sold to another buyer.</div>}
             {o.status === 'countered' && <div className="gz-cap gz-mute">You countered at {gzNaira(o.counter)}. Waiting for {fn}.</div>}
-            {['booked', 'confirmed'].includes(o.status) && o.meet && <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="map-pin" fill s={20} style={{ flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{o.meet.spot}</div><div className="gz-cap gz-mute">{o.meet.when}</div>{!o.live && <div className="gz-row gz-cap" style={{ gap: 6, marginTop: 6, color: 'var(--success)' }}><Ic n="shield-check" fill s={14} /><span>{gzNaira(deal)} secured in escrow</span></div>}</div></div>}
+            {['booked', 'confirmed'].includes(o.status) && o.meet && <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="map-pin" fill s={20} style={{ flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{o.meet.spot}</div><div className="gz-cap gz-mute">{o.meet.when}</div><div className="gz-row gz-cap" style={{ gap: 6, marginTop: 6, color: 'var(--success)' }}><Ic n="shield-check" fill s={14} /><span>{gzNaira(deal)} secured in escrow</span></div></div></div>}
             {o.status === 'booked' && <button className="gz-btn primary block" style={{ height: 44, fontSize: 15 }} onClick={() => app.sellerConfirm(o.id)}>Confirm meetup</button>}
             {o.status === 'confirmed' && <div className="gz-cap gz-mute">{o.live ? `Meet ${fn}, let them check the item, and get paid. Then mark it as sold.` : `Waiting for ${fn} to inspect the item and release payment. Only hand it over once you see it released.`}</div>}
             {o.status === 'paid' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="check-circle" fill s={18} style={{ flexShrink: 0, color: 'var(--success)' }} /><span>{fn} released {gzNaira(deal)} from escrow. Your payout is on its way to your bank account.</span></div>}
@@ -103,6 +174,7 @@ function ListingOffersView({ app, m }) {
         )}
       </div></div>
       {counter && <CounterSheet o={counter} m={m} onClose={() => setCounter(null)} onSend={(amt) => { if (counter.live) { const id = counter.id; setCounter(null); act(id, 'counter', { amount: amt }, `Countered at ${gzNaira(amt)}`); return; } upd(counter.id, { status: 'countered', counter: amt }); toast({ msg: `Countered at ${gzNaira(amt)}`, icon: 'arrows-left-right' }); const id = counter.id; setCounter(null); setTimeout(() => { upd(id, { status: 'accepted' }); toast({ msg: `${counter.buyer.name.split(' ')[0]} accepted ${gzNaira(amt)}`, icon: 'check-circle' }); }, 4000); }} />}
+      {more && <ListingMoreSheet app={app} m={m} offers={list.length} onClose={() => setMore(false)} />}
       {promo && <PromoSheet m={m} savers={savers} onClose={() => setPromo(false)} onSend={({ amt, pct, hrs }) => { setPromos((x) => ({ ...x, [m.id]: { amt, pct, sent: savers, end: Date.now() + hrs * GZ_H } })); setPromo(false); toast({ msg: `Offer sent to ${savers} buyers`, icon: 'megaphone' }); }} />}
     </div>
   );
@@ -136,4 +208,4 @@ function SellingInbox({ app }) {
   );
 }
 const gzNewOffers = (xs) => xs.filter((o) => o.status === 'new' && !o.seen && !xs.some((x) => x.mineId === o.mineId && GZ_OFF_LIVE.includes(x.status))).length;
-Object.assign(window, { ListingOffersView, SellingInbox, GZ_BUYERS, gzNewOffers, GZ_OFF_LIVE });
+Object.assign(window, { ShareListingSheet, ListingMoreSheet, ListingOffersView, SellingInbox, GZ_BUYERS, gzNewOffers, GZ_OFF_LIVE });

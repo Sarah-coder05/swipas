@@ -60,7 +60,7 @@ function SellerLine({ s, compact }) {
     </div>
   );
 }
-function Sheet({ onClose, children, title }) {
+function Sheet({ onClose, children, title, stack }) {
   const sh = useRef(null), sc = useRef(null), body = useRef(null), g = useRef(null), drag = useRef(false), [out, setOut] = useState(false);
   const close = () => { if (out) return; setOut(true); const el = sh.current; if (el) { el.style.transition = 'transform 260ms cubic-bezier(0.32,0.72,0,1)'; el.style.transform = 'translateY(100%)'; } if (sc.current) { sc.current.style.transition = 'opacity 260ms'; sc.current.style.opacity = 0; } setTimeout(onClose, 250); };
   const down = (e) => { if (out || e.button > 0 || e.target.closest('input,textarea,select')) return; const inBody = body.current && body.current.contains(e.target); if (inBody && body.current.scrollTop > 0) return; g.current = { y: e.clientY, t: Date.now(), dy: 0, on: false, inBody, id: e.pointerId }; };
@@ -71,8 +71,8 @@ function Sheet({ onClose, children, title }) {
   const clickCap = (e) => { if (drag.current) { e.stopPropagation(); e.preventDefault(); } };
   return (
     <>
-      <div className="gz-scrim" ref={sc} onClick={close}></div>
-      <div className="gz-sheet" ref={sh} role="dialog" aria-modal="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={clickCap} onKeyDown={(e) => { if (e.key === 'Escape') close(); }} style={{ touchAction: 'pan-y' }}>
+      <div className={'gz-scrim' + (stack ? ' stack' : '')} ref={sc} onClick={close}></div>
+      <div className={'gz-sheet' + (stack ? ' stack' : '')} ref={sh} role="dialog" aria-modal="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={clickCap} onKeyDown={(e) => { if (e.key === 'Escape') close(); }} style={{ touchAction: 'pan-y' }}>
         <button className="gz-grab" onClick={close} aria-label="Drag down or tap to close" style={{ border: 0, padding: 0, cursor: 'grab' }}></button>
         {title && <div className="gz-between" style={{ padding: '4px 20px 8px', alignItems: 'center', cursor: 'grab' }}>
           <h3 className="gz-display" style={{ margin: 0, fontSize: 22 }}>{title}</h3>

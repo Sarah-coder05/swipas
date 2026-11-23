@@ -131,11 +131,12 @@ function ThreadView({ app, t }) {
         </div>
         <button className="gz-iconbtn" aria-label="More" aria-haspopup="dialog" onClick={() => setMenu('menu')}><Ic n="dots-three" /></button>
       </div>
-      <div className="gz-row" style={{ padding: '12px 16px', gap: 12, borderBottom: '1px solid var(--hairline-light)' }}>
+      <button className="gz-row gz-itembar" aria-label={`View listing: ${it.title}`} onClick={() => { if (buyer) setSheet({ type: 'detail', item: it }); else { setThread(null); app.setListing(t.itemId); } }} style={{ padding: '12px 16px', gap: 12, borderBottom: '1px solid var(--hairline-light)', width: '100%', textAlign: 'left' }}>
         <Thumb item={it} size={44} />
         <div style={{ flex: 1, minWidth: 0 }}><div className="gz-sm" style={{ fontWeight: 600 }}>{it.title}</div><div className="gz-cap gz-mute">{gzNaira(it.price)} · <Left exp={it.exp} now={now} /></div></div>
         <StatusBadge s={t.status} />
-      </div>
+        <Ic n="caret-right" s={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+      </button>
       <div className="gz-body" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 16 }}>
         <div className="gz-offer">
           <div className="gz-between" style={{ alignItems: 'center' }}><span className="gz-sm gz-mute">{buyer ? 'Your offer' : `${s.name.split(' ')[0]}'s offer`}</span><span className="gz-display" style={{ fontSize: 24 }}>{gzNaira(t.live ? t.deal : t.offer)}</span></div>
@@ -157,16 +158,18 @@ function ThreadView({ app, t }) {
           {!(t.live && ['countered', 'declined', 'cancelled'].includes(t.status)) && t.status !== 'pending' && t.status !== 'cancelled' && <div className="gz-cap" style={{ color: 'var(--success)' }}>{t.paid ? `Paid ${gzNaira(t.paid.amt)}` : t.escrow && t.escrow.state === 'held' ? `${gzNaira(t.escrow.amt)} in escrow` : t.live && t.status === 'done' ? 'Sold' : buyer ? 'Accepted by ' + s.name.split(' ')[0] : 'You accepted'}</div>}
         </div>
         {t.msgs.map((m, i) => <GzMsg key={m.id || i} m={m} who={s.name.split(' ')[0]} onReply={startReply} />)}
-        {t.live && t.status === 'accepted' && !buyer && <div className="gz-cap gz-mute" style={{ textAlign: 'center', padding: '4px 0' }}>Waiting for {s.name.split(' ')[0]} to pick a meetup spot and time.</div>}
+        {t.live && t.status === 'accepted' && !buyer && <div className="gz-cap gz-mute" style={{ textAlign: 'center', padding: '4px 0' }}>Waiting for {s.name.split(' ')[0]} to pick a meetup and pay into escrow. You'll see it here once the money is secured.</div>}
         {t.live && t.status === 'reserved' && !buyer && t.meet && <div className="gz-offer" style={{ marginTop: 8 }}><div className="gz-row"><Ic n="map-pin" fill s={20} /><div><div style={{ fontWeight: 600 }}>{t.meet.spot}</div><div className="gz-cap gz-mute">{t.meet.when}{t.confirmed ? ' · confirmed' : ''}</div></div></div>{!t.confirmed && <button className="gz-btn primary" disabled={busy} onClick={() => act('confirm', {}, 'Meetup confirmed. The buyer has been told.')}>Confirm meetup</button>}</div>}
         {t.live && !buyer && ['accepted', 'completed'].includes(t.raw) && (t.meet || t.escrow) && <LiveSellerPay app={app} t={t} s={s} />}
         {t.status === 'accepted' && buyer && (
           <div className="gz-offer" style={{ marginTop: 8 }}>
-            <div style={{ fontWeight: 600 }}>{t.live ? 'Pick a meetup' : 'Book an inspection'}</div>
-            <div className="gz-cap gz-mute" style={{ marginTop: -8 }}>{t.live ? `Pick where and when to meet ${s.name.split(' ')[0]} and check the item.` : "Pick where and when. You'll secure the payment in escrow next, and the item is held for you."}</div>
+            <div style={{ fontWeight: 600 }}>Book an inspection</div>
+            <div className="gz-cap gz-mute" style={{ marginTop: -8 }}>Pick where and when, then pay {gzNaira(t.live ? t.deal : t.offer)} into escrow to confirm. The inspection is only booked once the payment is secured.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{GZ_SPOTS.map((p, i) => <button key={p} className={'gz-opt' + (spot === i ? ' on' : '')} onClick={() => setSpot(i)}><span className="gz-radio"></span><span className="gz-sm">{p}</span><Ic n="shield-check" s={16} style={{ marginLeft: 'auto', color: 'var(--text-secondary)' }} /></button>)}</div>
             <div className="gz-row" style={{ flexWrap: 'wrap', gap: 6 }}>{wins.map((w, i) => <button key={w} className={'gz-chip' + (win === i ? ' on' : '')} onClick={() => setWin(i)}>{w}</button>)}</div>
-            {t.live ? <button className="gz-btn primary" disabled={busy} onClick={() => act('book', { spot: GZ_SPOTS[spot], when: wins[win] }, `Sent to ${s.name.split(' ')[0]} to confirm`)}>{t.meet ? 'Update meetup' : 'Send meetup'}</button> : t.escrow && t.escrow.state === 'held' ? <button className="gz-btn primary" onClick={() => { updateThread(t.id, { status: 'reserved', meet: { spot: GZ_SPOTS[spot], when: it.windows[win] }, msgs: [...t.msgs, { me: true, txt: `Moved our inspection to ${GZ_SPOTS[spot]}, ${it.windows[win].toLowerCase()}.` }] }); app.meetupNotifs(t, { spot: GZ_SPOTS[spot], when: it.windows[win] }, t.escrow.amt, true); }}>Update inspection</button> : <button className="gz-btn primary" onClick={() => setFund({ spot: GZ_SPOTS[spot], when: it.windows[win] })}>Book inspection</button>}
+            {t.live ? (t.escrow && t.escrow.state === 'held'
+              ? <button className="gz-btn primary" disabled={busy} onClick={() => act('book', { spot: GZ_SPOTS[spot], when: wins[win] }, `Inspection moved. ${s.name.split(' ')[0]} has been told.`)}>Update inspection</button>
+              : <button className="gz-btn primary" disabled={busy} onClick={() => setFund({ spot: GZ_SPOTS[spot], when: wins[win] })}><Ic n="lock-simple" s={18} />Pay into escrow to book</button>) : t.escrow && t.escrow.state === 'held' ? <button className="gz-btn primary" onClick={() => { updateThread(t.id, { status: 'reserved', meet: { spot: GZ_SPOTS[spot], when: it.windows[win] }, msgs: [...t.msgs, { me: true, txt: `Moved our inspection to ${GZ_SPOTS[spot]}, ${it.windows[win].toLowerCase()}.` }] }); app.meetupNotifs(t, { spot: GZ_SPOTS[spot], when: it.windows[win] }, t.escrow.amt, true); }}>Update inspection</button> : <button className="gz-btn primary" onClick={() => setFund({ spot: GZ_SPOTS[spot], when: it.windows[win] })}><Ic n="lock-simple" s={18} />Pay into escrow to book</button>}
           </div>
         )}
         {t.status === 'reserved' && t.meet && buyer && (
@@ -206,7 +209,7 @@ function ThreadView({ app, t }) {
         <button className="gz-iconbtn" style={{ background: draft ? 'var(--ink)' : undefined, color: draft ? 'var(--white)' : undefined }} onClick={send} aria-label="Send"><Ic n="paper-plane-right" fill /></button>
       </div>
       {pay && <PayFlow app={app} t={t} it={it} s={s} onExit={() => setPay(false)} onPaid={({ amt, method, escrow, refund }) => { updateThread(t.id, { status: 'done', paid: { amt, method }, paidAt: Date.now(), escrow: escrow ? { ...t.escrow, state: 'released', released: amt, refund } : t.escrow, msgs: [...t.msgs, { me: true, txt: escrow ? `Got it. Released ${gzNaira(amt)} from escrow.` : `Paid ${gzNaira(amt)} by ${method === 'card' ? 'card' : 'bank transfer'}. Thanks!` }, { me: false, txt: escrow ? 'Payment received. Enjoy it!' : 'Received. Enjoy it!' }] }); toast({ msg: escrow ? `${gzNaira(amt)} released to ${s.name.split(' ')[0]}` : 'Payment complete. Receipt saved.', icon: 'receipt' }); }} />}
-      {fund && t.live && <LiveFund app={app} t={t} it={it} s={s} onExit={() => setFund(null)} />}
+      {fund && t.live && <LiveFund app={app} t={t} it={it} s={s} meet={fund} onExit={() => setFund(null)} />}
       {fund && !t.live && <EscrowFund app={app} t={t} it={it} s={s} meet={fund} onExit={() => setFund(null)} onFunded={({ amt, method, ref }) => { updateThread(t.id, { status: 'reserved', meet: fund, escrow: { amt, method, ref, state: 'held' }, msgs: [...t.msgs, { me: true, txt: `Booked an inspection at ${fund.spot}, ${fund.when.toLowerCase()}. ${gzNaira(amt)} is secured in escrow.` }] }); app.meetupNotifs(t, fund, amt); }} />}
       {menu && (() => {
         const fn = s.name.split(' ')[0], canCancel = buyer && (t.status === 'pending' || t.status === 'countered' || t.status === 'accepted' || t.status === 'reserved') && !(t.escrow && ['held', 'disputed'].includes(t.escrow.state)), close = () => setMenu(null);
@@ -276,7 +279,22 @@ function CategoryPicker({ value = [], onChange }) {
   );
 }
 GZ_SELLERS.me = { id: 'me', name: GZ_ME.name, verified: true, rating: GZ_ME.rating, sales: GZ_ME.sales, reply: 'Usually replies in 15 min' };
-const gzBlank = () => ({ draft: Date.now(), photos: [], sel: 0, title: '', cat: '', cats: [], cond: 'Good', price: '', nego: true, wins: ['Today 12–4 pm'], ok: false, desc: '' });
+// Swipas fee (same as public.swipas_fee in supabase/listing-flow.sql): 5%, at least ₦200, at most
+// ₦10,000, taken from the seller's payout only when it sells.
+const GZ_MIN_PRICE = 2000, GZ_FEE_RATE = 0.05, GZ_FEE_MIN = 200, GZ_FEE_MAX = 10000;
+const gzFee = (p) => Math.min(p, GZ_FEE_MAX, Math.max(GZ_FEE_MIN, Math.round(p * GZ_FEE_RATE)));
+function GzFeeBox({ price }) {
+  const p = +price || 0;
+  if (p > 0 && p < GZ_MIN_PRICE) return <div className="gz-row" role="alert" style={{ gap: 10, alignItems: 'flex-start', background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', color: 'var(--danger-text)' }}><Ic n="warning-circle" s={18} style={{ flexShrink: 0, marginTop: 1 }} /><span className="gz-sm"><b>Price too low.</b> Items must be listed at {gzNaira(GZ_MIN_PRICE)} or more.</span></div>;
+  if (!p) return <div className="gz-cap gz-mute">Minimum price {gzNaira(GZ_MIN_PRICE)}. Listing fee 5%, minimum {gzNaira(GZ_FEE_MIN)}, maximum {gzNaira(GZ_FEE_MAX)}.</div>;
+  const f = gzFee(p);
+  return <div style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="gz-between gz-sm"><span className="gz-mute">Listing fee (5%{f === GZ_FEE_MIN ? ', minimum' : f === GZ_FEE_MAX ? ', capped' : ''})</span><span>−{gzNaira(f)}</span></div>
+    <div className="gz-between gz-sm" style={{ fontWeight: 600 }}><span>You receive</span><span>{gzNaira(p - f)}</span></div>
+    <div className="gz-cap gz-mute">Only charged if it sells. Buyers see {gzNaira(p)}.</div>
+  </div>;
+}
+const gzBlank = () => ({ draft: Date.now(), photos: [], sel: 0, title: '', cat: '', cats: [], cond: 'Good', price: '', nego: true, wins: ['Today 12–4 pm'], ok: false, desc: '', why: '' });
 
 function ListingPreview({ d, now, exp, height = 500 }) {
   const [ph, setPh] = useState(0);
@@ -296,7 +314,7 @@ function SellScreen({ app }) {
   const up = (k, v) => setD((x) => ({ ...x, [k]: v }));
   const hues = [200, 40, 280, 140, 10];
   const icon = GZ_CAT_ICON[d.cat] || 'package';
-  const ready = d.photos.length && d.title.trim().length >= 3 && d.cat && +d.price >= 2000 && d.ok;
+  const ready = d.photos.length && d.title.trim().length >= 3 && d.cat && +d.price >= GZ_MIN_PRICE && d.ok;
   const el = Math.floor((now - t0) / 1000);
   const fileRef = useRef(null);
   const [pubBusy, setPubBusy] = useState(false), [pubErr, setPubErr] = useState('');
@@ -340,7 +358,7 @@ function SellScreen({ app }) {
       <Header title="Review listing" sub="This is how buyers will see it" left={<button className="gz-iconbtn" onClick={() => setStage('form')} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
       <div style={{ padding: '4px 16px 0' }}><ListingPreview d={d} now={now} exp={now + 24 * GZ_H} /></div>
       <div className="gz-list" style={{ marginTop: 12 }}>
-        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Meetup', GZ_LIVE ? GZ_ME.area : 'Wuse 2, within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
+        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Listing fee', gzNaira(gzFee(+d.price)) + ' if it sells'], ['You receive', gzNaira(+d.price - gzFee(+d.price))], ...(d.why ? [['Reason', d.why]] : []), ['Meetup', GZ_LIVE ? GZ_ME.area : 'Wuse 2, within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
           <div key={k} className="gz-li" style={{ padding: '12px 0' }}><span className="gz-sm gz-mute" style={{ width: 96 }}>{k}</span><span className="gz-sm" style={{ flex: 1, fontWeight: 600 }}>{v}</span></div>
         ))}
       </div>
@@ -392,8 +410,9 @@ function SellScreen({ app }) {
           <CategoryPicker value={d.cats || (d.cat ? [d.cat] : [])} onChange={(cs) => setD((x) => ({ ...x, cats: cs, cat: cs[0] || '' }))} /></div>
         <div className="gz-field"><span className="gz-label">Condition</span>
           <div className="gz-seg">{['New', 'Like new', 'Good', 'Fair', 'Old'].map((c) => <button key={c} className={d.cond === c ? 'on' : ''} onClick={() => up('cond', c)}>{c}</button>)}</div></div>
+        <div className="gz-field"><span className="gz-label">Reason for selling <span className="gz-mute" style={{ fontWeight: 400 }}>(optional)</span></span><input className="gz-input" placeholder="e.g. Moving house, upgraded" maxLength={80} value={d.why || ''} onChange={(e) => up('why', e.target.value.replace(/^\s+/, '').slice(0, 80))} /></div>
         <div className="gz-field"><span className="gz-label">Price</span>
-          <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} placeholder="0" value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div>{+d.price > 0 && +d.price < 2000 && <GzErr msg="Minimum price is ₦2,000" />}
+          <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} placeholder="2,000" aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div><GzFeeBox price={d.price} />
           {d.cat && <div className="gz-cap gz-mute gz-row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}><Ic n="lightning" s={14} style={{ flexShrink: 0 }} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, letterSpacing: '-0.1px' }}>Similar Items nearby sold fastest at ₦20,000 to ₦60,000</span></div>}
           <div className="gz-between" style={{ alignItems: 'center', marginTop: 4 }}><span className="gz-sm">Open to offers</span><button className={'gz-toggle' + (d.nego ? ' on' : '')} onClick={() => up('nego', !d.nego)} aria-label="Open to offers"></button></div></div>
         <div className="gz-field"><span className="gz-label">Meetup</span>
@@ -456,12 +475,12 @@ function VideoStage({ v, prog, onRemove }) {
 function RelistView({ app, m }) {
   const { now, relist, setRelist } = app;
   const pics = m.pics || [m.hue];
-  const init = { title: m.title, price: String(m.price), cond: m.cond || 'Good', cat: m.cat, photos: pics, slots: m.slots || pics.map((_, i) => `ph-${m.id}-${i}`), nego: m.nego !== false, icon: m.icon };
+  const init = { title: m.title, price: String(m.price), cond: m.cond || 'Good', cat: m.cat, photos: m.imgs ? m.imgs.map((_, i) => i) : pics, imgs: m.imgs, slots: m.slots || pics.map((_, i) => `ph-${m.id}-${i}`), nego: m.nego !== false, icon: m.icon };
   const [d, setD] = useState(init);
-  const [ok, setOk] = useState(false);
+  const [ok, setOk] = useState(false), [tell, setTell] = useState(true);
   const up = (k, v) => setD((x) => ({ ...x, [k]: v }));
   const changed = d.title !== init.title || d.price !== init.price || d.cond !== init.cond || d.nego !== init.nego;
-  const low = Math.round(m.price * 0.8 / 1000) * 1000, hi = Math.round(m.price * 0.9 / 1000) * 1000;
+  const low = Math.max(GZ_MIN_PRICE, Math.round(m.price * 0.8 / 1000) * 1000), hi = Math.max(GZ_MIN_PRICE, Math.round(m.price * 0.9 / 1000) * 1000);
   return (
     <div className="gz-full">
       <Header title="Relist item" sub="Review and update before it goes live again" left={<button className="gz-iconbtn" onClick={() => setRelist(null)} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
@@ -478,7 +497,7 @@ function RelistView({ app, m }) {
         <div style={{ padding: '0 16px' }}>
           <div className="gz-field"><span className="gz-label">Title</span><input className="gz-input" maxLength={60} value={d.title} onChange={(e) => up('title', e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ').slice(0, 60))} />{d.title.trim().length < 3 && <GzErr msg="Use at least 3 characters" />}</div>
           <div className="gz-field"><span className="gz-label">Price</span>
-            <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div>{+d.price > 0 && +d.price < 2000 && <GzErr msg="Minimum price is ₦2,000" />}
+            <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div><GzFeeBox price={d.price} />
             {!m.offers && <div className="gz-row" style={{ gap: 8 }}>{[hi, low].map((v) => <button key={v} className={'gz-chip' + (+d.price === v ? ' on' : '')} onClick={() => up('price', String(v))}>Try {gzNaira(v)}</button>)}</div>}
             <div className="gz-between" style={{ alignItems: 'center', marginTop: 4 }}><span className="gz-sm">Open to offers</span><button className={'gz-toggle' + (d.nego ? ' on' : '')} onClick={() => up('nego', !d.nego)} aria-label="Open to offers"></button></div></div>
           <div className="gz-field"><span className="gz-label">Condition</span>
@@ -487,8 +506,9 @@ function RelistView({ app, m }) {
             <span className={'gz-check' + (ok ? ' on' : '')}>{ok && <Ic n="check" />}</span>
             <span className="gz-sm gz-mute">I still have this item and it's available to meet in the next 24 hours.</span>
           </button>
+          {!GZ_LIVE && m.saves > 0 && <div className="gz-between" style={{ alignItems: 'center', gap: 12, marginBottom: 16 }}><span className="gz-sm" style={{ flex: 1 }}>Tell the {m.saves} {m.saves === 1 ? 'person' : 'people'} who saved it{+d.price < m.price ? ` the new price is ${gzNaira(+d.price)}` : ' it\'s back'}</span><button className={'gz-toggle' + (tell ? ' on' : '')} onClick={() => setTell(!tell)} aria-label="Notify people who saved it"></button></div>}
           {!changed && <div className="gz-row gz-cap gz-mute" style={{ gap: 6, marginBottom: 12 }}><Ic n="info" s={14} />Relisting without changes may show your item lower in the deck.</div>}
-          <button className="gz-btn primary block" disabled={!ok || d.title.trim().length < 3 || !(+d.price >= 2000)} onClick={() => { relist(m.id, { title: d.title.trim(), price: +d.price, cond: d.cond, nego: d.nego }); setRelist(null); }}>Relist for 24 hours</button>
+          <button className="gz-btn primary block" disabled={!ok || d.title.trim().length < 3 || !(+d.price >= GZ_MIN_PRICE)} onClick={() => { relist(m.id, { title: d.title.trim(), price: +d.price, cond: d.cond, nego: d.nego }, tell); setRelist(null); }}>Relist for 24 hours</button>
           <div style={{ height: app.platform === 'ios' ? 40 : 20 }}></div>
         </div>
       </div>
@@ -627,4 +647,4 @@ function ProfileScreen({ app }) {
     </div>
   );
 }
-Object.assign(window, { StatusBadge, SavedScreen, InboxScreen, ThreadView, SellScreen, ProfileScreen });
+Object.assign(window, { StatusBadge, SavedScreen, InboxScreen, ThreadView, SellScreen, ProfileScreen, GZ_MIN_PRICE, gzFee, GzFeeBox, ListingPreview });

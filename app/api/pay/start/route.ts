@@ -1,5 +1,5 @@
-// POST /api/pay/start  { offerId, method: 'paystack' | 'wallet' }   (buyer, signed in)
-// Secures the agreed price in escrow. Wallet: done at once. Paystack: returns an access code for
+// POST /api/pay/start  { offerId, method: 'paystack' | 'wallet', spot?, when? }   (buyer, signed in)
+// Secures the agreed price in escrow and books the meetup (spot and when) with it. Wallet: done at once. Paystack: returns an access code for
 // the Paystack popup in the app (and a checkout link as a fallback).
 import { caller, db, dbError, newReference, payConfigured, paystack, preflight, readJson, reply } from '@/lib/pay';
 
@@ -9,11 +9,12 @@ export async function POST(req: Request) {
   if (!payConfigured()) return reply(req, { ok: false, error: 'not_configured' }, 503);
   const me = await caller(req);
   if (!me) return reply(req, { ok: false, error: 'unauthorized' }, 401);
-  const { offerId, method } = await readJson<{ offerId: string; method: string }>(req);
+  const { offerId, method, spot, when } = await readJson<{ offerId: string; method: string; spot: string; when: string }>(req);
   if (typeof offerId !== 'string' || (method !== 'paystack' && method !== 'wallet')) return reply(req, { ok: false, error: 'bad_request' }, 400);
 
   const reference = newReference();
-  const { data: pay, error } = await db().rpc('pay_start', { p_user: me.id, p_offer: offerId, p_method: method, p_reference: reference }).single<{ id: string; amount: number; status: string }>();
+  const { data: pay, error } = await db().rpc('pay_start', { p_user: me.id, p_offer: offerId, p_method: method, p_reference: reference,
+    p_spot: typeof spot === 'string' ? spot.slice(0, 120) : null, p_when: typeof when === 'string' ? when.slice(0, 60) : null }).single<{ id: string; amount: number; status: string }>();
   if (error || !pay) return reply(req, { ok: false, error: dbError(error?.message) }, 400);
   if (method === 'wallet') return reply(req, { ok: true, paymentId: pay.id, reference, status: pay.status });
 

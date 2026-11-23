@@ -60,7 +60,7 @@ function AddFunds({ app, onExit }) {
   );
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<><button className="gz-btn primary block" onClick={onExit}>Done</button>{tx && <button className="gz-btn block" onClick={() => app.setReceipt(gzTxReceipt(tx))}><Ic n="receipt" s={18} />View receipt</button>}</>}>
-      <GzDone icon="wallet" h={`${gzNaira(amt)} added`} p={`Your wallet balance is now ${gzNaira(app.wallet.bal)}.`} />
+      <GzDone success icon="wallet" h={`${gzNaira(amt)} added`} p={`Your wallet balance is now ${gzNaira(app.wallet.bal)}.`} />
     </FlowShell>
   );
 }

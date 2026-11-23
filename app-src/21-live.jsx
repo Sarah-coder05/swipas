@@ -27,7 +27,7 @@ function gzLiveItem(r, mine) {
   return {
     id: r.id, title: r.title, price: r.price, cond: r.condition, cat, cats: r.categories, km: r.km == null ? 0 : Math.round(r.km * 10) / 10,
     area: r.area || 'Abuja', exp: Date.parse(r.expires_at), seller: mine ? 'me' : r.seller_id, img: imgs[0], imgs, photos: imgs.length,
-    desc: r.description, windows: r.windows || [], nego: r.negotiable, hue: gzHue(r.id), icon: GZ_CAT_ICON[cat] || 'package', why: '',
+    desc: r.description, windows: r.windows || [], nego: r.negotiable, hue: gzHue(r.id), icon: GZ_CAT_ICON[cat] || 'package', why: r.reason || '',
     status: r.status, live: true,
   };
 }
@@ -162,7 +162,7 @@ async function gzLivePublish(d) {
   const cats = (d.cats && d.cats.length ? d.cats : [d.cat]).slice(0, 3);
   const { data, error } = await gzSb().from('listings').insert({
     seller_id: me.id, title: d.title.trim(), description: (d.desc || '').trim(), price: +d.price, negotiable: !!d.nego, condition: d.cond,
-    categories: cats, photos: paths, area: GZ_ME.area, lat, lng, windows: d.wins || [],
+    categories: cats, photos: paths, area: GZ_ME.area, lat, lng, windows: d.wins || [], reason: (d.why || '').trim(),
   }).select('*').single();
   if (error) throw error;
   return { ...gzLiveItem(data, true), views: 0, offers: 0, saves: 0 };
@@ -178,7 +178,24 @@ async function gzLiveMine() {
   gzLiveRemember(items);
   return items;
 }
-async function gzLiveRelist(id) { const { data, error } = await gzSb().rpc('relist_listing', { p_id: id }); return error ? null : Date.parse(data); }
+/** Saves changes to one of my listings (title, price, condition, reason, open to offers). The 24-hour timer keeps running. */
+async function gzLiveEditListing(id, p) {
+  const row = {};
+  if (p.title != null) row.title = p.title;
+  if (p.price != null) row.price = p.price;
+  if (p.cond != null) row.condition = p.cond;
+  if (p.nego != null) row.negotiable = p.nego;
+  if (p.why != null) row.reason = p.why;
+  const { error } = await gzSb().from('listings').update(row).eq('id', id);
+  if (!error) return { ok: true };
+  return { ok: false, msg: /price_locked/.test(error.message) ? 'The price is locked while a deal is in progress.' : /price_too_low/.test(error.message) ? 'The lowest price on Swipas is ₦2,000.' : 'Could not save your changes. Check your connection and try again.' };
+}
+/** Relist for another 24 hours, saving any changes made on the relist screen first. */
+async function gzLiveRelist(id, patch) {
+  if (patch && Object.keys(patch).length) { const r = await gzLiveEditListing(id, patch); if (!r.ok) return { err: r.msg }; }
+  const { data, error } = await gzSb().rpc('relist_listing', { p_id: id });
+  return error ? null : Date.parse(data);
+}
 
 /* ── Offers and chat ─────────────────────────────────────────────────────── */
 // One conversation per buyer per listing (table `offers`), with its messages. The buyer sees it
@@ -208,19 +225,21 @@ async function gzLiveOffers() {
     gzLiveRemember([gzLiveItem({ ...o.listings, seller_name: o.seller && o.seller.name }, iSell)]);
     const list = byOffer[o.id] || [], byId = Object.fromEntries(list.map((m) => [m.id, m]));
     const unread = list.filter((m) => m.sender_id !== me.id && (!seen[o.id] || m.created_at > seen[o.id])).length;
-    const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null;
-    const buyerSt = { pending: 'pending', countered: 'countered', accepted: meet ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
+    const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null, escrow = gzLiveEscrow(pays[o.id]);
+    // Pay into escrow to book (design 10): a meetup only counts once the money is secured.
+    const booked = !!(meet && escrow && ['held', 'disputed', 'confirming'].includes(escrow.state));
+    const buyerSt = { pending: 'pending', countered: 'countered', accepted: booked ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
     threads.push({
       id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,
-      deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale, escrow: gzLiveEscrow(pays[o.id]),
+      deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet: booked || o.status === 'completed' ? meet : null, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale, escrow,
       msgs: list.map((m) => { const r = m.reply_to && byId[m.reply_to]; return { id: m.id, me: m.sender_id === me.id, txt: m.body, at: m.created_at, re: r ? { me: r.sender_id === me.id, txt: r.body } : null }; }), unread, updated: o.updated_at,
     });
     if (iSell) {
-      const sellSt = { pending: 'new', countered: 'countered', accepted: meet ? (o.meet_confirmed ? 'confirmed' : 'booked') : 'accepted', completed: 'sold', declined: 'declined', cancelled: 'withdrawn' }[o.status];
+      const sellSt = { pending: 'new', countered: 'countered', accepted: booked && escrow.state !== 'confirming' ? (o.meet_confirmed ? 'confirmed' : 'booked') : 'accepted', completed: 'sold', declined: 'declined', cancelled: 'withdrawn' }[o.status];
       sellOffers.push({
         id: o.id, live: true, mineId: o.listing_id, buyer: { id: o.buyer_id, name: gzShortName(otherName), verified: false, rating: null },
-        amt: o.amount, counter: o.counter, msg: list[0] && list[0].sender_id === o.buyer_id ? list[0].body : '', status: sellSt, meet,
-        sold: o.closed_by_sale, when: gzLiveAgo(o.created_at), seen: !!seen['o:' + o.id], unread, escrow: gzLiveEscrow(pays[o.id]),
+        amt: o.amount, counter: o.counter, msg: list[0] && list[0].sender_id === o.buyer_id ? list[0].body : '', status: sellSt, meet: booked ? meet : null,
+        sold: o.closed_by_sale, when: gzLiveAgo(o.created_at), seen: !!seen['o:' + o.id], unread, escrow,
       });
     }
   }
@@ -258,4 +277,4 @@ function gzLiveWatch(onChange) {
 }
 
 Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen });
-Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist });
+Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveEditListing });

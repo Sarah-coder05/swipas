@@ -154,7 +154,7 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
   );
 }
 
-function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport }) {
+function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport, onShare }) {
   const [ph, setPh] = useState(0);
   useEffect(() => { if (item.photos < 2) return; const t = setTimeout(() => setPh((p) => (p + 1) % item.photos), 5000); return () => clearTimeout(t); }, [ph, item.photos]);
   const s = GZ_SELLERS[item.seller];
@@ -186,6 +186,7 @@ function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport }) {
       <button className="gz-row gz-cap gz-mute" style={{ justifyContent: 'center', margin: '8px auto 0', gap: 6, height: 44, padding: '0 12px' }} onClick={() => onReport && onReport(item)}><Ic n="flag" s={14} />Report this listing</button>
       <div className="gz-row" style={{ position: 'sticky', bottom: -32, zIndex: 2, margin: '12px -20px -32px', padding: '12px 20px 34px', background: 'var(--white)', borderTop: '1px solid var(--hairline-light)' }}>
         <button className="gz-btn outline" style={{ height: 56, width: 56, padding: 0 }} onClick={() => onSave(item)} aria-label="Save"><Ic n="heart" fill={saved} s={22} /></button>
+        {onShare && <button className="gz-btn outline" style={{ height: 56, width: 56, padding: 0 }} onClick={() => onShare(item)} aria-label="Share listing"><Ic n="share-network" s={22} /></button>}
         <button className="gz-btn primary block" style={{ flex: 1 }} onClick={() => onOffer(item)}>Make an offer</button>
       </div>
     </Sheet>

@@ -131,7 +131,20 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   };
   const walletTx = (type, amt, label, extra = {}) => { if (!amt) return null; const x = { id: 'w' + Date.now() + Math.random(), type, amt, label, when: 'Today', at: Date.now(), ref: gzRef({ topup: 'TOP', refund: 'RFD', escrow: 'ESC' }[type]), ...extra }; setWallet((w) => ({ bal: w.bal + (type === 'escrow' ? -amt : amt), tx: [x, ...w.tx] })); return x; };
   const askRelist = (it) => { setRelistReq((r) => [...r, it.id]); toast({ msg: `Asked ${GZ_SELLERS[it.seller].name.split(' ')[0]} to relist. We'll tell you if it's back.`, icon: 'bell-ringing' }); };
-  const relist = (id, patch = {}) => { if (GZ_LIVE) { gzLiveRelist(id).then((exp) => { if (!exp) return toast({ msg: 'Could not relist. Try again.', icon: 'warning-circle' }); setMine((m) => m.map((x) => x.id === id ? { ...x, exp, views: 0, offers: 0, saves: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); }); return; } setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp: Date.now() + 24 * GZ_H, views: 0, offers: 0, saves: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); };
+  const relist = (id, patch = {}, tell = true) => {
+    if (GZ_LIVE) { gzLiveRelist(id, patch).then((exp) => { if (!exp || exp.err) return toast({ msg: (exp && exp.err) || 'Could not relist. Try again.', icon: 'warning-circle' }); setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp, views: 0, offers: 0 } : x)); toast({ msg: 'Relisted. Live for the next 24 hours.', icon: 'arrow-clockwise' }); }); return; }
+    const m0 = mine.find((x) => x.id === id), n = (m0 && m0.saves) || 0;
+    setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp: Date.now() + 24 * GZ_H, views: 0, offers: 0, saves: 0 } : x));
+    toast({ msg: tell && n ? `Relisted. We told the ${n} ${n === 1 ? 'person' : 'people'} who saved it.` : 'Relisted. Live for the next 24 hours.', icon: tell && n ? 'bell-ringing' : 'arrow-clockwise' });
+  };
+  // Edit a live listing (design 10): the timer keeps running.
+  const [editId, setEditId] = useState(null), [shareId, setShareId] = useState(null);
+  const updateListing = (id, patch, tellSavers) => {
+    const m0 = mine.find((x) => x.id === id); if (!m0 || m0.exp <= Date.now()) return Promise.resolve(false);
+    const done = () => { setMine((m) => m.map((x) => x.id === id ? { ...x, ...patch, exp: x.exp, edited: Date.now() } : x)); const left = gzClock(m0.exp - Date.now()); toast({ msg: tellSavers ? `Updated. We told ${m0.saves} saver${m0.saves === 1 ? '' : 's'} about the new price. ${left} left.` : `Listing updated. Still ${left} left.`, icon: tellSavers ? 'bell-ringing' : 'check-circle' }); return true; };
+    if (!GZ_LIVE) return Promise.resolve(done());
+    return gzLiveEditListing(id, patch).then((r) => { if (!r.ok) { toast({ msg: r.msg, icon: 'warning-circle' }); return false; } return done(); });
+  };
   const onToastAct = () => { if (t.onAct) t.onAct(); if (t.undo) undo(); if (t.open) { setTab('inbox'); openThread(t.open); } setT(null); };
   const submitReport = ({ item, block }) => {
     setSheet(null);
@@ -174,12 +187,12 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
         else if (t.raw === 'pending') notify({ icon: 'hand-coins', title: `New offer: ${gzNaira(t.offer)}`, body: `${who} made an offer on ${title}.`, act: 'View offer', ...base });
         else said = false;
       }
-      if (!said && t.role === 'seller' && t.meet && (!p.meet || p.meet.spot !== t.meet.spot || p.meet.when !== t.meet.when)) { said = true; notify({ icon: 'calendar-check', title: `${who} picked a meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}. Confirm it on the offer.`, act: 'Confirm meetup', ...base }); }
+      if (!said && t.role === 'seller' && t.meet && (!p.meet || p.meet.spot !== t.meet.spot || p.meet.when !== t.meet.when)) { said = true; const paid = t.escrow && t.escrow.state === 'held'; notify({ icon: 'calendar-check', title: p.meet ? `${who} moved the inspection` : `${who} booked an inspection`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}.${paid && !p.meet ? ` ${gzNaira(t.escrow.amt)} is secured in escrow.` : ''} Confirm it on the offer.`, act: 'Confirm meetup', ...base }); }
       const es = t.escrow && t.escrow.state, pes = p.escrow;
       if (!said && es !== pes) {
         said = true;
         if (t.role === 'seller' && es === 'held') notify({ icon: 'shield-check', title: `${who} secured ${gzNaira(t.escrow.amt)}`, body: `It's in escrow for ${title}. You're paid when they release it at the meetup.`, ...base });
-        else if (t.role === 'seller' && es === 'released') notify({ icon: 'hand-coins', title: `${gzNaira(t.escrow.sellerGets)} released to you`, body: `For ${title}, after the 5% Swipas fee.`, ...base });
+        else if (t.role === 'seller' && es === 'released') notify({ icon: 'hand-coins', title: `${gzNaira(t.escrow.sellerGets)} released to you`, body: `For ${title}, after the Swipas fee.`, ...base });
         else if (t.role === 'seller' && es === 'disputed') notify({ icon: 'shield-warning', title: `${who} reported a problem`, body: `The money for ${title} stays in escrow while support looks into it.`, ...base });
         else if (es === 'refunded') notify({ icon: 'arrow-counter-clockwise', title: t.role === 'buyer' ? `${gzNaira(t.escrow.amt)} is in your wallet` : `Deal called off`, body: `For ${title}.`, ...base });
         else said = false;
@@ -207,7 +220,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   useEffect(() => { if (GZ_LIVE && !onb && liveReady) gzLiveFeed(f.km).then((feed) => { if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); setLiveV((v) => v + 1); } }); }, [f.km]);
   useEffect(() => { if (!GZ_LIVE) return; const h = () => { if (document.visibilityState === 'visible' && gzLive.profile) liveLoad(); }; document.addEventListener('visibilitychange', h); return () => document.removeEventListener('visibilitychange', h); }, []);
   const seenOffers = (oid) => (GZ_LIVE && gzLiveMarkSeen('o:' + oid), setSellOffers((xs) => xs.some((x) => x.id === oid && !x.seen) ? xs.map((x) => x.id === oid ? { ...x, seen: true } : x) : xs));
-  const app = { liveAct, liveOffers, seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
+  const app = { liveAct, liveOffers, seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, editId, setEditId, shareId, setShareId, updateListing, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
   const unread = threads.filter((x) => x.unread > 0).length + gzNewOffers(sellOffers);
   const th = threads.find((x) => x.id === thread);
   const sItem = sheet && sheet.item;
@@ -218,7 +231,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
       {tab === 'sell' && <SellScreen app={app} />}
       {tab === 'inbox' && <InboxScreen app={app} />}
       {tab === 'profile' && <ProfileScreen app={app} />}
-      <TabBar platform={platform} tab={tab} setTab={(x) => { setTab(x); if (x === 'saved' || tab === 'saved') setSeenSaved(saved); setThread(null); setRelist(null); setHistory(false); setAcct(null); setListing(null); setNotifOpen(false); setListMgr(null); }} badges={{ inbox: unread, saved: saved.filter((x) => !seenSaved.includes(x)).length }} />
+      <TabBar platform={platform} tab={tab} setTab={(x) => { setTab(x); if (x === 'saved' || tab === 'saved') setSeenSaved(saved); setThread(null); setRelist(null); setEditId(null); setHistory(false); setAcct(null); setListing(null); setNotifOpen(false); setListMgr(null); }} badges={{ inbox: unread, saved: saved.filter((x) => !seenSaved.includes(x)).length }} />
       {th && <ThreadView app={app} t={th} />}
       {listMgr && <ListingsManager app={app} init={listMgr} />}
       {history && <SalesHistoryView app={app} />}
@@ -228,8 +241,10 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
       <PushBanner app={app} />
       {listingId && mine.find((x) => x.id === listingId) && <ListingOffersView app={app} m={mine.find((x) => x.id === listingId)} />}
       {relistId && <RelistView key={relistId} app={app} m={mine.find((x) => x.id === relistId)} />}
-      {sheet && sheet.type === 'detail' && <DetailSheet item={sItem} now={now} saved={saved.includes(sItem.id)} onClose={() => setSheet(null)} onReport={(it) => setSheet({ type: 'report', item: it })} onSave={toggleSave} onOffer={(it) => setSheet({ type: 'offer', item: it })} />}
+      {editId && mine.find((x) => x.id === editId) && <EditListingView key={editId} app={app} m={mine.find((x) => x.id === editId)} />}
+      {sheet && sheet.type === 'detail' && <DetailSheet item={sItem} now={now} saved={saved.includes(sItem.id)} onShare={(it) => setShareId(it.id)} onClose={() => setSheet(null)} onReport={(it) => setSheet({ type: 'report', item: it })} onSave={toggleSave} onOffer={(it) => setSheet({ type: 'offer', item: it })} />}
       {sheet && sheet.type === 'offer' && <OfferSheet key={sItem.id} item={sItem} now={now} onClose={() => setSheet(null)} onSend={sendOffer} />}
+      {shareId && (() => { const it = mine.find((x) => x.id === shareId) || gzFind(shareId); return it ? <ShareListingSheet key={shareId} app={app} m={it} onClose={() => setShareId(null)} /> : null; })()}
       {sheet && sheet.type === 'filter' && <FilterSheet f={f} setF={setF} onClose={() => setSheet(null)} count={(ff) => filterFn(ff).filter((i) => !ids.includes(i.id)).length} />}
       {sheet && sheet.type === 'loc' && <LocationSheet f={f} setF={setF} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'report' && <ReportSheet key={sItem.id} item={sItem} onClose={() => setSheet(null)} onSubmit={submitReport} />}

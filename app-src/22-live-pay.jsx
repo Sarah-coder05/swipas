@@ -30,7 +30,8 @@ async function gzPayApi(path, body) {
 const GZ_PAY_ERR = {
   offline: 'No connection. Check your internet and try again.',
   not_configured: 'Payments are not switched on yet. Try again later.',
-  not_ready: 'Pick a meetup first, then secure the payment.',
+  not_ready: 'Pick a meetup spot and time first.',
+  price_locked: 'The price can’t change while a deal is in progress.',
   already_paid: 'This deal is already paid for.',
   wallet_too_low: 'Your wallet balance is too low for this.',
   not_held: 'This payment has already been closed.',
@@ -124,9 +125,10 @@ async function gzWaitHeld(ref) {
   return 'pending';
 }
 
-/* ── Buyer: secure the money before the meetup ───────────────────────────── */
-function LiveFund({ app, t, it, s, onExit }) {
-  const fn = s.name.split(' ')[0], amt = t.deal, bal = app.wallet.bal, canW = bal >= amt;
+/* ── Buyer: pay into escrow to book the meetup (design 10) ───────────────── */
+// The meetup is only booked once the money is secured; the seller hears about both together.
+function LiveFund({ app, t, it, s, meet, onExit }) {
+  const fn = s.name.split(' ')[0], amt = t.deal, m = meet || t.meet, bal = app.wallet.bal, canW = bal >= amt;
   const [step, setStep] = useState('intro'), [method, setMethod] = useState(canW ? 'wallet' : 'paystack'), [err, setErr] = useState(''), [ref, setRef] = useState('');
   const order = ['intro', 'method', 'done'], i = Math.max(0, order.indexOf(step === 'working' ? 'method' : step));
   const prog = i / 2, sub = step === 'done' ? '' : (i + 1) + ' of 2';
@@ -136,7 +138,7 @@ function LiveFund({ app, t, it, s, onExit }) {
   ];
   async function go() {
     setErr(''); setStep('working');
-    const r = await gzPayApi('start', { offerId: t.id, method });
+    const r = await gzPayApi('start', { offerId: t.id, method, spot: m && m.spot, when: m && m.when });
     if (!r.ok) { setErr(gzPayErr(r)); setStep('method'); return; }
     if (r.reference) setRef(r.reference);
     if (method === 'paystack') {
@@ -150,11 +152,11 @@ function LiveFund({ app, t, it, s, onExit }) {
     setStep('done');
   }
   if (step === 'intro') return (
-    <FlowShell app={app} title="Secure your payment" sub={sub} prog={prog} onBack={onExit} foot={<SwipeToPay label={`Swipe to secure ${gzNaira(amt)}`} onDone={() => setStep('method')} />}>
-      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Hold the money in escrow before you meet, so {fn} knows you're serious. {fn} can see it's ready but can't touch it.</p>
+    <FlowShell app={app} title="Pay into escrow to book" sub={sub} prog={prog} onBack={onExit} foot={<SwipeToPay label={`Swipe to secure ${gzNaira(amt)}`} onDone={() => setStep('method')} />}>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Your inspection with {fn}{m ? ` at ${m.spot}, ${m.when.toLowerCase()}` : ''} is booked once this payment is secured. {fn} isn't paid until you inspect and release it.</p>
       <div className="gz-row" style={{ gap: 12, padding: 12, borderRadius: 16, border: '1px solid var(--hairline-light)', marginBottom: 20 }}>
         <Thumb item={it} size={52} />
-        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 15 }}>{it.title}</div><div className="gz-cap gz-mute">{t.meet ? `${t.meet.spot} · ${t.meet.when}` : ''}</div></div>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 15 }}>{it.title}</div><div className="gz-cap gz-mute">{m ? `${m.spot} · ${m.when}` : ''}</div></div>
         <div className="gz-display" style={{ fontSize: 20 }}>{gzNaira(amt)}</div>
       </div>
       <EscrowSteps at={0} />
@@ -180,7 +182,7 @@ function LiveFund({ app, t, it, s, onExit }) {
   );
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<button className="gz-btn primary block" onClick={onExit}>Back to chat</button>}>
-      <GzDone icon="shield-check" h={`${gzNaira(amt)} secured`} p={`It stays in escrow until you confirm you've received the item. ${fn} can see it's ready.`}>
+      <GzDone success icon="shield-check" h="Inspection booked" p={`${gzNaira(amt)} is secured in escrow until you confirm you've received the item. ${fn} has been told to meet you${m ? ` at ${m.spot}, ${m.when.toLowerCase()}` : ''}.`}>
         <div style={{ ...acctCard, textAlign: 'left', marginTop: 24 }}><EscrowSteps at={1} /></div>
         {ref && <div className="gz-cap gz-mute" style={{ marginTop: 12 }}>Reference {ref}</div>}
       </GzDone>
@@ -197,7 +199,7 @@ function LiveSellerPay({ app, t, s }) {
   let body;
   if ((!e || e.state === 'confirming') && t.raw === 'accepted') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}>{e ? <GzLogoSpin s={18} /> : <Ic n="clock" s={18} style={{ flexShrink: 0 }} />}<span>{e ? `${fn} is paying ${gzNaira(e.amt)} now. Paystack is confirming it.` : `Waiting for ${fn} to secure the payment in escrow.`} Don't hand anything over until you see "secured" here.</span></div>;
   else if (e && e.state === 'held') body = <>
-    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.amt)} secured in escrow</div><div className="gz-cap gz-mute">{e.handedOver ? `You handed it over. ${fn} has until ${new Date(e.handedOver + 864e5).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} to release it or report a problem, then it's released to you automatically.` : `${fn} checks the item at the meetup and releases it to you. You get ${gzNaira(e.amt - Math.round(e.amt * 0.05))} after the 5% Swipas fee.`}</div></div></div>
+    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.amt)} secured in escrow</div><div className="gz-cap gz-mute">{e.handedOver ? `You handed it over. ${fn} has until ${new Date(e.handedOver + 864e5).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} to release it or report a problem, then it's released to you automatically.` : `${fn} checks the item at the meetup and releases it to you. You get ${gzNaira(e.amt - gzFee(e.amt))} after the Swipas fee.`}</div></div></div>
     {!e.handedOver && <button className="gz-btn primary" disabled={busy} onClick={() => call('handover', { paymentId: e.id }, `Done. ${fn} has 24 hours to release it or report a problem.`)}>I've handed it over</button>}
     {!e.handedOver && (off
       ? <div className="gz-row" style={{ gap: 8 }}><button className="gz-btn outline" style={{ flex: 1 }} onClick={() => setOff(false)}>Keep the deal</button><button className="gz-btn" style={{ flex: 1, color: 'var(--danger-text)' }} disabled={busy} onClick={() => call('refund', { paymentId: e.id, reason: 'Seller called it off' }, `Deal called off. ${fn}'s money is back in their wallet.`)}>Call it off</button></div>
@@ -205,7 +207,7 @@ function LiveSellerPay({ app, t, s }) {
   </>;
   else if (e && e.state === 'disputed') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}><Ic n="shield-warning" s={18} style={{ flexShrink: 0 }} /><span>{fn} reported a problem. The money stays in escrow while Swipas support looks into it. We'll message you.</span></div>;
   else if (e && e.state === 'released') body = <>
-    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="hand-coins" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.sellerGets)} is yours</div><div className="gz-cap gz-mute">{e.payout === 'paid' ? 'Paid to your bank account.' : e.payout === 'waiting_account' ? 'Add your bank account and we’ll pay it straight in.' : e.payout === 'failed' ? 'The bank transfer didn’t go through. Check your bank details, or contact support.' : 'On its way to your bank account.'} ({gzNaira(e.released)} minus the 5% Swipas fee)</div></div></div>
+    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="hand-coins" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.sellerGets)} is yours</div><div className="gz-cap gz-mute">{e.payout === 'paid' ? 'Paid to your bank account.' : e.payout === 'waiting_account' ? 'Add your bank account and we’ll pay it straight in.' : e.payout === 'failed' ? 'The bank transfer didn’t go through. Check your bank details, or contact support.' : 'On its way to your bank account.'} ({gzNaira(e.released)} minus the {gzNaira(e.fee || gzFee(e.released))} Swipas fee)</div></div></div>
     {(e.payout === 'waiting_account' || e.payout === 'failed') && <button className="gz-btn primary" onClick={() => setBank(true)}>{e.payout === 'failed' ? 'Check bank details' : 'Add bank account'}</button>}
   </>;
   else return null;

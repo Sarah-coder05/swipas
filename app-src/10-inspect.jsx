@@ -168,7 +168,7 @@ function PayFlow({ app, t, it, s, onExit, onPaid }) {
   if (step === 'handover') return <Handover app={app} fn={fn} code={code} method={method} amt={amt} onBack={back} prog={prog} sub={sub} onDone={finish} />;
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<><button className="gz-btn primary block" onClick={onExit}>Rate {fn}</button></>}>
-      <GzDone icon="check-circle" h="It's yours" p={`You paid ${fn} ${gzNaira(amt)} by ${M.t.toLowerCase()}.`}>
+      <GzDone success icon="check-circle" h="It's yours" p={`You paid ${fn} ${gzNaira(amt)} by ${M.t.toLowerCase()}.`}>
         <div style={{ ...acctCard, textAlign: 'left', marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="gz-row" style={{ gap: 12, paddingBottom: 10, borderBottom: '1px solid var(--hairline-light)' }}><Thumb item={it} size={44} /><div style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 15 }}>{it.title}</div></div>
           {[['Paid', gzNaira(amt)], ['Method', M.t], ['Receipt', 'GZ-' + t.id.slice(-6).toUpperCase()]].map(([k, v]) => <div key={k} className="gz-between gz-sm"><span className="gz-mute">{k}</span><span style={{ fontWeight: 600 }}>{v}</span></div>)}
@@ -228,8 +228,8 @@ function EscrowFund({ app, t, it, s, meet, onExit, onFunded }) {
   useEffect(() => { if (pin.length === 4) { const x = setTimeout(() => setStep('working'), 250); return () => clearTimeout(x); } }, [pin]);
   const done = () => { if (method === 'wallet') app.walletTx('escrow', amt, 'Escrow · ' + it.title, { item: it.title, ref, status: 'Held in escrow' }); onFunded({ amt, method, ref }); setStep('done'); };
   if (step === 'intro') return (
-    <FlowShell app={app} title="Secure your payment" sub={sub} prog={prog} onBack={back} foot={<SwipeToPay label={`Swipe to secure ${gzNaira(amt)}`} onDone={() => setStep('method')} />}>
-      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Your inspection is booked. Hold the money in escrow so {fn} knows you're serious.</p>
+    <FlowShell app={app} title="Pay into escrow to book" sub={sub} prog={prog} onBack={back} foot={<SwipeToPay label={`Swipe to secure ${gzNaira(amt)}`} onDone={() => setStep('method')} />}>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Your inspection with {fn} at {meet.spot}, {meet.when.toLowerCase()} is booked once this payment is secured. {fn} isn't paid until you inspect and release it.</p>
       <div className="gz-row" style={{ gap: 12, padding: 12, borderRadius: 16, border: '1px solid var(--hairline-light)', marginBottom: 20 }}>
         <Thumb item={it} size={52} />
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600, fontSize: 15 }}>{it.title}</div><div className="gz-cap gz-mute">{meet.spot} · {meet.when}</div></div>
@@ -282,7 +282,7 @@ function EscrowFund({ app, t, it, s, meet, onExit, onFunded }) {
   );
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<button className="gz-btn primary block" onClick={onExit}>Back to chat</button>}>
-      <GzDone icon="shield-check" h={`${gzNaira(amt)} secured`} p={`It stays in escrow until you confirm you've received the item. ${fn} can see it's ready.`}>
+      <GzDone success icon="shield-check" h="Inspection booked" p={`${gzNaira(amt)} is secured in escrow until you confirm you've received the item. ${fn} has been told to meet you at ${meet.spot}, ${meet.when.toLowerCase()}.`}>
         <div style={{ ...acctCard, textAlign: 'left', marginTop: 24 }}><EscrowSteps at={1} /></div>
         <div className="gz-cap gz-mute" style={{ marginTop: 12 }}>Reference {ref}</div>
       </GzDone>
@@ -369,7 +369,7 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   );
   return (
     <FlowShell app={app} sub="" prog={1} onBack={onExit} foot={<><button className="gz-btn primary block" onClick={onExit}>Rate {fn}</button><button className="gz-btn block" onClick={() => app.setReceipt(gzBuyReceipt({ ...t, paid: { amt, method: t.escrow.method }, escrow: { ...t.escrow, released: amt, refund } }, it, s))}><Ic n="receipt" s={18} />View receipt</button></>}>
-      <GzDone icon="check-circle" h="It's yours" p={`${gzNaira(amt)} released to ${fn} from escrow.`}>
+      <GzDone success icon="check-circle" h="It's yours" p={`${gzNaira(amt)} released to ${fn} from escrow.`}>
         <div style={{ ...acctCard, textAlign: 'left', marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="gz-row" style={{ gap: 12, paddingBottom: 10, borderBottom: '1px solid var(--hairline-light)' }}><Thumb item={it} size={44} /><div style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 15 }}>{it.title}</div></div>
           {[['Released', gzNaira(amt)], ...(refund > 0 ? [['Refunded to wallet', gzNaira(refund)]] : []), ['Escrow ref', t.escrow.ref || 'ESC-' + t.id.slice(-6).toUpperCase()]].map(([k, v]) => <div key={k} className="gz-between gz-sm"><span className="gz-mute">{k}</span><span style={{ fontWeight: 600 }}>{v}</span></div>)}

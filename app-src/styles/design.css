@@ -720,3 +720,38 @@ html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:h
 .gz-kmval:focus-visible{outline:2px solid var(--ink)}
 .gz-kmin{width:56px;height:34px;border-radius:10px;border:1px solid var(--hairline-light);background:var(--surface-soft);text-align:center;font:inherit;font-weight:600}
 .gz-chip-soft:not(.on){background:var(--surface-soft);border-color:transparent!important}
+/* Design (10): success burst, share card, stacked sheet, tappable item bar in chats */
+.gz-win{position:relative;width:104px;height:104px;margin:0 auto 24px;display:flex;align-items:center;justify-content:center}
+.gz-win-disc{position:relative;z-index:2;width:104px;height:104px;border-radius:50%;background:var(--success);color:#fff;display:flex;align-items:center;justify-content:center;animation:gzWinPop 620ms cubic-bezier(.34,1.56,.64,1) both}
+.gz-win-disc i{animation:gzWinTick 520ms cubic-bezier(.34,1.56,.64,1) 260ms both}
+.gz-win-ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--success);opacity:0;animation:gzWinRing 900ms var(--ease-out) 200ms}
+.gz-win-ring.r2{animation-delay:420ms}
+.gz-win-bit{position:absolute;left:50%;top:50%;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;background:var(--c);opacity:0;z-index:1;animation:gzWinBit 900ms cubic-bezier(.16,1,.3,1) calc(240ms + var(--dl)) both}
+.gz-win-bit:nth-child(3n){width:8px;height:8px;border-radius:50%}
+.gz-win-h{animation:gzWinUp 420ms var(--ease-out) 380ms both}.gz-win-p{animation:gzWinUp 420ms var(--ease-out) 480ms both}
+@keyframes gzWinPop{0%{transform:scale(0)}60%{transform:scale(1.12)}80%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes gzWinTick{0%{transform:scale(0) rotate(-45deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes gzWinRing{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.7);opacity:0}}
+@keyframes gzWinBit{0%{transform:rotate(var(--a)) translateY(0) rotate(0);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(calc(var(--r) + 180deg));opacity:0}}
+@keyframes gzWinUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gz-win *,.gz-win-h,.gz-win-p{animation:none!important}.gz-win-bit,.gz-win-ring{display:none}}
+.gz-share-card{background:#000;color:#fff;border-radius:20px;overflow:hidden}
+.gz-share-ph{position:relative;height:190px;display:flex}
+.gz-share-live{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.gz-share-live i{width:8px;height:8px;border-radius:50%;background:var(--success);animation:gzLive 1.4s ease-in-out infinite}
+.gz-share-live.warn i{background:var(--danger)}
+.gz-share-timer{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;padding:12px 14px;border-radius:12px;background:#16181a}
+.gz-share-timer>.gz-display{text-align:right}
+.gz-share-timer.warn>.gz-display,.gz-share-timer.warn>.gz-cap{color:#ff9f2e}
+.gz-share-bar{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.gz-share-bar span{display:block;height:100%;background:#fff;border-radius:2px;transition:width 1s linear}
+.gz-share-timer.warn .gz-share-bar span{background:#ff9f2e}
+.gz-share-cta{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:999px;background:#fff;color:var(--ink);font-weight:600;font-size:15px}
+@keyframes gzLive{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.gz-share-live i{animation:none}}
+.gz-scrim.stack{z-index:50;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gz-sheet.stack{z-index:51}
+.gz-sheet:not(.stack){transition:transform 320ms cubic-bezier(0.32,0.72,0,1),opacity 320ms var(--ease-out)}
+.gz-sheet:not(.stack):has(~ .gz-scrim.stack){transform:translateY(32px) scale(.94);opacity:.7;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.gz-sheet:not(.stack){transition:none}}
+.gz-itembar{background:var(--white,#fff);cursor:pointer;transition:background 150ms var(--ease-out)}.gz-itembar:hover,.gz-itembar:active{background:var(--surface-soft)}
