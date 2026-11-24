@@ -9,7 +9,8 @@ import { useT } from '@/lib/i18n';
 // Info-page styles load only on the info pages (not the homepage).
 import '@/app/styles/pages.css';
 
-export function GwpShell({ children }: { children: ReactNode }) {
+/** Website page frame: the top bar, the page, and the footer (`foot` swaps in a different one). */
+export function GwpShell({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
   const t = useT().nav;
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
@@ -31,7 +32,7 @@ export function GwpShell({ children }: { children: ReactNode }) {
         />
       </div>
       <main>{children}</main>
-      <GwFooter />
+      {foot ?? <GwFooter />}
     </div>
   );
 }

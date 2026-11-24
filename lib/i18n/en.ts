@@ -64,6 +64,7 @@ export const en = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'About', press: 'Press', safety: 'Safety centre', prohibited: 'Prohibited items', terms: 'Terms', privacy: 'Privacy' },
   },
+  notFound: { h1: 'This page’s 24 hours are up.', sub: 'The link may be old, or the item already found a new owner. There’s plenty more live near you.', back: 'Back home', left: 'left', expired: 'Expired', sold: 'Sold' },
   common: { readStory: 'Read story', allNews: 'All news', moreNews: 'More news', latest: 'Latest news', showMore: 'See all stories', showLess: 'Show fewer stories', minRead: (n: number) => `${n} min read`, lastUpdated: (d: string) => `Last updated ${d}` },
   press: {
     title: 'Press', lede: 'Covering Swipas? Find our latest news, logos and a direct line to the team here.',

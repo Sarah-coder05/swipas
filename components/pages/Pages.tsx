@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { Button } from '../ds';
 import { GwpCard, GwpHead, GwpPh } from './parts';
-import { GWP_HIRING, GWP_TINTS } from '@/lib/pages-data';
+import { GWP_HIRING, GWP_SHOW_TEAM, GWP_TINTS } from '@/lib/pages-data';
 import { useT, type Dict } from '@/lib/i18n';
 import { pressDate, tagLook, type PressPost } from '@/lib/press';
 
@@ -208,11 +208,11 @@ export function GwpAbout() {
           ))}
         </div>
       </div></section>
-      <section className="gwp-sec"><div className="gwp-wrap">
+      {GWP_SHOW_TEAM && <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.teamH}</h2>
         <p className="gwp-sub">{t.teamP}</p>
         <div className="gwp-team">{C.team.map((m, i) => <GwpMember key={m[0]} m={m} i={i} flip={open === i} onFlip={() => setOpen((o) => (o === i ? -1 : i))} />)}</div>
-      </div></section>
+      </div></section>}
       <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.joinH}</h2>
         <p className="gwp-sub">{GWP_HIRING ? t.joinP : t.joinNone}</p>

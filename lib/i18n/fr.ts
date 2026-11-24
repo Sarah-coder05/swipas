@@ -68,6 +68,7 @@ export const fr: Dict = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'À propos', press: 'Presse', safety: 'Centre de sécurité', prohibited: 'Articles interdits', terms: 'Conditions', privacy: 'Confidentialité' },
   },
+  notFound: { h1: 'Les 24 heures de cette page sont écoulées.', sub: 'Le lien est peut-être ancien, ou l’article a déjà trouvé preneur. Il y a plein d’autres annonces près de chez vous.', back: 'Retour à l’accueil', left: 'restant', expired: 'Expiré', sold: 'Vendu' },
   common: { readStory: 'Lire l’article', allNews: 'Toutes les actualités', moreNews: 'Plus d’actualités', latest: 'Dernières actualités', showMore: 'Voir tous les articles', showLess: 'Voir moins d’articles', minRead: (n: number) => `${n} min de lecture`, lastUpdated: (d: string) => `Dernière mise à jour : ${d}` },
   press: {
     title: 'Presse', lede: 'Vous écrivez sur Swipas ? Retrouvez ici nos dernières actualités, nos logos et un contact direct avec l’équipe.',

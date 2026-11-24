@@ -1,0 +1,42 @@
+/* The 404 page (components/pages/NotFound.tsx). Background blobs come from .gzw-dream in site.css. */
+.nf-band{position:relative;margin-top:-64px;overflow:hidden;isolation:isolate}
+.nf-hero{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:64px;align-items:center;max-width:1200px;margin:0 auto;padding:152px 24px 120px}
+@media (max-width:900px){.nf-hero{grid-template-columns:1fr;gap:48px;padding:120px 20px 88px;min-height:calc(100svh - 50px)}}
+.nf-digits{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,16px);font-family:var(--font-display);font-weight:500;font-size:clamp(120px,19vw,260px);line-height:1;letter-spacing:-.04em;user-select:none;color:var(--ink);transition:transform .5s var(--ease-out)}
+.nf-d{display:inline-block;animation:nf-rise .9s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*.12s)}
+@keyframes nf-rise{from{transform:translateY(80px) rotate(var(--r,0deg));opacity:0}}
+.nf-ring{position:relative;width:.78em;height:.78em;flex:none;animation:nf-rise .9s cubic-bezier(.3,1.5,.5,1) .12s both}
+.nf-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.nf-ring circle{fill:none;stroke-width:14}
+.nf-ring .trk{stroke:rgba(25,28,31,.08)}
+.nf-ring .arc{stroke:var(--ink);stroke-linecap:round;transition:stroke .4s}
+.nf-ring.low .arc{stroke:#ec7e00}
+.nf-ring.out .arc{opacity:0}
+.nf-ring.refill .arc{animation:nf-refill .6s var(--ease-out)}
+@keyframes nf-refill{from{stroke-dashoffset:566}}
+.nf-time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 clamp(14px,1.9vw,22px) var(--font-body),sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink);animation:nf-fade .4s var(--ease-out)}
+@keyframes nf-fade{from{opacity:0;transform:scale(.9)}}
+.nf-time small{font-size:.6em;font-weight:400;color:var(--mute);letter-spacing:.24px}
+.nf-ring.low .nf-time{color:#ec7e00}
+.nf-stamp{position:absolute;left:50%;top:50%;white-space:nowrap;border:5px solid #e23b4a;color:#e23b4a;background:#fff;font:500 clamp(22px,3vw,38px) var(--font-display);letter-spacing:-.5px;padding:6px 18px;border-radius:12px;transform:translate(-50%,-50%) rotate(-12deg);animation:nf-stamp .5s cubic-bezier(.2,1.8,.5,1) both}
+@keyframes nf-stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.8);opacity:0}}
+.nf-stamp.sold{border-color:#428619;color:#428619;transform:translate(-50%,-50%) rotate(8deg);animation-name:nf-stamp2}
+@keyframes nf-stamp2{from{transform:translate(-50%,-50%) rotate(8deg) scale(2.8);opacity:0}}
+.nf-shake{animation:nf-shake .4s .15s}
+@keyframes nf-shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+.nf-copy{display:flex;flex-direction:column;gap:24px;align-items:flex-start}
+.nf-in{animation:nf-up .7s var(--ease-out) both;animation-delay:var(--dl)}
+@keyframes nf-up{from{transform:translateY(24px);opacity:0}}
+.nf-h1{margin:0;font-family:var(--font-display);font-weight:500;font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacing:-1.6px;text-wrap:balance;color:var(--ink)}
+.nf-sub{margin:0;color:var(--mute);font-size:18px;line-height:1.5;letter-spacing:.24px;max-width:460px;text-wrap:pretty}
+.nf-btn{height:44px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.24px;background:var(--ink);color:#fff;text-decoration:none;transition:background .18s var(--ease-out),transform .18s var(--ease-out)}
+.nf-btn:hover{background:#16181a;text-decoration:none}
+.nf-btn:active{transform:scale(.98)}
+.nf-btn i{transition:transform .25s var(--ease-out)}
+.nf-btn:hover i{transform:translateX(-4px)}
+.nf-foot{background:#fff;border-top:1px solid var(--hairline-light)}
+.nf-foot-in{max-width:1200px;margin:0 auto;padding:32px 24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.nf-foot-in nav{display:flex;gap:20px}
+.nf-foot-in a{color:var(--mute);text-decoration:none}
+.nf-foot-in a:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.nf-d,.nf-ring,.nf-time,.nf-stamp,.nf-shake,.nf-in,.nf-ring.refill .arc{animation:none!important}.nf-digits{transition:none}}

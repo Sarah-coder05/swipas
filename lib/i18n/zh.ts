@@ -68,6 +68,7 @@ export const zh: Dict = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: '关于我们', press: '媒体', safety: '安全中心', prohibited: '禁售物品', terms: '使用条款', privacy: '隐私' },
   },
+  notFound: { h1: '这个页面的 24 小时已经到了。', sub: '链接可能已过期，或者物品已经找到了新主人。你附近还有很多正在出售的好物。', back: '返回首页', left: '剩余', expired: '已过期', sold: '已售出' },
   common: { readStory: '阅读全文', allNews: '全部新闻', moreNews: '更多新闻', latest: '最新动态', showMore: '查看全部新闻', showLess: '收起部分新闻', minRead: (n: number) => `阅读约 ${n} 分钟`, lastUpdated: (d: string) => `最后更新：${d}` },
   press: {
     title: '媒体', lede: '正在报道 Swipas？在这里查看我们的最新动态、标志，并直接联系团队。',
