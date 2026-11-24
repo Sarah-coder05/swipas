@@ -121,7 +121,7 @@ export const fr: Dict = {
     valuesH: 'Nos valeurs', valuesP: 'Six règles auxquelles nous confrontons chaque décision, du libellé d’un bouton au fonctionnement des paiements.',
     teamH: 'Découvrez les Mavericks', teamP: 'Les personnes qui construisent Swipas. Touchez une carte pour voir la meilleure affaire que chacun y a trouvée.',
     bestFind: 'Meilleure trouvaille Swipas', tapFlip: 'Toucher pour retourner',
-    joinH: 'Rejoignez-nous', joinP: 'Aidez-nous à rendre la vente d’occasion locale aussi simple que publier une photo. Vous ne voyez pas votre poste ? Dites-nous ce que vous apporteriez.', cvBtn: 'Envoyez-nous votre CV',
+    joinH: 'Rejoignez-nous', joinP: 'Aidez-nous à rendre la vente d’occasion locale aussi simple que publier une photo. Vous ne voyez pas votre poste ? Dites-nous ce que vous apporteriez.', joinNone: 'Nous n’avons aucun poste ouvert pour le moment. Si vous souhaitez nous aider à rendre la vente d’occasion locale aussi simple que publier une photo, envoyez-nous votre CV et dites-nous ce que vous apporteriez.', cvBtn: 'Envoyez-nous votre CV',
   },
   legal: {
     termsTitle: 'Conditions d’utilisation', privacyTitle: 'Politique de confidentialité',

@@ -121,7 +121,7 @@ export const es: Dict = {
     valuesH: 'Nuestros valores', valuesP: 'Seis normas con las que comprobamos cada decisión, desde el texto de un botón hasta cómo funcionan los pagos.',
     teamH: 'Conoce a los Mavericks', teamP: 'Las personas que construyen Swipas. Toca una tarjeta para ver la mejor compra que cada uno ha encontrado en la app.',
     bestFind: 'Mejor hallazgo en Swipas', tapFlip: 'Toca para girar',
-    joinH: 'Únete a nosotros', joinP: 'Ayúdanos a que vender de segunda mano en tu zona sea tan fácil como publicar una foto. ¿No ves tu puesto? Cuéntanos qué aportarías.', cvBtn: 'Envíanos tu CV',
+    joinH: 'Únete a nosotros', joinP: 'Ayúdanos a que vender de segunda mano en tu zona sea tan fácil como publicar una foto. ¿No ves tu puesto? Cuéntanos qué aportarías.', joinNone: 'Ahora mismo no tenemos puestos abiertos. Si quieres ayudar a que vender de segunda mano en tu zona sea tan fácil como publicar una foto, envíanos tu CV y cuéntanos qué aportarías.', cvBtn: 'Envíanos tu CV',
   },
   legal: {
     termsTitle: 'Términos de uso', privacyTitle: 'Política de privacidad',

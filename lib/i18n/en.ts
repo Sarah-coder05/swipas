@@ -117,7 +117,7 @@ export const en = {
     valuesH: 'Core values', valuesP: 'Six rules we check every decision against, from a button label to how payments work.',
     teamH: 'Meet the Mavericks', teamP: 'The people building Swipas. Tap a card to see the best deal each of us has found on it.',
     bestFind: 'Best Swipas find', tapFlip: 'Tap to flip',
-    joinH: 'Join us', joinP: 'Help us make selling secondhand locally as easy as posting a photo. Don’t see your role? Tell us what you’d bring.', cvBtn: 'Send us your CV',
+    joinH: 'Join us', joinP: 'Help us make selling secondhand locally as easy as posting a photo. Don’t see your role? Tell us what you’d bring.', joinNone: 'We don’t have any open roles right now. If you’d like to help make selling secondhand locally as easy as posting a photo, send us your CV and tell us what you’d bring.', cvBtn: 'Send us your CV',
   },
   legal: {
     termsTitle: 'Terms of use', privacyTitle: 'Privacy policy',

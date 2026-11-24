@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, type CSSProperties } from 'react';
 import { Button } from '../ds';
 import { GwpCard, GwpHead, GwpPh } from './parts';
-import { GWP_TINTS } from '@/lib/pages-data';
+import { GWP_HIRING, GWP_TINTS } from '@/lib/pages-data';
 import { useT, type Dict } from '@/lib/i18n';
 import { pressDate, tagLook, type PressPost } from '@/lib/press';
 
@@ -215,14 +215,14 @@ export function GwpAbout() {
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.joinH}</h2>
-        <p className="gwp-sub">{t.joinP}</p>
-        <div className="gwp-roles">
+        <p className="gwp-sub">{GWP_HIRING ? t.joinP : t.joinNone}</p>
+        {GWP_HIRING && <div className="gwp-roles">
           {C.roles.map(([title, team, loc]) => (
             <a key={title} href={'mailto:' + EMAIL + '?subject=' + encodeURIComponent(title)}>
               <span className="gwp-role-t">{title}</span><span className="gwp-role-m">{team}</span><span className="gwp-role-m">{loc}</span><i className="ph-bold ph-arrow-up-right"></i>
             </a>
           ))}
-        </div>
+        </div>}
         <div style={{ marginTop: 32 }}><Button variant="dark" onClick={mail('Careers')}>{t.cvBtn}</Button></div>
       </div></section>
     </>

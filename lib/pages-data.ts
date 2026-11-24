@@ -59,6 +59,9 @@ export const GWP_VALUES: [string, string, string, string][] = [
   ['ear', 'var(--pink)', 'Listen first', 'We talk to buyers and sellers before we build, and watch what they do after.'],
 ];
 
+/** Careers on the About page. While false, the role list is hidden and the page says there are no
+ *  openings (the CV button stays). Set to true to show the roles below again. */
+export const GWP_HIRING = false;
 export const GWP_ROLES: [string, string, string][] = [['Senior mobile engineer', 'Engineering', 'Abuja · Hybrid'], ['Operations associate', 'Operations', 'Abuja · On-site'], ['Customer support lead', 'Support', 'Abuja · Hybrid']];
 
 export interface LegalDoc { updated: string; summary: [string, string][]; sections: [string, string[]][] }
