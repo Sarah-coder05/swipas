@@ -35,7 +35,7 @@ function ListingsSummary({ app }) {
         <button className="gz-sm" style={{ fontWeight: 600 }} onClick={() => app.setListMgr({ tab: 'all' })}>See all {mine.length}</button>
       </div>
       <div className="gz-lsum">
-        {tiles.map(([k, l, n]) => <button key={k} className={'gz-lsum-t' + (k === 'ending' && n ? ' warn' : '') + (k === 'expired' && n ? ' exp' : '')} onClick={() => app.setListMgr({ tab: k })}><span className="gz-display" style={{ fontSize: 22, lineHeight: 1 }}>{n}</span><span className="gz-cap">{l}</span></button>)}
+        {tiles.map(([k, l, n]) => <button key={k} className={'gz-lsum-t' + (k === 'ending' && n ? ' warn' : '') + (k === 'expired' && n ? ' exp' : '') + (k === 'live' && n ? ' live' : '')} onClick={() => app.setListMgr({ tab: k })}><span className="gz-display" style={{ fontSize: 22, lineHeight: 1 }}>{n}</span><span className="gz-cap">{l}</span></button>)}
       </div>
       {att.length > 0 && (
         <div style={{ margin: '14px 16px 0', background: 'var(--surface-soft)', borderRadius: 20, padding: '6px 14px' }}>

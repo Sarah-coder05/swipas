@@ -68,6 +68,15 @@ export const fr: Dict = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'À propos', press: 'Presse', safety: 'Centre de sécurité', prohibited: 'Articles interdits', terms: 'Conditions', privacy: 'Confidentialité' },
   },
+  del: {
+    title: 'Supprimer votre compte Swipas', lede: 'Vous pouvez supprimer votre compte Swipas et ses données à tout moment, depuis l’application ou par e-mail. Cette page explique comment, et ce que nous supprimons ou conservons.', updated: '29 novembre 2026',
+    appH: 'Le supprimer dans l’application', appP: 'Le plus rapide. Votre compte est supprimé immédiatement.',
+    steps: [['Ouvrez Swipas et allez dans Profil', 'Touchez Profil dans la barre du bas.'], ['Touchez « Supprimer le compte »', 'C’est en bas, sous Se déconnecter.'], ['Confirmez', 'Touchez « Supprimer mon compte ». Vous êtes déconnecté et le compte est supprimé.']],
+    mailH: 'Vous ne pouvez pas utiliser l’application ?', mailP: 'Écrivez-nous depuis l’adresse avec laquelle vous vous connectez et demandez la suppression de votre compte. Nous vérifierons qu’il s’agit bien de vous et le supprimerons sous 30 jours.', mailBtn: 'Écrire à support@swipas.com',
+    goneH: 'Ce que nous supprimons', gone: ['Votre connexion et votre profil (nom, quartier, position, centres d’intérêt)', 'Vos annonces et leurs photos', 'Vos offres et conversations, pour vous et pour l’autre personne', 'Vos favoris et vos swipes', 'L’historique de votre portefeuille et vos coordonnées bancaires'],
+    keptH: 'Ce que nous conservons, et combien de temps', kept: ['Les traces des paiements effectués ou reçus (montant, référence et dates), sans votre nom ni votre compte. La loi nigériane impose aux entreprises de conserver leurs documents financiers : nous les gardons jusqu’à 6 ans.', 'Les signalements et notes de sécurité sur des problèmes graves, le cas échéant, aussi longtemps que nécessaire pour protéger les utilisateurs ou répondre à une demande légale.'],
+    waitH: 'Quand il faudra patienter', waitP: 'Si de l’argent est encore en jeu, nous vous demandons de régler cela d’abord pour que personne ne perde d’argent : une transaction avec de l’argent bloqué en séquestre, un versement que nous vous devons encore, ou du crédit restant dans votre portefeuille Swipas. L’application vous indique lequel, et nous pouvons vous aider par e-mail.',
+  },
   notFound: { h1: 'Les 24 heures de cette page sont écoulées.', sub: 'Le lien est peut-être ancien, ou l’article a déjà trouvé preneur. Il y a plein d’autres annonces près de chez vous.', back: 'Retour à l’accueil', left: 'restant', expired: 'Expiré', sold: 'Vendu' },
   common: { readStory: 'Lire l’article', allNews: 'Toutes les actualités', moreNews: 'Plus d’actualités', latest: 'Dernières actualités', showMore: 'Voir tous les articles', showLess: 'Voir moins d’articles', minRead: (n: number) => `${n} min de lecture`, lastUpdated: (d: string) => `Dernière mise à jour : ${d}` },
   press: {

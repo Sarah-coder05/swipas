@@ -16,5 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page('/prohibited', 0.6),
     page('/terms', 0.3),
     page('/privacy', 0.3),
+    page('/delete-account', 0.2),
   ];
 }

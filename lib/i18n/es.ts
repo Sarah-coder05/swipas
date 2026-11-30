@@ -68,6 +68,15 @@ export const es: Dict = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'Sobre nosotros', press: 'Prensa', safety: 'Centro de seguridad', prohibited: 'Artículos prohibidos', terms: 'Términos', privacy: 'Privacidad' },
   },
+  del: {
+    title: 'Eliminar tu cuenta de Swipas', lede: 'Puedes eliminar tu cuenta de Swipas y sus datos en cualquier momento, desde la app o por correo. Esta página explica cómo, y qué eliminamos y qué conservamos.', updated: '29 de noviembre de 2026',
+    appH: 'Elimínala en la app', appP: 'Es lo más rápido. Tu cuenta se elimina al momento.',
+    steps: [['Abre Swipas y ve a Perfil', 'Toca Perfil en la barra inferior.'], ['Toca «Eliminar cuenta»', 'Está abajo, debajo de Cerrar sesión.'], ['Confirma', 'Toca «Eliminar mi cuenta». Se cierra tu sesión y la cuenta desaparece.']],
+    mailH: '¿No puedes usar la app?', mailP: 'Escríbenos desde el correo con el que inicias sesión y pídenos que eliminemos tu cuenta. Confirmaremos que eres tú y la eliminaremos en un plazo de 30 días.', mailBtn: 'Escribir a support@swipas.com',
+    goneH: 'Qué eliminamos', gone: ['Tu inicio de sesión y tu perfil (nombre, zona, ubicación, intereses)', 'Tus anuncios y sus fotos', 'Tus ofertas y chats, para ti y para la otra persona', 'Tus guardados y swipes', 'El historial de tu monedero y tus datos bancarios'],
+    keptH: 'Qué conservamos y durante cuánto tiempo', kept: ['Los registros de pagos que hiciste o recibiste (importe, referencia y fechas), sin tu nombre ni tu cuenta. La ley nigeriana obliga a las empresas a conservar sus registros financieros, así que los guardamos hasta 6 años.', 'Denuncias y notas de seguridad sobre problemas graves, si las hay, durante el tiempo necesario para proteger a las personas o atender una solicitud legal.'],
+    waitH: 'Cuándo tendrás que esperar', waitP: 'Si todavía hay dinero de por medio, te pedimos que lo resuelvas primero para que nadie pierda dinero: un trato con dinero retenido en garantía, un pago que aún te debemos o saldo en tu monedero de Swipas. La app te dice cuál es, y te ayudamos por correo.',
+  },
   notFound: { h1: 'Las 24 horas de esta página se acabaron.', sub: 'Puede que el enlace sea antiguo o que el artículo ya tenga nuevo dueño. Hay mucho más disponible cerca de ti.', back: 'Volver al inicio', left: 'quedan', expired: 'Caducado', sold: 'Vendido' },
   common: { readStory: 'Leer noticia', allNews: 'Todas las noticias', moreNews: 'Más noticias', latest: 'Últimas noticias', showMore: 'Ver todas las noticias', showLess: 'Ver menos noticias', minRead: (n: number) => `${n} min de lectura`, lastUpdated: (d: string) => `Última actualización: ${d}` },
   press: {

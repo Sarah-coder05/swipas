@@ -4,7 +4,8 @@
 
 const GZ_SB_URL = 'https://vwwhngfxjtazvyiiusbo.supabase.co';
 const GZ_SB_KEY = 'sb_publishable_sZOqM0q4FzQ6p7MTx68U1A_TTOt6Tmd';
-const GZ_API = 'https://www.swipas.com';
+// The phone app calls www.swipas.com; app.swipas.com is the same site, so it calls itself.
+const GZ_API = GZ_WEB ? '' : 'https://www.swipas.com';
 const GZ_PHOTO_BASE = GZ_SB_URL + '/storage/v1/object/public/listing-photos/';
 // Rough centre of each Abuja area council, used when the phone can't share its location.
 const GZ_ZONE_LL = { amac: [9.0765, 7.4794], bwari: [9.2833, 7.3833], gwagwalada: [8.9433, 7.0842], kuje: [8.8794, 7.2275], kwali: [8.8800, 7.0000], abaji: [8.4700, 6.9500] };

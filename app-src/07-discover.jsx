@@ -68,7 +68,7 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
   const st = useRef(null);
   const top = items[0], next = items[1];
   useEffect(() => setPhoto(0), [top && top.id]);
-  useEffect(() => { if (!top || top.photos < 2 || drag.active || fly) return; const t = setTimeout(() => setPhoto((p) => (p + 1) % top.photos), 5000); return () => clearTimeout(t); }, [photo, top && top.id, drag.active, fly]);
+  useEffect(() => { if (!top || top.photos < 2 || drag.active || fly) return; const t = setTimeout(() => setPhoto((p) => (p + 1) % top.photos), 3000); return () => clearTimeout(t); }, [photo, top && top.id, drag.active, fly]);
   const reset = () => setDrag({ x: 0, y: 0, active: false });
   const busy = useRef(false);
   const go = (dir, swiped) => {
@@ -176,8 +176,8 @@ function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport, onS
         <span className="gz-badge">{item.nego ? 'Negotiable' : 'Final price'}</span>
         <span className="gz-badge">{item.km} km away</span>
       </div>
-      <p className="gz-sm" style={{ margin: '16px 0 4px', color: 'var(--text-secondary)' }}>Reason for selling: {item.why}</p>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{item.desc}</p>
+      {item.why && <><div className="gz-label" style={{ marginTop: 16 }}>Reason for selling</div><p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.5 }}>{item.why}</p></>}
+      {item.desc && <><div className="gz-label" style={{ marginTop: 16 }}>Item details</div><p style={{ margin: '4px 0 0', fontSize: 15, lineHeight: 1.5 }}>{item.desc}</p></>}
       <div className="gz-label" style={{ marginTop: 20 }}>Meetup</div>
       <div className="gz-row gz-sm" style={{ marginTop: 6 }}><Ic n="map-pin" s={18} />{item.area}</div>
       <div className="gz-cap gz-mute" style={{ marginTop: 2, marginLeft: 26 }}>Exact public spot is agreed after reservation</div>
@@ -253,6 +253,14 @@ function gzKmScale(max) {
 }
 
 /** Distance picker: slider, "All" (all of Abuja), and tap the number to type it. */
+// "Around 8 min by car" under the distance (design 12).
+const gzKmHint = (k, all) => {
+  if (all) return 'Listings from anywhere in Abuja';
+  if (k <= 3) return `Around ${Math.round(k * 12)} min on foot, roughly ${(Math.round(k * 13) * 100).toLocaleString('en-NG')} steps`;
+  const m = Math.round(k * 1.5);
+  return m < 60 ? `Around ${m} min by car` : `Around ${(Math.round(m / 6) / 10).toString()} hr by car`;
+};
+
 function DistancePicker({ km, setKm }) {
   const max = gzStateKm(), sc = gzKmScale(max), val = Math.min(Math.max(1, km), max);
   const [typing, setTyping] = useState(false), [txt, setTxt] = useState(String(val)), [note, setNote] = useState('');
@@ -279,6 +287,7 @@ function DistancePicker({ km, setKm }) {
       <input className="gz-range" type="range" min={0} max={1000} value={Math.round(pct * 10)} style={{ '--p': pct + '%' }} aria-label="Distance" aria-valuetext={gzKmLabel(val)}
         onChange={(e) => { setKm(sc.toKm(+e.target.value / 1000)); setNote(''); }} />
       <div className="gz-ticks">{sc.ticks.map((k) => <span key={k} style={{ left: sc.toPos(k) * 100 + '%' }}>{k === max ? 'All' : k}</span>)}</div>
+      <div className="gz-km-hint" aria-live="polite"><Ic n={val >= max ? 'globe-hemisphere-west' : val <= 3 ? 'person-simple-walk' : 'car-simple'} s={14} />{gzKmHint(val, val >= max)}</div>
       {note && <div className="gz-cap gz-mute">{note}</div>}
     </div>
   );
@@ -402,7 +411,7 @@ function ReportSheet({ item, onClose, onSubmit }) {
       )}
       {step === 2 && (
         <div key="s2" style={{ textAlign: 'center', padding: '16px 0 4px', animation: 'gzFade 200ms var(--ease-out)' }}>
-          <span style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--surface-soft)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', animation: 'gzPop 320ms var(--ease-out)' }}><Ic n="check" s={30} /></span>
+          <span style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--success, #428619)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', animation: 'gzPop 320ms var(--ease-out)' }}><Ic n="check" s={30} /></span>
           <div className="gz-display" style={{ fontSize: 22, margin: '14px 0 6px' }}>Thanks for reporting</div>
           <div className="gz-sm gz-mute" style={{ margin: '0 auto 20px', maxWidth: 290 }}>Our team reviews reports within 24 hours. We've hidden this listing from your deck{block ? ` and blocked ${first}` : ''}.</div>
           <button className="gz-btn primary block" onClick={() => onSubmit({ item, why, note, block })}>Done</button>

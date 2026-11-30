@@ -574,7 +574,10 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.gz-gift,.gz-gift>i,.gz-gift::before,.gz-gift::after,.gz-gift-spark{animation:none !important}}gz-ref-head{display:flex;align-items:center;gap:8px;padding:8px 12px}
 
 .gz-ref-card{background:var(--surface-soft);border-radius:24px;padding:16px;margin-bottom:12px}
-.gz-ref-code{display:flex;align-items:center;gap:12px;background:var(--cobalt-500);color:var(--on-cobalt);border-radius:16px;padding:18px 16px 18px 20px}
+.gz-ref-code{--on-cobalt:#fff;position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;color:#fff;border-radius:16px;padding:18px 16px 18px 20px;background:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 45%),radial-gradient(90% 120% at 100% 100%,rgba(73,79,223,.35) 0%,rgba(73,79,223,0) 60%),linear-gradient(150deg,#2a2d31 0%,#111214 55%,#000 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.gz-ref-code::after{content:"";position:absolute;z-index:-1;top:0;left:-30%;width:60%;height:100%;background:linear-gradient(105deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.08) 50%,rgba(255,255,255,0) 100%);transform:skewX(-12deg);pointer-events:none}
+.gz-ref-code .gz-iconbtn{background:rgba(255,255,255,.12)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#fff!important}
+.gz-ref-code .gz-iconbtn:hover{background:rgba(255,255,255,.2)!important}
 .gz-ref-promo{display:flex;align-items:center;gap:16px;border-radius:20px;padding:20px}
 .gz-ref-chip{display:inline-block;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
 .gz-ref-foot{padding:12px 16px 28px;background:var(--white);border-top:1px solid var(--hairline-light)}
@@ -755,3 +758,8 @@ html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:h
 .gz-sheet:not(.stack):has(~ .gz-scrim.stack){transform:translateY(32px) scale(.94);opacity:.7;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.gz-sheet:not(.stack){transition:none}}
 .gz-itembar{background:var(--white,#fff);cursor:pointer;transition:background 150ms var(--ease-out)}.gz-itembar:hover,.gz-itembar:active{background:var(--surface-soft)}
+/* Design 12: distance hint, green "Live" tile */
+.gz-km-hint{display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--surface-soft);font-size:13px;line-height:1.35;color:var(--text-secondary)}
+.gz-km-hint i{color:var(--ink);flex-shrink:0}
+.gz-lsum-t.live{background:color-mix(in oklch,var(--success) 12%,white)}
+.gz-lsum-t.live .gz-display{color:var(--success)}

@@ -127,6 +127,39 @@ export function GwpSafety() {
   );
 }
 
+/** swipas.com/delete-account: how to delete an account (Google Play requires this page). */
+export function GwpDeleteAccount() {
+  const T = useT(), t = T.del;
+  return (
+    <>
+      <GwpHead look="legal" noStack title={t.title} lede={t.lede} meta={<span>{T.common.lastUpdated(t.updated)}</span>} />
+      <section className="gwp-sec"><div className="gwp-wrap">
+        <h2 className="gwp-h2">{t.appH}</h2>
+        <p className="gwp-sub">{t.appP}</p>
+        <div className="gwp-steps">
+          {t.steps.map(([h, p], i) => <div key={i} className="gwp-step"><h3>{h}</h3><p>{p}</p></div>)}
+        </div>
+      </div></section>
+      <section className="gwp-sec"><div className="gwp-wrap">
+        <div className="gwp-grid two">
+          <GwpCard icon="trash" title={t.goneH} items={t.gone} />
+          <GwpCard icon="archive" title={t.keptH} items={t.kept} />
+        </div>
+      </div></section>
+      <section className="gwp-sec"><div className="gwp-wrap">
+        <h2 className="gwp-h2">{t.waitH}</h2>
+        <p className="gwp-sub">{t.waitP}</p>
+      </div></section>
+      <section className="gwp-sec"><div className="gwp-wrap">
+        <div className="gwp-cta">
+          <div><h3>{t.mailH}</h3><p>{t.mailP}</p></div>
+          <Button variant="dark" onClick={mail('Delete my account')}>{t.mailBtn}</Button>
+        </div>
+      </div></section>
+    </>
+  );
+}
+
 export function GwpProhibited() {
   const T = useT(), t = T.prohibited;
   return (

@@ -15,7 +15,7 @@ function Photo({ item, idx = 0, children, style, className }) {
   const t = gzTint(item.hue, idx), sid = gzSlotId(item, idx);
   return (
     <div className={'gz-photo' + (className ? ' ' + className : '')} style={{ background: t.bg, color: t.ink, ...style }}>
-      {item.imgs && item.imgs.length ? <img className="gz-ph-img" src={item.imgs[idx % item.imgs.length]} alt={item.title} /> : item.img ? <img className="gz-ph-img" src={item.img} alt={item.title} /> : <image-slot key={sid} id={sid} shape="rect" placeholder={item.title ? `${item.title}, photo ${idx + 1}` : `Photo ${idx + 1}`}></image-slot>}
+      {item.imgs && item.imgs.length ? <img className="gz-ph-img" src={item.imgs[idx % item.imgs.length]} alt={item.title} /> : item.img && (idx === 0 || !item.photos || item.photos < 2) ? <img className="gz-ph-img" src={item.img} alt={item.title} /> : <image-slot key={sid} id={sid} shape="rect" placeholder={item.title ? `${item.title}, photo ${idx + 1}` : `Photo ${idx + 1}`}></image-slot>}
       {children}
     </div>
   );
@@ -62,7 +62,7 @@ function SellerLine({ s, compact }) {
 }
 function Sheet({ onClose, children, title, stack }) {
   const sh = useRef(null), sc = useRef(null), body = useRef(null), g = useRef(null), drag = useRef(false), [out, setOut] = useState(false);
-  const close = () => { if (out) return; setOut(true); const el = sh.current; if (el) { el.style.transition = 'transform 260ms cubic-bezier(0.32,0.72,0,1)'; el.style.transform = 'translateY(100%)'; } if (sc.current) { sc.current.style.transition = 'opacity 260ms'; sc.current.style.opacity = 0; } setTimeout(onClose, 250); };
+  const close = () => { if (out) return; setOut(true); const el = sh.current; if (el) { const desk = el.closest('.gzx:not(.m)'); if (desk) { el.style.transition = 'transform 240ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease-out'; el.style.transform = 'translateY(24px) scale(.96)'; el.style.opacity = 0; } else { el.style.transition = 'transform 260ms cubic-bezier(0.32,0.72,0,1)'; el.style.transform = 'translateY(100%)'; } } if (sc.current) { sc.current.style.transition = 'opacity 260ms'; sc.current.style.opacity = 0; } setTimeout(onClose, 250); };
   const down = (e) => { if (out || e.button > 0 || e.target.closest('input,textarea,select')) return; const inBody = body.current && body.current.contains(e.target); if (inBody && body.current.scrollTop > 0) return; g.current = { y: e.clientY, t: Date.now(), dy: 0, on: false, inBody, id: e.pointerId }; };
   const move = (e) => { const s = g.current; if (!s) return; const dy = e.clientY - s.y; if (!s.on) { if (Math.abs(dy) < 6) return; if (dy < 0 && s.inBody) { g.current = null; return; } s.on = true; try { sh.current.setPointerCapture(s.id); } catch (er) {} sh.current.style.transition = 'none'; }
     const h = sh.current.offsetHeight; s.dy = Math.max(0, dy); const ty = dy >= 0 ? h * (1 - 1 / (dy * 0.85 / h + 1)) : -18 * (1 - 1 / (-dy / 60 + 1)); sh.current.style.transform = `translateY(${ty}px)`; sh.current.style.transformOrigin = 'bottom'; if (sc.current) sc.current.style.opacity = 1 - Math.min(1, Math.max(0, ty) / h) * 0.9; };
@@ -78,7 +78,7 @@ function Sheet({ onClose, children, title, stack }) {
           <h3 className="gz-display" style={{ margin: 0, fontSize: 22 }}>{title}</h3>
           <button className="gz-iconbtn" style={{ width: 36, height: 36, fontSize: 18, background: 'rgba(25,28,31,.08)' }} onClick={close} aria-label="Close"><Ic n="x" /></button>
         </div>}
-        <div className="gz-sheet-body" ref={body} style={{ overscrollBehavior: 'contain' }}>{children}</div>
+        <div className="gz-sheet-body" ref={body} style={{ overscrollBehavior: 'contain' }}>{typeof children === 'function' ? children(close) : children}</div>
       </div>
     </>
   );

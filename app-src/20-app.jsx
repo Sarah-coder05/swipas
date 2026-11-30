@@ -1,9 +1,12 @@
 GZ_ALL.push(gzItem({ id: 'fan', title: 'Standing fan, 18 inch', price: 19000, cond: 'Good', cat: 'Home', km: 1.1, area: 'Garki, Area 11', hrs: 6.2, icon: 'fan', hue: 190, seller: 'tunde', why: 'Household clearance', desc: 'Three speeds, oscillates. Works well.', windows: ['Today 2–4 pm'] }));
 
-function SwipasApp({ platform, start = 'discover', invite = false, newUser = true }) {
+// `web`: the computer layout at app.swipas.com (23-web-shell.jsx). Same state, different screens.
+function SwipasApp({ platform, start = 'discover', invite = false, newUser = true, web = false }) {
   const now = useNow();
-  const [tab, setTab] = useState(start === 'onboarding' ? 'discover' : start);
-  const [onb, setOnb] = useState(start === 'onboarding');
+  const [tab, setTab0] = useState(['onboarding', 'signup', 'login'].includes(start) ? 'discover' : start);
+  const prevTab = useRef('discover');
+  const setTab = (x) => { if (x !== tab) prevTab.current = tab; setTab0(x); };
+  const [onb, setOnb] = useState(['onboarding', 'signup', 'login'].includes(start));
   const [f, setF] = useState({ cat: 'All', km: 5, sort: 'Nearest', cond: 'Any' });
   const [decided, setDecided] = useState([]);
   const [saved, setSaved] = useState(GZ_LIVE ? [] : ['lamp']), [seenSaved, setSeenSaved] = useState(GZ_LIVE ? [] : ['lamp']);
@@ -71,7 +74,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   };
   const publish = (d) => {
     if (GZ_LIVE) return gzLivePublish(d).then((it) => { setMine((m) => [it, ...m]); return it; });
-    const it = { ...gzItem({ id: 'm' + Date.now(), title: d.title, price: +d.price, hrs: 24, icon: GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[0] }), pics: d.photos, slots: d.photos.map((h) => `sell-${d.draft}-${h}`), cond: d.cond, cat: d.cat, nego: d.nego, views: 0, offers: 0 };
+    const it = { ...gzItem({ id: 'm' + Date.now(), title: d.title, price: +d.price, hrs: 24, icon: GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[0] }), pics: d.photos, slots: d.photos.map((h) => `sell-${d.draft}-${h}`), cond: d.cond, cat: d.cat, nego: d.nego, why: (d.why || '').trim(), desc: (d.desc || '').trim() || undefined, views: 0, offers: 0 };
     setMine((m) => [it, ...m]); return it;
   };
   const [relistId, setRelist] = useState(null);
@@ -224,6 +227,19 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const unread = threads.filter((x) => x.unread > 0).length + gzNewOffers(sellOffers);
   const th = threads.find((x) => x.id === thread);
   const sItem = sheet && sheet.item;
+  // Back to the welcome screens after logging out or deleting the account.
+  const signedOut = () => { setSheet(null); setAcct(null); setHistory(false); setRelist(null); setThread(null); setTab('discover'); setOnb(true); };
+  // Signed in (phone onboarding or the web sign-in): save the new profile and load their Swipas.
+  const onbDone = (r) => {
+    if (GZ_LIVE) gzLiveAfterOnb(r);
+    setOnb(false); setTab('discover');
+    if (newUser && r && r.isNew) setCeo(r);
+    if (r && r.name) GZ_ME.name = r.name;
+    if (r && r.zone && !r.zone.startsWith('Abuja Municipal')) GZ_ME.area = r.zone + ', Abuja';
+    if (r && r.reward && !GZ_LIVE) { setAcctState((s) => ({ ...s, boundTo: GZ_REFERRER.short })); walletTx('topup', r.reward, 'Referral reward', { method: 'Referral reward · ' + GZ_REFERRER.short }); toast({ msg: gzNaira(r.reward) + ' referral credit added to your wallet', icon: 'gift' }); }
+  };
+  app.goBack = () => setTab(prevTab.current && prevTab.current !== tab ? prevTab.current : 'discover');
+  if (GZ_WEB && web) return <WebShell app={app} S={{ start, tab, setTab, sheet, th, listMgr, history, acct, notifOpen, receipt, listingId, relistId, editId, shareId, t, onToastAct, toggleSave, sendOffer, submitReport, filterFn, onb, setOnb, ceo, setCeo, unread, seenSaved, setSeenSaved, invite, newUser, liveReady, onbDone, signedOut }} />;
   return (
     <div className={'gz ' + platform}>
       {tab === 'discover' && <DiscoverScreen app={app} />}
@@ -255,13 +271,69 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
             <div className="gz-display" style={{ fontSize: 22, marginBottom: 6 }}>Log out of Swipas?</div>
             <div className="gz-sm gz-mute" style={{ marginBottom: 20 }}>{mine.some((m) => m.exp > now) ? 'Your live listings stay up and you can still get offers. ' : ''}{GZ_LIVE ? "You'll need your email to log back in." : "You'll need your phone number to log back in."}</div>
           </div>
-          <button className="gz-btn block" style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={() => { if (GZ_LIVE) gzLiveSignOut(); setSheet(null); setAcct(null); setHistory(false); setRelist(null); setThread(null); setTab('discover'); setOnb(true); }}>Log out</button>
+          <button className="gz-btn block" style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={() => { if (GZ_LIVE) gzLiveSignOut(); signedOut(); }}>Log out</button>
           <button className="gz-btn block" style={{ marginTop: 6, height: 52, fontSize: 16 }} onClick={() => setSheet(null)}>Cancel</button>
         </Sheet>
       )}
-      {onb && liveReady && <Onboarding platform={platform} invite={invite} onDone={(r) => { if (GZ_LIVE) { gzLiveAfterOnb(r); } setOnb(false); setTab('discover'); if (newUser && r && r.isNew) setCeo(r); if (r && r.name) GZ_ME.name = r.name; if (r && r.zone && !r.zone.startsWith('Abuja Municipal')) GZ_ME.area = r.zone + ', Abuja'; if (r && r.reward && !GZ_LIVE) { setAcctState((s) => ({ ...s, boundTo: GZ_REFERRER.short })); walletTx('topup', r.reward, 'Referral reward', { method: 'Referral reward · ' + GZ_REFERRER.short }); toast({ msg: gzNaira(r.reward) + ' referral credit added to your wallet', icon: 'gift' }); } }} />}
+      {sheet && sheet.type === 'delete' && <DeleteAccountSheet app={app} onClose={() => setSheet(null)} onDeleted={() => { signedOut(); toast({ msg: 'Your account has been deleted', icon: 'check-circle' }); }} />}
+      {onb && liveReady && <Onboarding platform={platform} invite={invite} onDone={onbDone} />}
       {ceo && !onb && <CeoWelcome r={ceo} onClose={() => setCeo(false)} />}
     </div>
+  );
+}
+
+const GZ_DEL_BLOCKED = {
+  deal_open: 'You have money in escrow on a deal. Finish or cancel that deal first, then you can delete your account.',
+  payout_owed: 'We still owe you money from a sale. Once it reaches your bank you can delete your account. If it seems stuck, contact us.',
+  wallet_balance: (bal) => `You still have ${gzNaira(bal)} in your Swipas wallet. Spend it on a deal, or contact us and we'll refund it to your bank first.`,
+};
+
+/** Delete account (Profile → Delete account). Google Play requires it for apps with sign-up. */
+function DeleteAccountSheet({ app, onClose, onDeleted }) {
+  const [st, setSt] = useState(GZ_LIVE ? 'checking' : 'ready');   // checking | ready | blocked | busy
+  const [why, setWhy] = useState(null), [err, setErr] = useState('');
+  useEffect(() => {
+    if (!GZ_LIVE) return;
+    gzAccountCheck().then((r) => {
+      if (r.ok && r.blocked) { setWhy(r.blocked); setSt('blocked'); }
+      else if (r.ok) setSt('ready');
+      else { setErr(gzPayErr(r)); setSt('ready'); }
+    });
+  }, []);
+  const go = async () => {
+    if (!GZ_LIVE) { onDeleted(); return; }
+    setSt('busy'); setErr('');
+    const r = await gzAccountDelete();
+    if (r.ok) { onDeleted(); return; }
+    if (r.blocked) { setWhy(r.blocked); setSt('blocked'); return; }
+    setErr(gzPayErr(r)); setSt('ready');
+  };
+  const msg = why && (why === 'wallet_balance' ? GZ_DEL_BLOCKED.wallet_balance(app.wallet.bal) : GZ_DEL_BLOCKED[why]);
+  return (
+    <Sheet onClose={st === 'busy' ? () => {} : onClose}>
+      <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
+        <div className="gz-display" style={{ fontSize: 22, marginBottom: 6 }}>{st === 'blocked' ? 'Not just yet' : 'Delete your account?'}</div>
+      </div>
+      {st === 'checking' && <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0 32px' }}><GzLogoSpin s={28} /></div>}
+      {st === 'blocked' && <>
+        <div className="gz-sm gz-mute" style={{ textAlign: 'center', marginBottom: 20 }}>{msg}</div>
+        <a className="gz-btn block" style={{ height: 52, fontSize: 16 }} href="mailto:support@swipas.com?subject=Delete%20my%20account">Contact support</a>
+        <button className="gz-btn block" style={{ marginTop: 6, height: 52, fontSize: 16 }} onClick={onClose}>Close</button>
+      </>}
+      {(st === 'ready' || st === 'busy') && <>
+        <div className="gz-sm gz-mute" style={{ marginBottom: 12 }}>This can't be undone. We'll delete:</div>
+        <ul className="gz-sm" style={{ margin: '0 0 12px', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <li>Your profile and sign-in</li>
+          <li>Your listings and their photos</li>
+          <li>Your offers and chats</li>
+          <li>Your saves, wallet history and bank details</li>
+        </ul>
+        <div className="gz-cap gz-mute" style={{ marginBottom: 20 }}>Records of past payments are kept without your name, as the law requires.</div>
+        {err && <div className="gz-sm" style={{ color: 'var(--danger-text)', marginBottom: 12, textAlign: 'center' }}>{err}</div>}
+        <button className="gz-btn block" disabled={st === 'busy'} style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={go}>{st === 'busy' ? gzBusy('Deleting') : 'Delete my account'}</button>
+        <button className="gz-btn block" disabled={st === 'busy'} style={{ marginTop: 6, height: 52, fontSize: 16 }} onClick={onClose}>Cancel</button>
+      </>}
+    </Sheet>
   );
 }
 
@@ -271,7 +343,8 @@ function CeoWelcome({ r = {}, onClose }) {
   const catTxt = cats.length === 2 ? cats[0] + ' and ' + cats[1] : cats[0];
   const zone = r.zone ? r.zone.replace(/ \(.*\)/, '') : null;
   return (
-    <Sheet onClose={onClose}>
+    <Sheet onClose={onClose}>{(close) => <>
+      <button className="gz-iconbtn gz-ceo-x" onClick={close} aria-label="Close" style={{ position: 'absolute', top: 14, right: 14, zIndex: 3, width: 36, height: 36, fontSize: 18, background: 'rgba(25,28,31,.08)' }}><Ic n="x" /></button>
       <div className="gz-ceo" style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '4px 2px 0' }}>
         <div className="gz-display" style={{ fontSize: 24, lineHeight: 1.2, textWrap: 'pretty' }}>Welcome to Swipas, {first}.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 15, lineHeight: 1.5, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
@@ -284,8 +357,8 @@ function CeoWelcome({ r = {}, onClose }) {
           <div style={{ fontFamily: '"Segoe Script","Bradley Hand","Snell Roundhand",cursive', fontSize: 22 }}><span className="gz-ceo-sig">Chris</span></div>
           <div className="gz-cap gz-mute">Co-founder & CEO, Swipas</div>
         </div>
-        <button className="gz-btn primary block" style={{ height: 56, fontSize: 17 }} onClick={onClose}>Start swiping</button>
+        <button className="gz-btn primary block" style={{ height: 56, fontSize: 17 }} onClick={close}>Start swiping</button>
       </div>
-    </Sheet>
+    </>}</Sheet>
   );
 }

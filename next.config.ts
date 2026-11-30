@@ -2,11 +2,20 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // app.swipas.com is only the web app: the website's pages open on www.swipas.com instead.
+  async redirects() {
+    return [{
+      source: '/:path((?!api/|web-app/|assets/|fonts/|_next/|favicon\\.ico|apple-icon\\.png).+)',
+      has: [{ type: 'host', value: 'app.swipas.com' }],
+      destination: 'https://www.swipas.com/:path',
+      permanent: false,
+    }];
+  },
   async rewrites() {
     return {
       beforeFiles: [
-        // app.swipas.com opens the web app directly.
-        { source: '/', has: [{ type: 'host', value: 'app.swipas.com' }], destination: '/app/index.html' },
+        // app.swipas.com: Swipas on a computer, with real accounts (built from app-src/ into public/web-app).
+        { source: '/', has: [{ type: 'host', value: 'app.swipas.com' }], destination: '/web-app/index.html' },
       ],
       afterFiles: [
         // swipas.com/app → the web app (built from app-src/ by scripts/build-app.mjs).

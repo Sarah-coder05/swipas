@@ -16,8 +16,8 @@ const GZ_ONB_CATS = [['Furniture', '🛋️'], ['Electronics', '💻'], ['Home',
 
 const GZ_REFERRER = { name: 'Tola Adeyemi', short: 'Tola A.', first: 'Tola', code: 'TOLA2K', reward: 1000 };
 
-function OnbFan({ now }) {
-  const its = [GZ_ITEMS[2], GZ_ITEMS[0], GZ_ITEMS[1]];
+function OnbFan({ now, items }) {
+  const its = items || [GZ_ITEMS[2], GZ_ITEMS[0], GZ_ITEMS[1]];
   return (
     <div style={{ position: 'relative', height: 300, margin: '8px 0 0' }}>
       {its.map((it, i) => (

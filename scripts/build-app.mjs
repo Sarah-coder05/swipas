@@ -14,16 +14,17 @@ const out = join(root, 'public/app');
 mkdirSync(out, { recursive: true });
 
 const all = readdirSync(src).filter((f) => f.endsWith('.jsx')).sort();
-const css = ['styles/design.css', 'styles/web.css'].map((f) => readFileSync(join(src, f), 'utf8'))
-  // Only the icons the app uses (both builds read the same files, so one subset covers both).
-  .concat([phosphorSubset(readSources(['app-src'], /\.jsx$/)).css])
-  .join('\n');
+// Only the icons the app uses (all builds read the same files, so one subset covers them all).
+const icons = phosphorSubset(readSources(['app-src'], /\.jsx$/)).css;
+const cssOf = (files) => files.map((f) => readFileSync(join(src, f), 'utf8')).concat([icons]).join('\n');
+const css = cssOf(['styles/design.css', 'styles/web.css']);
 
-// Two builds from the same design files:
+// Three builds from the same design files:
 //   preview (swipas.com/app): sample data, no live code.
 //   live (the phone app, mobile/www): real accounts and listings through Supabase (21-live.jsx).
-async function make(live, outDir) {
-  const files = all.filter((f) => live || !/^2[12]-/.test(f));   // 21-live, 22-live-pay: phone app only
+//   web (app.swipas.com): the live app in the computer layout (23–25, design 12).
+async function make(live, outDir, web = false) {
+  const files = all.filter((f) => (live || !/^2[12]-/.test(f)) && (web || !/^2[345]-/.test(f)));
   const code = [
     "import * as React from 'react';",
     "import * as ReactDOM from 'react-dom/client';",
@@ -41,11 +42,11 @@ async function make(live, outDir) {
     minify: true,
     format: 'iife',
     target: ['es2020', 'safari15'],
-    define: { 'process.env.NODE_ENV': '"production"', GZ_LIVE: live ? 'true' : 'false' },
+    define: { 'process.env.NODE_ENV': '"production"', GZ_LIVE: live ? 'true' : 'false', GZ_WEB: web ? 'true' : 'false' },
     outfile: join(outDir, 'app.js'),
     logLevel: 'warning',
   });
-  writeFileSync(join(outDir, 'app.css'), css);
+  writeFileSync(join(outDir, 'app.css'), web ? cssOf(['styles/design.css', 'styles/webapp.css']) : css);
   console.log(`build-app: ${files.length} source files → ${outDir.replace(root, '')}`);
 }
 
@@ -134,3 +135,28 @@ writeFileSync(join(web, 'index.html'), readFileSync(join(mob, 'index.html'), 'ut
   .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">')
   .replaceAll('/app/app.', '/app-live/app.'));
 for (const f of ['favicon.ico']) if (existsSync(join(root, 'app', f))) cpSync(join(root, 'app', f), join(mob, f));
+
+// app.swipas.com: the live app in the computer layout. next.config.ts sends that address here.
+{
+  const out = join(root, 'public/web-app');
+  await make(true, out, true);
+  writeFileSync(join(out, 'index.html'), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Swipas</title>
+<meta name="description" content="Buy and sell secondhand with people near you in Abuja. Every listing lasts 24 hours.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="stylesheet" href="/web-app/app.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="/web-app/app.js"></script>
+</body>
+</html>
+`);
+}

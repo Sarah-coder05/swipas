@@ -300,7 +300,7 @@ function ListingPreview({ d, now, exp, height = 500 }) {
   const [ph, setPh] = useState(0);
   const n = Math.max(1, d.photos.length);
   useEffect(() => { if (n < 2) return; const t = setTimeout(() => setPh((i) => (i + 1) % n), 5000); return () => clearTimeout(t); }, [ph, n]);
-  const it = { id: 'preview', title: d.title || 'Untitled', price: +d.price || 0, cond: d.cond, cat: d.cat, km: 0.1, area: 'Wuse 2, within 3 km', exp, icon: d.icon || GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[ph] || d.photos[0] || 200, slots: d.slots || d.photos.map((h) => `sell-${d.draft}-${h}`), imgs: d.files ? d.photos.map((h) => d.files[h] && d.files[h].url).filter(Boolean) : d.imgs, seller: 'me', photos: n, nego: d.nego };
+  const it = { id: 'preview', title: d.title || 'Untitled', price: +d.price || 0, cond: d.cond, cat: d.cat, km: 0.1, area: GZ_ME.area.split(',')[0] + ', within 3 km', exp, icon: d.icon || GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[ph] || d.photos[0] || 200, slots: d.slots || d.photos.map((h) => `sell-${d.draft}-${h}`), imgs: d.files ? d.photos.map((h) => d.files[h] && d.files[h].url).filter(Boolean) : d.imgs, seller: 'me', photos: n, nego: d.nego };
   const onClick = (e) => { const p = e.target.closest('.gz-photo'); if (!p || n < 2) return; const r = p.getBoundingClientRect(); setPh((i) => (i + (e.clientX - r.left > r.width / 2 ? 1 : n - 1)) % n); };
   return <div style={{ position: 'relative', height, cursor: n > 1 ? 'pointer' : undefined }} onClick={onClick}><SwipeCard item={it} now={now} top drag={{ x: 0, y: 0, active: false }} photo={ph} /></div>;
 }
@@ -311,10 +311,11 @@ function SellScreen({ app }) {
   const [d, setD] = useState(gzBlank);
   const [stage, setStage] = useState('form');
   const [done, setDone] = useState(null);
+  useEffect(() => { document.querySelectorAll('.gz-body, .gzx-mscroll').forEach((el) => { el.scrollTop = 0; }); window.scrollTo(0, 0); }, [stage, !!done]);
   const up = (k, v) => setD((x) => ({ ...x, [k]: v }));
   const hues = [200, 40, 280, 140, 10];
   const icon = GZ_CAT_ICON[d.cat] || 'package';
-  const ready = d.photos.length && d.title.trim().length >= 3 && d.cat && +d.price >= GZ_MIN_PRICE && d.ok;
+  const ready = d.photos.length && d.title.trim().length >= 3 && d.cat && (d.why || '').trim().length >= 3 && +d.price >= GZ_MIN_PRICE && d.ok;
   const el = Math.floor((now - t0) / 1000);
   const fileRef = useRef(null);
   const [pubBusy, setPubBusy] = useState(false), [pubErr, setPubErr] = useState('');
@@ -358,7 +359,7 @@ function SellScreen({ app }) {
       <Header title="Review listing" sub="This is how buyers will see it" left={<button className="gz-iconbtn" onClick={() => setStage('form')} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
       <div style={{ padding: '4px 16px 0' }}><ListingPreview d={d} now={now} exp={now + 24 * GZ_H} /></div>
       <div className="gz-list" style={{ marginTop: 12 }}>
-        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Listing fee', gzNaira(gzFee(+d.price)) + ' if it sells'], ['You receive', gzNaira(+d.price - gzFee(+d.price))], ...(d.why ? [['Reason', d.why]] : []), ['Meetup', GZ_LIVE ? GZ_ME.area : 'Wuse 2, within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
+        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Reason for selling', (d.why || '').trim()], ...((d.desc || '').trim() ? [['Item details', d.desc.trim()]] : []), ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Listing fee', gzNaira(gzFee(+d.price)) + ' if it sells'], ['You receive', gzNaira(+d.price - gzFee(+d.price))], ['Meetup', GZ_ME.area.split(',')[0] + ', within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
           <div key={k} className="gz-li" style={{ padding: '12px 0' }}><span className="gz-sm gz-mute" style={{ width: 96 }}>{k}</span><span className="gz-sm" style={{ flex: 1, fontWeight: 600 }}>{v}</span></div>
         ))}
       </div>
@@ -410,13 +411,14 @@ function SellScreen({ app }) {
           <CategoryPicker value={d.cats || (d.cat ? [d.cat] : [])} onChange={(cs) => setD((x) => ({ ...x, cats: cs, cat: cs[0] || '' }))} /></div>
         <div className="gz-field"><span className="gz-label">Condition</span>
           <div className="gz-seg">{['New', 'Like new', 'Good', 'Fair', 'Old'].map((c) => <button key={c} className={d.cond === c ? 'on' : ''} onClick={() => up('cond', c)}>{c}</button>)}</div></div>
-        <div className="gz-field"><span className="gz-label">Reason for selling <span className="gz-mute" style={{ fontWeight: 400 }}>(optional)</span></span><input className="gz-input" placeholder="e.g. Moving house, upgraded" maxLength={80} value={d.why || ''} onChange={(e) => up('why', e.target.value.replace(/^\s+/, '').slice(0, 80))} /></div>
+        <div className="gz-field"><span className="gz-label">Reason for selling</span><input className="gz-input" placeholder="e.g. Moving house, upgraded" maxLength={80} value={d.why || ''} onChange={(e) => up('why', e.target.value.replace(/^\s+/, '').slice(0, 80))} /></div>
+        <div className="gz-field"><span className="gz-label">Item details <span className="gz-mute" style={{ fontWeight: 400 }}>(optional)</span></span><textarea className="gz-input" rows={4} style={{ height: 'auto', minHeight: 104, padding: '14px 16px', resize: 'vertical', lineHeight: 1.45, fontFamily: 'inherit' }} placeholder="Size, colour, what's included, any marks or faults" maxLength={500} value={d.desc || ''} onChange={(e) => up('desc', e.target.value.replace(/^\s+/, '').slice(0, 500))} /><div className="gz-cap gz-mute" style={{ textAlign: 'right' }}>{(d.desc || '').length}/500</div></div>
         <div className="gz-field"><span className="gz-label">Price</span>
           <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} placeholder="2,000" aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div><GzFeeBox price={d.price} />
           {d.cat && <div className="gz-cap gz-mute gz-row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}><Ic n="lightning" s={14} style={{ flexShrink: 0 }} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, letterSpacing: '-0.1px' }}>Similar Items nearby sold fastest at ₦20,000 to ₦60,000</span></div>}
           <div className="gz-between" style={{ alignItems: 'center', marginTop: 4 }}><span className="gz-sm">Open to offers</span><button className={'gz-toggle' + (d.nego ? ' on' : '')} onClick={() => up('nego', !d.nego)} aria-label="Open to offers"></button></div></div>
         <div className="gz-field"><span className="gz-label">Meetup</span>
-          <div className="gz-li" style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '14px 16px', border: 0 }}><Ic n="map-pin" s={20} /><span className="gz-sm" style={{ flex: 1 }}>Wuse 2, within 3 km</span><Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></div>
+          <div className="gz-li" style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '14px 16px', border: 0 }}><Ic n="map-pin" s={20} /><span className="gz-sm" style={{ flex: 1 }}>{GZ_ME.area.split(',')[0]}, within 3 km</span><Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></div>
           <div className="gz-row" style={{ flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>{['Today 9 am–12 pm', 'Today 12–4 pm', 'Tomorrow 9 am–12 pm', 'Tomorrow 12–4 pm'].map((w) => { const on = d.wins.includes(w), full = !on && d.wins.length >= 2; return <button key={w} className={'gz-chip' + (on ? ' on' : '')} aria-pressed={on} disabled={full} style={full ? { opacity: 0.4 } : undefined} onClick={() => up('wins', on ? d.wins.filter((x) => x !== w) : [...d.wins, w])}>{w}</button>; })}</div><div className="gz-cap gz-mute" style={{ marginTop: 8 }}>Pick up to 2. Meetups happen in daylight, between 9 am and 4 pm.</div></div>
         <button className="gz-row" role="checkbox" aria-checked={d.ok} style={{ alignItems: 'flex-start', gap: 12, textAlign: 'left', margin: '4px 0 24px' }} onClick={() => up('ok', !d.ok)}>
           <span className={'gz-check' + (d.ok ? ' on' : '')}>{d.ok && <Ic n="check" s={16} />}</span>
@@ -642,6 +644,7 @@ function ProfileScreen({ app }) {
       </div>
       <div style={{ padding: '0 16px 32px' }}>
         <button className="gz-btn outline block" style={{ color: 'var(--danger)' }} onClick={() => app.setSheet({ type: 'logout' })}><Ic n="sign-out" s={18} />Log out</button>
+        <button className="gz-btn ghost block" style={{ marginTop: 8, height: 44, fontSize: 14, color: 'var(--danger-text)' }} onClick={() => app.setSheet({ type: 'delete' })}>Delete account</button>
         <div className="gz-cap gz-mute" style={{ textAlign: 'center', marginTop: 12 }}>Swipas 1.0</div>
       </div>
     </div>

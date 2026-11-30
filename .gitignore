@@ -15,6 +15,7 @@ next-env.d.ts
 /public/app/app.js
 /public/app/app.css
 /public/app-live/
+/public/web-app/
 /public/offline/
 /public/offline.html
 /public/sw.js

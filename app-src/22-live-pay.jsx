@@ -14,18 +14,27 @@ function GzLogoSpin({ s = 18 }) {
 const gzBusy = (label) => <span className="gz-row" style={{ gap: 8, justifyContent: 'center' }}><GzLogoSpin />{label}</span>;
 
 /* ── Talking to the server ───────────────────────────────────────────────── */
-async function gzPayApi(path, body) {
+async function gzApi(path, body) {
   try {
     const { data } = await gzSb().auth.getSession();
     const token = data.session && data.session.access_token;
     if (!token) return { ok: false, error: 'unauthorized' };
-    const r = await fetch(GZ_API + '/api/pay/' + path, {
+    const r = await fetch(GZ_API + '/api/' + path, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return await r.json().catch(() => ({ ok: false, error: 'server_error' }));
   } catch (_) { return { ok: false, error: 'offline' }; }
+}
+const gzPayApi = (path, body) => gzApi('pay/' + path, body);
+
+/* ── Deleting the account (Google Play requires it; supabase/account-delete.sql) ── */
+const gzAccountCheck = () => gzApi('account/delete');
+async function gzAccountDelete() {
+  const r = await gzApi('account/delete', {});
+  if (r.ok) { try { await gzSb().auth.signOut(); } catch (_) {} gzLive.me = null; gzLive.profile = null; }
+  return r;
 }
 const GZ_PAY_ERR = {
   offline: 'No connection. Check your internet and try again.',
@@ -253,4 +262,4 @@ function PayoutSheet({ app, onExit }) {
   );
 }
 
-Object.assign(window, { GzLogoSpin, gzBusy, gzPayApi, gzPayErr, gzLivePayments, gzLiveEscrow, gzLiveWallet, LiveFund, LiveSellerPay, PayoutSheet });
+Object.assign(window, { GzLogoSpin, gzBusy, gzApi, gzPayApi, gzAccountCheck, gzAccountDelete, gzPayErr, gzLivePayments, gzLiveEscrow, gzLiveWallet, LiveFund, LiveSellerPay, PayoutSheet });

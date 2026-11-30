@@ -64,6 +64,15 @@ export const en = {
     address: ['Block 12, Police Estate,', 'Karsana South, Karsana, Abuja.'],
     links: { about: 'About', press: 'Press', safety: 'Safety centre', prohibited: 'Prohibited items', terms: 'Terms', privacy: 'Privacy' },
   },
+  del: {
+    title: 'Delete your Swipas account', lede: 'You can delete your Swipas account and its data at any time, from the app or by email. This page explains how, and what we delete and keep.', updated: '29 November 2026',
+    appH: 'Delete it in the app', appP: 'The quickest way. Your account is deleted straight away.',
+    steps: [['Open Swipas and go to Profile', 'Tap Profile in the bottom bar.'], ['Tap “Delete account”', 'It’s at the bottom, under Log out.'], ['Confirm', 'Tap “Delete my account”. You’re signed out and the account is gone.']],
+    mailH: 'Can’t use the app?', mailP: 'Email us from the address you sign in with and ask us to delete your account. We’ll confirm it’s you and delete it within 30 days.', mailBtn: 'Email support@swipas.com',
+    goneH: 'What we delete', gone: ['Your sign-in and profile (name, area, location, interests)', 'Your listings and their photos', 'Your offers and chats, for both you and the other person', 'Your saves and swipes', 'Your wallet history and saved bank details'],
+    keptH: 'What we keep, and for how long', kept: ['Records of payments you made or received (amount, reference and dates), with your name and account removed. Nigerian law requires businesses to keep financial records, so we keep these for up to 6 years.', 'Reports and safety notes about serious problems, if any, for as long as needed to keep people safe or meet a legal request.'],
+    waitH: 'When you’ll need to wait', waitP: 'If money is still in play, we ask you to sort it out first so nobody loses money: a deal with money held in escrow, a payout we still owe you, or credit left in your Swipas wallet. The app tells you which one, and we’re happy to help by email.',
+  },
   notFound: { h1: 'This page’s 24 hours are up.', sub: 'The link may be old, or the item already found a new owner. There’s plenty more live near you.', back: 'Back home', left: 'left', expired: 'Expired', sold: 'Sold' },
   common: { readStory: 'Read story', allNews: 'All news', moreNews: 'More news', latest: 'Latest news', showMore: 'See all stories', showLess: 'Show fewer stories', minRead: (n: number) => `${n} min read`, lastUpdated: (d: string) => `Last updated ${d}` },
   press: {

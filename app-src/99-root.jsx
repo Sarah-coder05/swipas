@@ -35,4 +35,17 @@ function WebRoot() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<WebRoot />);
+// app.swipas.com (the web build): the computer layout, signed in with real accounts.
+// "Keep me logged in" unticked: forget the sign-in once the browser has been closed.
+function gzxForgetTempSession() {
+  try {
+    if (localStorage.getItem('swipas-web-temp') === '1' && !sessionStorage.getItem('swipas-web-open')) {
+      localStorage.removeItem('swipas-app'); localStorage.removeItem('swipas-web-temp');
+    }
+  } catch (_) {}
+}
+if (GZ_WEB) gzxForgetTempSession();
+
+ReactDOM.createRoot(document.getElementById('root')).render(GZ_WEB
+  ? <SwipasApp web platform="web" start={GZ_WEB_Q.get('start') === 'login' ? 'login' : 'signup'} newUser />
+  : <WebRoot />);
