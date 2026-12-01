@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { LANGS, useLang, useT } from '@/lib/i18n';
-import { HatLogo, SantaHat, useDecember } from './SantaHat';
+import { HatLogo } from './SantaHat';
 
 /** Swipas social accounts: [icon, name, link]. */
 export const SOCIALS = [
@@ -88,7 +88,6 @@ export function GwFooter() {
 /** The big "Swipas" at the bottom. Its shine only runs while it's on screen (it repaints every frame). */
 function FootMark() {
   const ref = useRef<HTMLDivElement>(null);
-  const dec = useDecember();
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -102,7 +101,7 @@ function FootMark() {
         e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px');
         e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px');
       }}>
-        <span className="base"><span className="gzw-foot-s">S{dec && <SantaHat className="gzw-foot-hat" />}</span>wipas</span><span className="glow">Swipas</span>
+        <span className="base">Swipas</span><span className="glow">Swipas</span>
       </div>
   );
 }

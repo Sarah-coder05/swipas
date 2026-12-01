@@ -294,6 +294,4 @@ a{color:var(--link)}a:hover{color:var(--cobalt-400)}
 .gw-hatlogo{position:relative;display:inline-block;line-height:0;vertical-align:middle}
 .gw-hat{position:absolute;height:auto;transform:rotate(-14deg);transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(25,28,31,.18));animation:gwHatIn .6s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes gwHatIn{from{transform:translateY(-10px) rotate(-30deg);opacity:0}}
-.gzw-foot-s{position:relative;display:inline-block}
-.gzw-foot-hat{width:.62em;left:-.09em;top:-.24em}
 @media (prefers-reduced-motion:reduce){.gw-hat{animation:none}}
