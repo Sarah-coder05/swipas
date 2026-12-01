@@ -9,6 +9,7 @@ import { GwWaitlist } from './GwWaitlist';
 // import { GwVoices } from './GwVoices';
 import { GwFooter, GwLang } from './chrome';
 import { useT } from '@/lib/i18n';
+import { NavLogo } from './NavLogo';
 
 /** Scroll progress at which each chapter (hero + 5) becomes active. */
 const GW_AT = [0, 0.6, 1.95, 2.97, 3.97, 4.97];
@@ -172,7 +173,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
       <div className="gzw-navwrap">
         <NavBar
           style={{ background: 'transparent' }}
-          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" width={103} height={24} style={{ height: 24, width: 'auto', display: 'block' }} />}
+          brand={<NavLogo />}
           links={narrow ? [] : [T.nav.how, T.nav.sell]}
           cta={CTA}
           onCta={toEnd}

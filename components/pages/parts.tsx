@@ -8,6 +8,7 @@ import { GWP_LOOK, type Look } from '@/lib/pages-data';
 import { useT } from '@/lib/i18n';
 // Info-page styles load only on the info pages (not the homepage).
 import '@/app/styles/pages.css';
+import { NavLogo } from '../site/NavLogo';
 
 /** Website page frame: the top bar, the page, and the footer (`foot` swaps in a different one). */
 export function GwpShell({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
@@ -23,7 +24,7 @@ export function GwpShell({ children, foot }: { children: ReactNode; foot?: React
     <div className="gwp">
       <div className="gzw-navwrap">
         <NavBar
-          brand={<img src="/assets/swipas-logo.svg" alt="Swipas" width={103} height={24} style={{ height: 24, width: 'auto', display: 'block' }} />}
+          brand={<NavLogo />}
           links={narrow ? [] : [t.how, t.sell]}
           cta={t.join}
           onCta={() => home('#get')}
