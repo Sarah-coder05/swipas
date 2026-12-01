@@ -139,3 +139,19 @@ function Header({ title, left, right, sub }) {
   );
 }
 Object.assign(window, { useMyPhoto, gzSetMyPhoto, gzSlotId, useState, useEffect, useRef, useMemo, useCallback, Ic, useNow, gzTint, Photo, Thumb, Avatar, Left, SellerLine, Sheet, Toast, TabBar, Header, GZ_TABS });
+
+// The Swipas logo. Through December (Nigeria's date) it wears a Santa hat on the "S", like the website.
+const GZ_XMAS = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', month: 'numeric' }) === '12';
+function GzLogo({ h = 22, white, style }) {
+  return (
+    <span className="gz-logo" style={{ position: 'relative', display: 'inline-block', lineHeight: 0, ...style }}>
+      <img src={gzAsset(white ? 'assets/swipas-logo-white.svg' : 'assets/swipas-logo.svg')} alt="Swipas" style={{ height: h, width: 'auto', display: 'block' }} />
+      {GZ_XMAS && <svg className="gz-hat" viewBox="0 0 64 48" aria-hidden="true" focusable="false" style={{ width: h * 1.25, left: -h * 0.3, top: -h * 0.55 }}>
+        <path d="M7 36 C8 21 20 10 36 9 C46 8.5 54 11.5 57.5 16.5 C50 15.5 45 19 43.5 25 L45 35 Z" fill="#c92a37" />
+        <path d="M36 9 C46 8.5 54 11.5 57.5 16.5 C51 14 45 15 41 19 C40 14 38 11 36 9 Z" fill="#000" opacity=".14" />
+        <rect x="2" y="29.5" width="47" height="12" rx="6" transform="rotate(-6 25 35.5)" fill="#fff" stroke="#dedee6" strokeWidth="1" />
+        <circle cx="57.5" cy="17" r="6" fill="#fff" stroke="#dedee6" strokeWidth="1" />
+      </svg>}
+    </span>
+  );
+}

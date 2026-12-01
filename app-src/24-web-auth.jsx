@@ -151,7 +151,7 @@ function GzxAuth({ mode, setMode, invite, mobile, onDone }) {
           <span style={{ background: '#dfe6f8', width: '52%', height: '30vh', left: '-6%', top: '38vh', animationDelay: '-4s', animationDuration: '24s' }}></span>
           <span className="streak" style={{ left: '32%', top: '-10vh' }}></span>
         </div>
-        <img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 24, width: 'auto', alignSelf: 'flex-start' }} />
+        <GzLogo h={24} style={{ alignSelf: 'flex-start' }} />
         <div className="gzx-auth-fan"><OnbFan now={now} items={[GZ_ITEMS[3], GZ_ITEMS[6], GZ_ITEMS[4]]} /></div>
         <h1>Secondhand, sold by tomorrow.</h1>
         <p>Buy and sell pre-loved items with people near you.</p>
@@ -160,7 +160,7 @@ function GzxAuth({ mode, setMode, invite, mobile, onDone }) {
       <main className="gzx-auth-main">
         {mobile && <div className="gzx-dream gzx-dream-m" aria-hidden="true"><span style={{ background: '#c3d0f4', width: '80%', height: '34%', left: '-20%', top: '-10%' }}></span><span style={{ background: '#a9b2ee', width: '70%', height: '30%', right: '-22%', top: '-4%', animationDelay: '-7s', animationDuration: '26s' }}></span><span style={{ background: '#b7a6ea', width: '50%', height: '30%', left: '30%', top: '6%', animationDelay: '-13s', animationDuration: '30s' }}></span><span className="streak" style={{ left: '40%', top: '-10%', height: '50%' }}></span></div>}
         <div className="gzx-auth-top">
-          {step !== 'id' ? <button className="gzx-back" onClick={back}><Ic n="arrow-left" s={18} />Back</button> : mobile ? <img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 20, width: 'auto' }} /> : <span></span>}
+          {step !== 'id' ? <button className="gzx-back" onClick={back}><Ic n="arrow-left" s={18} />Back</button> : mobile ? <GzLogo h={20} /> : <span></span>}
           {step === 'id' && <button className="gz-btn outline" style={{ height: 40, padding: '0 18px', fontSize: 15 }} onClick={() => setMode(up ? 'login' : 'signup')}>{up ? 'Log in' : 'Sign up'}</button>}
         </div>
         <form key={mode + step} className="gzx-auth-form" onSubmit={(e) => { e.preventDefault(); if (ok && !busy) go(); }} noValidate>

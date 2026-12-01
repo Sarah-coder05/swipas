@@ -15,7 +15,7 @@ function GzxTopNav({ app, S, go, badges }) {
   const dot = app.notifs.some((n) => !n.read);
   return (
     <header className="gzx-nav">
-      <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><img src={gzAsset('assets/swipas-logo-white.svg')} alt="Swipas" /></button>
+      <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><GzLogo h={22} white /></button>
       <nav className="gzx-nav-links">{[['discover', 'Discover', 'compass'], ['saved', 'Saved', 'heart'], ['inbox', 'Inbox', 'chat-circle']].map(([k, l, ic]) => <button key={k} className={S.tab === k ? 'on' : ''} aria-current={S.tab === k ? 'page' : undefined} onClick={() => go(k)}><Ic n={ic} fill={S.tab === k} s={18} />{l}{badges[k] ? <span className="gzx-n">{badges[k]}</span> : null}</button>)}</nav>
       <div className="gzx-nav-r">
         
@@ -30,7 +30,7 @@ function GzxMobileTop({ app, go }) {
   const dot = app.notifs.some((n) => !n.read);
   return (
     <header className="gzx-mtop">
-      <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><img src={gzAsset('assets/swipas-logo-white.svg')} alt="Swipas" style={{ height: 20, width: 'auto' }} /></button>
+      <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><GzLogo h={20} white /></button>
       <button className="gzx-loc" onClick={() => app.setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={14} />{gzxLoc(app.f)}</button>
       <button className="gzx-icb" onClick={() => app.setNotifOpen(true)} aria-label="Notifications"><Ic n="bell" />{dot && <span className="dot"></span>}</button>
     </header>

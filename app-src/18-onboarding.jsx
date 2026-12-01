@@ -86,7 +86,7 @@ function Onboarding({ platform, onDone, invite }) {
   if (step === 0 && invite) {
     body = (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 24px' }}>
-        <img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 22, width: 'auto', display: 'block', marginBottom: 40 }} />
+        <GzLogo h={22} style={{ display: 'block', alignSelf: 'flex-start', marginBottom: 40 }} />
         <div style={{ animation: 'gzRise 420ms var(--ease-out) both' }}><Avatar name={Rf.name} size={64} /></div>
         <h1 className="gz-display" style={{ fontSize: 40, lineHeight: 1.05, letterSpacing: '-0.8px', margin: '20px 0 12px' }}>{Rf.first} invited you to Swipas</h1>
         <p className="gz-mute" style={{ margin: '0 0 28px', fontSize: 16, lineHeight: 1.5 }}>Join with {Rf.first}'s invite and you both get {rw} to spend on Swipas.</p>
@@ -102,7 +102,7 @@ function Onboarding({ platform, onDone, invite }) {
     body = (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 24px' }}>
         <OnbFan now={now} />
-        <img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 22, width: 'auto', display: 'block', marginTop: 28 }} />
+        <GzLogo h={22} style={{ display: 'block', alignSelf: 'flex-start', marginTop: 28 }} />
         <h1 className="gz-display" style={{ fontSize: 44, lineHeight: 1.05, letterSpacing: '-0.9px', margin: '6px 0 12px' }}>Post it. Gone by tomorrow.</h1>
         <p className="gz-mute" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>Buy and sell locally, today.</p>
       </div>

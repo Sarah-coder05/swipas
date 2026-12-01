@@ -340,7 +340,7 @@ function DiscoverScreen({ app }) {
         <span style={{ background: '#dfe6f8', width: 300, height: 140, left: -40, top: 190, animationDelay: '-3s' }}></span>
       </div>
       <div className="gz-head">
-        <div style={{ flex: 1, display: 'flex' }}><img src={gzAsset('assets/swipas-logo.svg')} alt="Swipas" style={{ height: 22, width: 'auto', display: 'block' }} /></div>
+        <div style={{ flex: 1, display: 'flex' }}><GzLogo h={22} /></div>
         <button className="gz-loc" onClick={() => setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={16} />{GZ_ME.area.split(',')[0]} · {gzKmLabel(f.km)}</button>
         <button className="gz-iconbtn" style={{ position: 'relative' }} onClick={() => setSheet({ type: 'filter' })} aria-label="Filters"><Ic n="sliders-horizontal" />{active ? <span className="gz-dot" style={{ top: 4, right: 4 }}>{active}</span> : null}</button>
       </div>

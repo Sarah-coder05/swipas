@@ -765,3 +765,7 @@ html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:h
 .gz-lsum-t.live .gz-display{color:var(--success)}
 /* Listing previews (review, edit, relist) aren't swiped, so a finger on them scrolls the page */
 .gz-lprev .gz-card{touch-action:pan-y}
+/* December: Santa hat on the logo (GzLogo in 05-ui.jsx) */
+.gz-hat{position:absolute;height:auto;transform:rotate(-14deg);transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(25,28,31,.18));animation:gzHatIn .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes gzHatIn{from{transform:translateY(-10px) rotate(-30deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gz-hat{animation:none}}
