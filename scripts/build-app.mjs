@@ -146,6 +146,7 @@ for (const f of ['favicon.ico']) if (existsSync(join(root, 'app', f))) cpSync(jo
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <title>Swipas</title>
 <meta name="description" content="Buy and sell secondhand with people near you in Abuja. Every listing lasts 24 hours.">

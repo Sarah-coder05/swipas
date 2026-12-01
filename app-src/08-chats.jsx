@@ -302,7 +302,7 @@ function ListingPreview({ d, now, exp, height = 500 }) {
   useEffect(() => { if (n < 2) return; const t = setTimeout(() => setPh((i) => (i + 1) % n), 5000); return () => clearTimeout(t); }, [ph, n]);
   const it = { id: 'preview', title: d.title || 'Untitled', price: +d.price || 0, cond: d.cond, cat: d.cat, km: 0.1, area: GZ_ME.area.split(',')[0] + ', within 3 km', exp, icon: d.icon || GZ_CAT_ICON[d.cat] || 'package', hue: d.photos[ph] || d.photos[0] || 200, slots: d.slots || d.photos.map((h) => `sell-${d.draft}-${h}`), imgs: d.files ? d.photos.map((h) => d.files[h] && d.files[h].url).filter(Boolean) : d.imgs, seller: 'me', photos: n, nego: d.nego };
   const onClick = (e) => { const p = e.target.closest('.gz-photo'); if (!p || n < 2) return; const r = p.getBoundingClientRect(); setPh((i) => (i + (e.clientX - r.left > r.width / 2 ? 1 : n - 1)) % n); };
-  return <div style={{ position: 'relative', height, cursor: n > 1 ? 'pointer' : undefined }} onClick={onClick}><SwipeCard item={it} now={now} top drag={{ x: 0, y: 0, active: false }} photo={ph} /></div>;
+  return <div className="gz-lprev" style={{ position: 'relative', height, cursor: n > 1 ? 'pointer' : undefined }} onClick={onClick}><SwipeCard item={it} now={now} top drag={{ x: 0, y: 0, active: false }} photo={ph} /></div>;
 }
 
 function SellScreen({ app }) {

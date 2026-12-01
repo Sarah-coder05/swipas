@@ -763,3 +763,5 @@ html,body{background:var(--canvas-light);min-height:100%}a{color:var(--link)}a:h
 .gz-km-hint i{color:var(--ink);flex-shrink:0}
 .gz-lsum-t.live{background:color-mix(in oklch,var(--success) 12%,white)}
 .gz-lsum-t.live .gz-display{color:var(--success)}
+/* Listing previews (review, edit, relist) aren't swiped, so a finger on them scrolls the page */
+.gz-lprev .gz-card{touch-action:pan-y}

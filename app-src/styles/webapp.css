@@ -1,4 +1,5 @@
 /* Swipas on a computer (app.swipas.com, design 12). Web build only. */
+:root{color-scheme:only light}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;font-family:var(--font-body);font-size:var(--body-md-size);line-height:var(--body-md-lh);letter-spacing:var(--body-md-ls);color:var(--text-primary);background:var(--canvas-light);-webkit-font-smoothing:antialiased}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
