@@ -7,6 +7,7 @@ import { gwCl, gwEi, gwEo, gwSeg } from '@/lib/anim';
 import { Avatar, Header, Ic, Left, Photo, Sheet, TabBar, Thumb, useNow } from '../ui';
 import { DetailSheet, SwipeCard } from '../discover';
 import { IOSStatusBar } from './IOSStatusBar';
+import { HatLogo } from '../site/SantaHat';
 
 const GW_DESK = gzFind('desk');
 const GW_DECK = ['chair', 'bike', 'desk', 'tv', 'books'].map(gzFind);
@@ -73,7 +74,7 @@ function GwDiscover({ p, now }: { p: number; now: number }) {
         <span style={{ background: '#dfe6f8', width: 300, height: 140, left: -40, top: 190, animationDelay: '-3s' }}></span>
       </div>
       <div className="gz-head">
-        <div style={{ flex: 1, display: 'flex' }}><img src="/assets/swipas-logo.svg" alt="Swipas" width={94} height={22} style={{ height: 22, width: 'auto', display: 'block' }} /></div>
+        <div style={{ flex: 1, display: 'flex' }}><HatLogo h={22} /></div>
         <span className="gz-loc"><Ic n="map-pin" fill s={16} />Wuse 2 · 5 km</span>
         <span className="gz-iconbtn"><Ic n="sliders-horizontal" /></span>
       </div>

@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { LANGS, useLang, useT } from '@/lib/i18n';
+import { HatLogo, SantaHat, useDecember } from './SantaHat';
 
 /** Swipas social accounts: [icon, name, link]. */
 export const SOCIALS = [
@@ -65,7 +66,7 @@ export function GwFooter() {
             e.preventDefault();
             if (location.hash) history.replaceState(null, '', '/');
             scrollTo({ top: 0, behavior: 'smooth' });
-          }}><img src="/assets/swipas-logo-white.svg" alt="Swipas" width={146} height={34} style={{ height: 34, width: 'auto', display: 'block' }} /></Link>
+          }}><HatLogo h={34} white /></Link>
           <p className="gzw-foot-legal">{t.foot.tag}</p>
           <div className="gzw-foot-copy">{t.foot.copy}</div>
         </div>
@@ -87,6 +88,7 @@ export function GwFooter() {
 /** The big "Swipas" at the bottom. Its shine only runs while it's on screen (it repaints every frame). */
 function FootMark() {
   const ref = useRef<HTMLDivElement>(null);
+  const dec = useDecember();
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -100,7 +102,7 @@ function FootMark() {
         e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px');
         e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px');
       }}>
-        <span className="base">Swipas</span><span className="glow">Swipas</span>
+        <span className="base"><span className="gzw-foot-s">S{dec && <SantaHat className="gzw-foot-hat" />}</span>wipas</span><span className="glow">Swipas</span>
       </div>
   );
 }

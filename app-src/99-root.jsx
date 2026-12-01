@@ -22,7 +22,7 @@ function WebRoot() {
   return (
     <div className="gz-web-stage">
       <aside className="gz-web-side">
-        <a href="/" className="gz-web-logo" aria-label="Swipas home"><img src="/assets/swipas-logo.svg" alt="Swipas" /></a>
+        <a href="/" className="gz-web-logo" aria-label="Swipas home"><GzLogo h={28} /></a>
         <h1>Nearby deals in 24 hrs.</h1>
         <p>This is a preview of the Swipas app with sample listings. Swipe, make offers and explore every screen. Nothing you do here is real.</p>
         <p className="gz-web-tip"><i className="ph ph-device-mobile"></i><span>Open <b>swipas.com/app</b> on your phone for the full-screen version.</span></p>

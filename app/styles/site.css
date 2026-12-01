@@ -290,8 +290,10 @@ a{color:var(--link)}a:hover{color:var(--cobalt-400)}
 @media (min-width:901px){.gzw .gzw-inner{max-width:1680px;padding-left:clamp(24px,4vw,72px);padding-right:clamp(24px,4vw,72px);gap:clamp(40px,5vw,96px)}.gzw-copycol{max-width:none;min-width:0}}.gzw-copycol{container-type:inline-size}
 .gzw h1.gzw-word{font-size:min(112px,15cqi)}
 @media (max-width:900px){.gzw h1.gzw-word{font-size:min(48px,15cqi)}}@media (max-width:560px){.gzw h1.gzw-word{font-size:min(40px,15cqi)}}
-/* Top-bar logo; in December it wears a Santa hat on the "S" (components/site/NavLogo.tsx) */
-.gw-navlogo{position:relative;display:block}
-.gw-hat{position:absolute;left:-7px;top:-13px;width:30px;height:auto;transform:rotate(-14deg);transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(25,28,31,.18));animation:gwHatIn .6s cubic-bezier(.3,1.5,.5,1) both}
+/* December: Santa hat on every Swipas logo (components/site/SantaHat.tsx) */
+.gw-hatlogo{position:relative;display:inline-block;line-height:0;vertical-align:middle}
+.gw-hat{position:absolute;height:auto;transform:rotate(-14deg);transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(25,28,31,.18));animation:gwHatIn .6s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes gwHatIn{from{transform:translateY(-10px) rotate(-30deg);opacity:0}}
+.gzw-foot-s{position:relative;display:inline-block}
+.gzw-foot-hat{width:.62em;left:-.09em;top:-.24em}
 @media (prefers-reduced-motion:reduce){.gw-hat{animation:none}}

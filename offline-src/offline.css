@@ -79,7 +79,8 @@ button{font:inherit;color:inherit}
 .of-mc-front em{position:absolute;left:6px;bottom:6px;font:600 13px var(--font-body,Inter),sans-serif;font-style:normal;background:#fff;border-radius:999px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .of-mc-back{transform:rotateY(180deg);background:radial-gradient(120% 90% at 20% 0%,#6b70ff 0%,#494fdf 55%,#3a40c4 100%);border:3px solid #fff;outline:1px solid var(--hair);display:flex;align-items:center;justify-content:center;color:#fff}
 .of-mc-back::before{content:"";position:absolute;width:140%;height:40%;left:-20%;top:30%;background:rgba(255,255,255,.12);transform:rotate(-24deg);border-radius:999px}
-.of-mc-logo{position:relative;width:62%;max-height:40%;object-fit:contain;pointer-events:none}
+.of-mc-logo{position:relative;width:62%;line-height:0;pointer-events:none}
+.of-mc-logo img{width:100%;height:auto;display:block}
 .of-mc-24{position:absolute;right:8px;top:8px;font:600 11px var(--font-body,Inter),sans-serif;background:#fff;color:#494fdf;border-radius:999px;padding:2px 5px}
 .of-mc.is-matched .of-mc-front{outline:3px solid #428619}
 .of-mc.is-pop .of-mc-in{animation:of-matchpop .5s var(--bounce)}
@@ -91,3 +92,8 @@ button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* Keep clear of the phone's status bar and home indicator. */
 .of-narrow{padding-top:max(64px,calc(env(safe-area-inset-top) + 40px));padding-bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px))}
+/* December: Santa hat on the logo */
+.of-navlogo{position:relative;display:block}
+.of-hat{position:absolute;height:auto;transform:rotate(-14deg);transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(25,28,31,.18))}
+.of-hat.nav{width:30px;left:-7px;top:-13px}
+.of-hat.card{width:29%;left:-7%;top:0;transform:translateY(-58%) rotate(-14deg)}

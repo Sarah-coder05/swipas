@@ -11,6 +11,7 @@ import { Press } from './Press';
 import { Payments } from './Payments';
 import { Toast, useToast } from './ui';
 import { LoadingBlock, LogoSpin } from '../LogoSpin';
+import { HatLogo } from '../site/SantaHat';
 
 type Tab = 'sellers' | 'waitlist' | 'payments' | 'press' | 'team';
 
@@ -70,7 +71,7 @@ function Login() {
   return (
     <div className="login">
       <div className="login-card">
-        <img src="/assets/swipas-logo.svg" alt="Swipas" />
+        <HatLogo h={26} />
         {step === 'email' ? (
           <>
             <div style={{ display: 'grid', gap: 8 }}>
@@ -199,7 +200,7 @@ function Workspace({ email }: { email: string }) {
     <>
       <header className="nav">
         <div className="nav-in">
-          <a className="brand" href="/admin"><img src="/assets/swipas-logo.svg" alt="Swipas" /><span>Admin</span></a>
+          <a className="brand" href="/admin"><HatLogo h={22} /><span>Admin</span></a>
           <nav className="tabs" aria-label="Admin sections">
             {tabs.includes('sellers') && <button className="tab" aria-current={shown === 'sellers' ? 'page' : undefined} onClick={() => setTab('sellers')}>Sellers{sellers && <span className="n">{sellers.length}</span>}</button>}
             {tabs.includes('waitlist') && <button className="tab" aria-current={shown === 'waitlist' ? 'page' : undefined} onClick={() => setTab('waitlist')}>Waitlist{signups && <span className="n">{signups.length}</span>}</button>}

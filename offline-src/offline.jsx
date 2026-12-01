@@ -24,6 +24,19 @@ const OF_ITEMS = [
 const ofNaira = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
 const ofImg = (k) => `/assets/listings/${k}.jpg`;
 const OF_LOGO = '/assets/swipas-logo-white.svg';
+// December: a Santa hat on the logo, like the website and app (Nigeria's date).
+const OF_XMAS = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', month: 'numeric' }) === '12';
+function OfHat({ className }) {
+  if (!OF_XMAS) return null;
+  return (
+    <svg className={'of-hat ' + className} viewBox="0 0 64 48" aria-hidden="true" focusable="false">
+      <path d="M7 36 C8 21 20 10 36 9 C46 8.5 54 11.5 57.5 16.5 C50 15.5 45 19 43.5 25 L45 35 Z" fill="#c92a37" />
+      <path d="M36 9 C46 8.5 54 11.5 57.5 16.5 C51 14 45 15 41 19 C40 14 38 11 36 9 Z" fill="#000" opacity=".14" />
+      <rect x="2" y="29.5" width="47" height="12" rx="6" transform="rotate(-6 25 35.5)" fill="#fff" stroke="#dedee6" strokeWidth="1" />
+      <circle cx="57.5" cy="17" r="6" fill="#fff" stroke="#dedee6" strokeWidth="1" />
+    </svg>
+  );
+}
 const OF_RETRY = 8;
 
 /** true if www.swipas.com answers within 6 seconds. */
@@ -156,7 +169,7 @@ function OfMatch() {
             <button key={round + '-' + c.id} className={'of-mc' + (up(c) ? ' is-up' : '') + (matched ? ' is-matched' : '') + (pop && pop.k === c.k ? ' is-pop' : '')}
               style={{ left: `calc(${col} * (100% + 12px) / ${COLS})`, top: `calc(${row} * (100% + 12px) / ${ROWS})`, '--d': (i * 0.03) + 's' }} onClick={() => flip(c)} aria-label={up(c) ? c.title : 'Hidden card'}>
               <span className="of-mc-in">
-                <span className="of-mc-back"><img className="of-mc-logo" src={OF_LOGO} alt="Swipas" draggable="false" /><span className="of-mc-24">24h</span></span>
+                <span className="of-mc-back"><span className="of-mc-logo"><img src={OF_LOGO} alt="Swipas" draggable="false" /><OfHat className="card" /></span><span className="of-mc-24">24h</span></span>
                 <span className="of-mc-front"><img src={ofImg(c.img)} alt="" draggable="false" /><em>{ofNaira(c.price)}</em></span>
               </span>
             </button>
@@ -182,7 +195,7 @@ function OfflineView() {
   const on = conn.status === 'online';
   return (
     <div className="of-web">
-      <div className="of-site-nav"><img src={OF_LOGO} alt="Swipas" /><span className={'of-net ' + (on ? 'ok' : '')}>{on ? 'Online' : 'Offline'}</span></div>
+      <div className="of-site-nav"><span className="of-navlogo"><img src={OF_LOGO} alt="Swipas" /><OfHat className="nav" /></span><span className={'of-net ' + (on ? 'ok' : '')}>{on ? 'Online' : 'Offline'}</span></div>
       {view}
     </div>
   );

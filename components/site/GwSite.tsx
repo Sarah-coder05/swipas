@@ -9,7 +9,7 @@ import { GwWaitlist } from './GwWaitlist';
 // import { GwVoices } from './GwVoices';
 import { GwFooter, GwLang } from './chrome';
 import { useT } from '@/lib/i18n';
-import { NavLogo } from './NavLogo';
+import { HatLogo } from './SantaHat';
 
 /** Scroll progress at which each chapter (hero + 5) becomes active. */
 const GW_AT = [0, 0.6, 1.95, 2.97, 3.97, 4.97];
@@ -173,7 +173,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
       <div className="gzw-navwrap">
         <NavBar
           style={{ background: 'transparent' }}
-          brand={<NavLogo />}
+          brand={<HatLogo h={24} />}
           links={narrow ? [] : [T.nav.how, T.nav.sell]}
           cta={CTA}
           onCta={toEnd}
