@@ -5,11 +5,20 @@ import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_URL } from './supabase-config';
+import { pz, pzCancelled, pzCompleted, pzConfigured, pzFind, pzFunded, pzUuid } from './pandascrow';
 
 const PAYSTACK = 'https://api.paystack.co';
 
-/** Set in Vercel: PAYSTACK_SECRET_KEY (sk_test_… while testing) and SUPABASE_SECRET_KEY. */
-export const payConfigured = () => !!process.env.PAYSTACK_SECRET_KEY && !!process.env.SUPABASE_SECRET_KEY;
+/**
+ * Who holds the money for new payments. Pandascrow as soon as its keys are in Vercel
+ * (lib/pandascrow.ts); until then the older Paystack escrow (PAYSTACK_SECRET_KEY).
+ * Payments already started keep the method they were made with.
+ */
+export const payProvider = (): 'pandascrow' | 'paystack' | null =>
+  pzConfigured() ? 'pandascrow' : process.env.PAYSTACK_SECRET_KEY ? 'paystack' : null;
+
+/** Set in Vercel: SUPABASE_SECRET_KEY, plus the Pandascrow keys (or PAYSTACK_SECRET_KEY). */
+export const payConfigured = () => !!process.env.SUPABASE_SECRET_KEY && payProvider() !== null;
 
 let admin: SupabaseClient | null = null;
 /** Supabase with the secret key: can call the payment functions. Never send it to a browser. */
@@ -118,11 +127,42 @@ export async function payout(paymentId: string) {
 /** Releases payments whose 24 hours after handover are up, then pays those sellers. */
 export async function autoRelease() {
   const cutoff = new Date(Date.now() - 24 * 3600e3).toISOString();
-  const { data } = await db().from('payments').select('id,amount').eq('status', 'held').not('handed_over_at', 'is', null).lte('handed_over_at', cutoff).limit(50);
+  // Pandascrow deals are released by the buyer's code, or by Pandascrow itself.
+  const { data } = await db().from('payments').select('id,amount').eq('status', 'held').neq('method', 'pandascrow').not('handed_over_at', 'is', null).lte('handed_over_at', cutoff).limit(50);
   let n = 0;
   for (const p of (data ?? []) as { id: string; amount: number }[]) {
     const { error } = await db().rpc('pay_release', { p_user: null, p_payment: p.id, p_amount: p.amount, p_by: 'auto' });
     if (!error) { n++; await payout(p.id); }
   }
   return n;
+}
+
+/* ── Pandascrow ───────────────────────────────────────────────────────────── */
+type PzRow = { id: string; status: string; method: string; amount: number; pz_escrow_id: number | null };
+
+/**
+ * Brings one Pandascrow payment up to date with Pandascrow: money arrived, released (by the
+ * buyer's code, Pandascrow's inspection period or a dispute decision) or refunded.
+ * Never trusts a webhook on its own: it always reads the escrow from Pandascrow first.
+ */
+export async function pzSync(paymentId: string) {
+  const { data: p } = await db().from('payments').select('id,status,method,amount,pz_escrow_id').eq('id', paymentId).maybeSingle<PzRow>();
+  if (!p || p.method !== 'pandascrow' || !p.pz_escrow_id) return null;
+  const e = await pzFind(p.pz_escrow_id);
+  let status = p.status;
+
+  if ((status === 'pending' || status === 'expired') && pzFunded(e.status) && e.amount >= p.amount) {
+    const { data: now } = await db().rpc('pay_pz_paid', { p_payment: p.id }).single<{ status: string }>();
+    status = now?.status ?? status;
+    // Paid a checkout we had replaced while another payment already holds the money: give it back.
+    if (status === 'expired') await pz().request('POST', '/escrow/cancel', {}, { uuid: pzUuid(), escrow_id: String(p.pz_escrow_id), reason: 'Paid twice for the same deal' }).catch(() => {});
+  }
+  if ((status === 'held' || status === 'disputed') && pzCompleted(e.status)) {
+    await db().rpc('pay_release', { p_user: null, p_payment: p.id, p_amount: p.amount, p_by: status === 'disputed' ? 'admin' : 'auto' });
+    status = 'released';
+  } else if ((status === 'held' || status === 'disputed') && pzCancelled(e.status)) {
+    await db().rpc('pay_refund', { p_user: null, p_payment: p.id, p_by: 'admin', p_reason: '' });
+    status = 'refunded';
+  }
+  return { status, escrow: e };
 }

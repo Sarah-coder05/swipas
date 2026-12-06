@@ -20,6 +20,7 @@
     "@tiptap/react": "3.32.2",
     "@tiptap/starter-kit": "3.32.2",
     "next": "16.4.6",
+    "pandascrow": "1.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sanitize-html": "2.18.1"

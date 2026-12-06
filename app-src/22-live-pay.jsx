@@ -1,6 +1,6 @@
-// Live payments (phone app only, like 21-live.jsx): escrow with Paystack, the Swipas wallet for
-// refunds, and the seller's payout bank account. The server routes are /api/pay/* and the money
-// rules are in supabase/payments-setup.sql.
+// Live payments (like 21-live.jsx): escrow held by Pandascrow (or Paystack for the older setup,
+// with the Swipas wallet for its refunds), and the seller's payout bank account. The server
+// routes are /api/pay/*; the money rules are in supabase/payments-setup.sql and pandascrow.sql.
 
 /** The Swipas loader, sized for buttons. */
 function GzLogoSpin({ s = 18 }) {
@@ -29,6 +29,27 @@ async function gzApi(path, body) {
 }
 const gzPayApi = (path, body) => gzApi('pay/' + path, body);
 
+/** Who holds the money for new payments: 'pandascrow', 'paystack' or null (not switched on). */
+let gzPayProv = null;
+function gzPayProvider() {
+  if (!gzPayProv) gzPayProv = fetch(GZ_API + '/api/pay/config').then((r) => r.json()).then((j) => j.provider || null).catch(() => { gzPayProv = null; return null; });
+  return gzPayProv;
+}
+function useGzPayProvider() {
+  const [p, setP] = useState(undefined);
+  useEffect(() => { let on = true; gzPayProvider().then((x) => on && setP(x)); return () => { on = false; }; }, []);
+  return p;
+}
+/** The signed-in person's payout bank account ({ account_name, bank_name }), or null. */
+function useGzMyBank(tick) {
+  const [b, setB] = useState(undefined);
+  useEffect(() => {
+    const me = gzLive.me; if (!me) { setB(null); return; }
+    gzSb().from('payout_accounts').select('account_name,bank_name').eq('user_id', me.id).maybeSingle().then(({ data }) => setB(data || null));
+  }, [tick]);
+  return b;
+}
+
 /* ── Deleting the account (Google Play requires it; supabase/account-delete.sql) ── */
 const gzAccountCheck = () => gzApi('account/delete');
 async function gzAccountDelete() {
@@ -48,6 +69,11 @@ const GZ_PAY_ERR = {
   bad_amount: 'That amount isn’t allowed.',
   account_not_found: 'We couldn’t find that account. Check the number and bank.',
   paystack_error: 'Paystack didn’t answer. Try again in a minute.',
+  provider_error: 'The payment service didn’t answer. Try again in a minute.',
+  seller_no_bank: 'The seller hasn’t added a bank account yet, so they can’t be paid. We’ve shown them how. Try again soon.',
+  bad_code: 'That code isn’t right. Check the latest email from Pandascrow and try again.',
+  update_app: 'Payments have changed. Update Swipas and try again.',
+  pandascrow_handles: 'Pandascrow is handling this one. Follow it in the Pandascrow dashboard.',
 };
 const gzPayErr = (r) => GZ_PAY_ERR[r && r.error] || 'That didn’t go through. Try again.';
 
@@ -63,7 +89,7 @@ async function gzLivePayments(offerIds) {
   // A Paystack checkout still waiting: ask the server to check with Paystack (the chat updates
   // by itself when the payment changes).
   Object.values(by).forEach((p) => {
-    if (p.status === 'pending' && p.method === 'paystack' && !gzPayChecked[p.reference]) {
+    if (p.status === 'pending' && (p.method === 'paystack' || p.method === 'pandascrow') && !gzPayChecked[p.reference]) {
       gzPayChecked[p.reference] = true;
       gzPayApi('status?ref=' + encodeURIComponent(p.reference));
     }
@@ -76,7 +102,7 @@ const gzPayRecent = (p) => Date.now() - Date.parse(p.created_at) < 15 * 60e3;
 /** The shape the chat screens already use for escrow (t.escrow). */
 function gzLiveEscrow(p) {
   if (!p) return null;
-  if (p.status === 'pending') return p.method === 'paystack' && gzPayRecent(p) ? { id: p.id, amt: p.amount, ref: p.reference, method: p.method, state: 'confirming' } : null;
+  if (p.status === 'pending') return p.method !== 'wallet' && gzPayRecent(p) ? { id: p.id, amt: p.amount, ref: p.reference, method: p.method, state: 'confirming' } : null;
   return {
     id: p.id, amt: p.amount, ref: p.reference, method: p.method,
     state: { held: 'held', disputed: 'disputed', released: 'released', refunded: 'refunded' }[p.status],
@@ -138,18 +164,24 @@ async function gzWaitHeld(ref) {
 // The meetup is only booked once the money is secured; the seller hears about both together.
 function LiveFund({ app, t, it, s, meet, onExit }) {
   const fn = s.name.split(' ')[0], amt = t.deal, m = meet || t.meet, bal = app.wallet.bal, canW = bal >= amt;
+  const prov = useGzPayProvider(), pzd = prov === 'pandascrow';
   const [step, setStep] = useState('intro'), [method, setMethod] = useState(canW ? 'wallet' : 'paystack'), [err, setErr] = useState(''), [ref, setRef] = useState('');
+  useEffect(() => { if (pzd) setMethod('pandascrow'); }, [pzd]);
   const order = ['intro', 'method', 'done'], i = Math.max(0, order.indexOf(step === 'working' ? 'method' : step));
   const prog = i / 2, sub = step === 'done' ? '' : (i + 1) + ' of 2';
-  const METHODS = [
+  const METHODS = pzd ? [
+    { k: 'pandascrow', t: 'Card, bank transfer or USSD', d: 'Secure checkout by Pandascrow, a licensed escrow service', icon: 'credit-card' },
+  ] : [
     { k: 'paystack', t: 'Card, bank transfer or USSD', d: 'Secure checkout by Paystack', icon: 'credit-card' },
     { k: 'wallet', t: 'Swipas wallet', d: canW ? `Balance ${gzNaira(bal)}` : `Balance ${gzNaira(bal)}. Not enough for this`, icon: 'wallet', off: !canW },
   ];
   async function go() {
     setErr(''); setStep('working');
-    const r = await gzPayApi('start', { offerId: t.id, method, spot: m && m.spot, when: m && m.when });
+    const r = await gzPayApi('start', { offerId: t.id, method, spot: m && m.spot, when: m && m.when, web: !!GZ_WEB });
     if (!r.ok) { setErr(gzPayErr(r)); setStep('method'); return; }
     if (r.reference) setRef(r.reference);
+    // Pandascrow's checkout is its own page; it comes back to /pay/done, then to Swipas.
+    if (method === 'pandascrow') { location.href = r.url; return; }
     if (method === 'paystack') {
       const res = await gzPaystackPopup(r.accessCode, r.url);
       if (res === 'away') return;
@@ -169,13 +201,13 @@ function LiveFund({ app, t, it, s, meet, onExit }) {
         <div className="gz-display" style={{ fontSize: 20 }}>{gzNaira(amt)}</div>
       </div>
       <EscrowSteps at={0} />
-      <div className="gz-row gz-cap" style={{ gap: 8, marginTop: 20, alignItems: 'flex-start', ...acctCard, padding: 14 }}><Ic n="wallet" s={18} style={{ flexShrink: 0 }} /><span>If the item isn't right or {fn} doesn't show, you walk away and the full {gzNaira(amt)} goes to your Swipas wallet, ready for your next buy.</span></div>
+      <div className="gz-row gz-cap" style={{ gap: 8, marginTop: 20, alignItems: 'flex-start', ...acctCard, padding: 14 }}><Ic n={pzd ? 'shield-check' : 'wallet'} s={18} style={{ flexShrink: 0 }} /><span>{pzd ? `Your money is held by Pandascrow, a licensed escrow service, not by ${fn} or Swipas. If the item isn't right or ${fn} doesn't show, you walk away and Pandascrow refunds you.` : `If the item isn't right or ${fn} doesn't show, you walk away and the full ${gzNaira(amt)} goes to your Swipas wallet, ready for your next buy.`}</span></div>
     </FlowShell>
   );
   if (step === 'method' || step === 'working') return (
     <FlowShell app={app} title="How do you want to pay?" sub={sub} prog={prog} onBack={() => step === 'method' && setStep('intro')}
-      foot={<button className="gz-btn primary block" disabled={step === 'working'} onClick={go}>{step === 'working' ? gzBusy('Securing') : `Secure ${gzNaira(amt)}`}</button>}>
-      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>The money goes to Swipas escrow, not to {fn}.</p>
+      foot={<button className="gz-btn primary block" disabled={step === 'working' || prov === undefined} onClick={go}>{step === 'working' ? gzBusy(pzd ? 'Opening checkout' : 'Securing') : `Secure ${gzNaira(amt)}`}</button>}>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{pzd ? `The money is held by Pandascrow, not by ${fn}. Pandascrow's fee is added at checkout.` : `The money goes to Swipas escrow, not to ${fn}.`}</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {METHODS.map((x) => (
           <button key={x.k} className={'gz-opt' + (method === x.k ? ' on' : '')} disabled={x.off || step === 'working'} style={x.off ? { opacity: 0.5 } : undefined} onClick={() => !x.off && setMethod(x.k)}>
@@ -186,7 +218,7 @@ function LiveFund({ app, t, it, s, meet, onExit }) {
         ))}
       </div>
       {err && <div className="gz-cap" role="alert" style={{ color: 'var(--danger-text)', marginTop: 16 }}>{err}</div>}
-      <div className="gz-row gz-cap gz-mute" style={{ justifyContent: 'center', gap: 6, marginTop: 20 }}><Ic n="lock-simple" s={14} />Card details go to Paystack, never to Swipas</div>
+      <div className="gz-row gz-cap gz-mute" style={{ justifyContent: 'center', gap: 6, marginTop: 20 }}><Ic n="lock-simple" s={14} />Card details go to {pzd ? 'Pandascrow' : 'Paystack'}, never to Swipas</div>
     </FlowShell>
   );
   return (
@@ -201,26 +233,32 @@ function LiveFund({ app, t, it, s, meet, onExit }) {
 
 /* ── Seller: what's happening with the money ─────────────────────────────── */
 function LiveSellerPay({ app, t, s }) {
-  const fn = s.name.split(' ')[0], e = t.escrow;
-  const [busy, setBusy] = useState(false), [bank, setBank] = useState(false), [off, setOff] = useState(false);
+  const fn = s.name.split(' ')[0], e = t.escrow, pzd = e ? e.method === 'pandascrow' : false;
+  const [busy, setBusy] = useState(false), [bank, setBank] = useState(false), [off, setOff] = useState(false), [tick, setTick] = useState(0);
+  const prov = useGzPayProvider(), myBank = useGzMyBank(tick);
+  const needBank = prov === 'pandascrow' && myBank === null && t.raw === 'accepted' && (!e || e.state === 'confirming');
   const call = async (path, body, ok) => { setBusy(true); const r = await gzPayApi(path, body); setBusy(false); app.toast(r.ok ? { msg: ok, icon: 'check-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' }); app.liveOffers(); return r.ok; };
   const box = { display: 'flex', flexDirection: 'column', gap: 10, padding: 14, borderRadius: 16, background: 'var(--surface-soft)', marginTop: 8 };
   let body;
-  if ((!e || e.state === 'confirming') && t.raw === 'accepted') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}>{e ? <GzLogoSpin s={18} /> : <Ic n="clock" s={18} style={{ flexShrink: 0 }} />}<span>{e ? `${fn} is paying ${gzNaira(e.amt)} now. Paystack is confirming it.` : `Waiting for ${fn} to secure the payment in escrow.`} Don't hand anything over until you see "secured" here.</span></div>;
+  if (needBank) body = <>
+    <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}><Ic n="bank" s={18} style={{ flexShrink: 0 }} /><span>Add the bank account you want to be paid into. {fn} can't pay into escrow until you do.</span></div>
+    <button className="gz-btn primary" onClick={() => setBank(true)}>Add bank account</button>
+  </>;
+  else if ((!e || e.state === 'confirming') && t.raw === 'accepted') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}>{e ? <GzLogoSpin s={18} /> : <Ic n="clock" s={18} style={{ flexShrink: 0 }} />}<span>{e ? `${fn} is paying ${gzNaira(e.amt)} now. It's being confirmed.` : `Waiting for ${fn} to secure the payment in escrow.`} Don't hand anything over until you see "secured" here.</span></div>;
   else if (e && e.state === 'held') body = <>
-    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.amt)} secured in escrow</div><div className="gz-cap gz-mute">{e.handedOver ? `You handed it over. ${fn} has until ${new Date(e.handedOver + 864e5).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} to release it or report a problem, then it's released to you automatically.` : `${fn} checks the item at the meetup and releases it to you. You get ${gzNaira(e.amt - gzFee(e.amt))} after the Swipas fee.`}</div></div></div>
-    {!e.handedOver && <button className="gz-btn primary" disabled={busy} onClick={() => call('handover', { paymentId: e.id }, `Done. ${fn} has 24 hours to release it or report a problem.`)}>I've handed it over</button>}
+    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="shield-check" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.amt)} secured in escrow</div><div className="gz-cap gz-mute">{pzd ? (e.handedOver ? `You handed it over. ${fn} releases it with the code Pandascrow emailed them. If they report a problem, Pandascrow looks into it.` : `Held by Pandascrow. ${fn} checks the item at the meetup and releases it to you.${e.sellerGets ? ` You get ${gzNaira(e.sellerGets)} after fees, straight to your bank.` : ''}`) : e.handedOver ? `You handed it over. ${fn} has until ${new Date(e.handedOver + 864e5).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} to release it or report a problem, then it's released to you automatically.` : `${fn} checks the item at the meetup and releases it to you. You get ${gzNaira(e.amt - gzFee(e.amt))} after the Swipas fee.`}</div></div></div>
+    {!e.handedOver && <button className="gz-btn primary" disabled={busy} onClick={() => call('handover', { paymentId: e.id }, pzd ? `Done. ${fn} can now release the payment.` : `Done. ${fn} has 24 hours to release it or report a problem.`)}>I've handed it over</button>}
     {!e.handedOver && (off
-      ? <div className="gz-row" style={{ gap: 8 }}><button className="gz-btn outline" style={{ flex: 1 }} onClick={() => setOff(false)}>Keep the deal</button><button className="gz-btn" style={{ flex: 1, color: 'var(--danger-text)' }} disabled={busy} onClick={() => call('refund', { paymentId: e.id, reason: 'Seller called it off' }, `Deal called off. ${fn}'s money is back in their wallet.`)}>Call it off</button></div>
+      ? <div className="gz-row" style={{ gap: 8 }}><button className="gz-btn outline" style={{ flex: 1 }} onClick={() => setOff(false)}>Keep the deal</button><button className="gz-btn" style={{ flex: 1, color: 'var(--danger-text)' }} disabled={busy} onClick={() => call('refund', { paymentId: e.id, reason: 'Seller called it off' }, pzd ? `Deal called off. Pandascrow is refunding ${fn}.` : `Deal called off. ${fn}'s money is back in their wallet.`)}>Call it off</button></div>
       : <button className="gz-sm" style={{ textDecoration: 'underline', padding: 4, color: 'var(--text-secondary)' }} onClick={() => setOff(true)}>Can't make it? Call off the deal</button>)}
   </>;
-  else if (e && e.state === 'disputed') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}><Ic n="shield-warning" s={18} style={{ flexShrink: 0 }} /><span>{fn} reported a problem. The money stays in escrow while Swipas support looks into it. We'll message you.</span></div>;
+  else if (e && e.state === 'disputed') body = <div className="gz-row gz-cap" style={{ gap: 8, alignItems: 'flex-start' }}><Ic n="shield-warning" s={18} style={{ flexShrink: 0 }} /><span>{fn} reported a problem. The money stays in escrow while {pzd ? 'Pandascrow' : 'Swipas support'} looks into it. {pzd ? 'Pandascrow will email you.' : "We'll message you."}</span></div>;
   else if (e && e.state === 'released') body = <>
-    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="hand-coins" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.sellerGets)} is yours</div><div className="gz-cap gz-mute">{e.payout === 'paid' ? 'Paid to your bank account.' : e.payout === 'waiting_account' ? 'Add your bank account and we’ll pay it straight in.' : e.payout === 'failed' ? 'The bank transfer didn’t go through. Check your bank details, or contact support.' : 'On its way to your bank account.'} ({gzNaira(e.released)} minus the {gzNaira(e.fee || gzFee(e.released))} Swipas fee)</div></div></div>
+    <div className="gz-row" style={{ gap: 10, alignItems: 'flex-start' }}><Ic n="hand-coins" fill s={20} style={{ color: 'var(--success)', flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{gzNaira(e.sellerGets)} is yours</div><div className="gz-cap gz-mute">{e.payout === 'paid' ? 'Paid to your bank account.' : e.payout === 'waiting_account' ? 'Add your bank account and we’ll pay it straight in.' : e.payout === 'failed' ? 'The bank transfer didn’t go through. Check your bank details, or contact support.' : 'On its way to your bank account.'} {pzd ? `(${gzNaira(e.released)} minus ${gzNaira(e.fee || 0)} in fees)` : `(${gzNaira(e.released)} minus the ${gzNaira(e.fee || gzFee(e.released))} Swipas fee)`}</div></div></div>
     {(e.payout === 'waiting_account' || e.payout === 'failed') && <button className="gz-btn primary" onClick={() => setBank(true)}>{e.payout === 'failed' ? 'Check bank details' : 'Add bank account'}</button>}
   </>;
   else return null;
-  return <div style={box}>{body}{bank && <PayoutSheet app={app} onExit={() => setBank(false)} />}</div>;
+  return <div style={box}>{body}{bank && <PayoutSheet app={app} onExit={() => { setBank(false); setTick((x) => x + 1); }} />}</div>;
 }
 
 /* ── Seller: payout bank account ─────────────────────────────────────────── */
@@ -243,7 +281,7 @@ function PayoutSheet({ app, onExit }) {
     <FlowShell app={app} title="Where should we pay you?" sub="" prog={0.5} onBack={onExit}
       foot={name ? <button className="gz-btn primary block" disabled={busy} onClick={save}>{busy ? gzBusy('Saving') : `Yes, pay ${name.split(' ')[0]}`}</button>
         : <button className="gz-btn primary block" disabled={busy || !code || num.length !== 10} onClick={check}>{busy ? gzBusy('Checking') : 'Check account'}</button>}>
-      <p className="gz-mute" style={{ margin: '0 0 16px', fontSize: 15 }}>Sales are paid to this account by Paystack. It must be in your own name.</p>
+      <p className="gz-mute" style={{ margin: '0 0 16px', fontSize: 15 }}>Your sales are paid straight into this account. It must be in your own name.</p>
       <label className="gz-cap gz-mute" htmlFor="pbacct">Account number</label>
       <input id="pbacct" className="gz-input" inputMode="numeric" maxLength={10} value={num} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10 digits" style={{ margin: '6px 0 16px' }} />
       <label className="gz-cap gz-mute" htmlFor="pbq">Bank</label>
@@ -262,4 +300,4 @@ function PayoutSheet({ app, onExit }) {
   );
 }
 
-Object.assign(window, { GzLogoSpin, gzBusy, gzApi, gzPayApi, gzAccountCheck, gzAccountDelete, gzPayErr, gzLivePayments, gzLiveEscrow, gzLiveWallet, LiveFund, LiveSellerPay, PayoutSheet });
+Object.assign(window, { GzLogoSpin, gzBusy, gzApi, gzPayApi, gzPayProvider, useGzPayProvider, useGzMyBank, gzAccountCheck, gzAccountDelete, gzPayErr, gzLivePayments, gzLiveEscrow, gzLiveWallet, LiveFund, LiveSellerPay, PayoutSheet });

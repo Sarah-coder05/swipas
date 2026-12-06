@@ -20,6 +20,9 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { /* checked below */ }
   const id = typeof body.paymentId === 'string' ? body.paymentId : '';
   if (!id) return reply({ ok: false, error: 'bad_request' }, 400);
+  // Pandascrow holds that money and settles its own disputes; Swipas can't move it from here.
+  const { data: m } = await db().from('payments').select('method').eq('id', id).maybeSingle();
+  if (m?.method === 'pandascrow') return reply({ ok: false, error: 'pandascrow_handles' }, 400);
 
   if (body.action === 'release') {
     const { data: p } = await db().from('payments').select('amount').eq('id', id).maybeSingle();
