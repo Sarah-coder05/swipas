@@ -16,7 +16,8 @@ export async function GET(req: Request) {
     try {
       const d = await pz().bank.banks();
       const list = (Array.isArray(d) ? d : Array.isArray(d.banks) ? d.banks : Array.isArray(d.data) ? d.data : []) as Record<string, unknown>[];
-      banks = list.map((b) => ({ name: String(b.name ?? b.bank_name ?? ''), code: String(b.code ?? b.bank_code ?? '') })).filter((b) => b.name && b.code);
+      // Pandascrow: { banks: [{ bankName, bankCode, nibssBankCode }] }
+      banks = list.map((b) => ({ name: String(b.bankName ?? b.name ?? b.bank_name ?? '').trim(), code: String(b.bankCode ?? b.code ?? b.bank_code ?? '') })).filter((b) => b.name && b.code);
     } catch (err) { console.error('pandascrow banks', pzMessage(err)); return reply(req, { ok: false, error: 'provider_error' }, 502); }
   } else {
     const r = await paystack<{ name: string; code: string; active: boolean }[]>('/bank?country=nigeria&currency=NGN&perPage=200');

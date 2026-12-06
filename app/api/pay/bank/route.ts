@@ -10,9 +10,11 @@ export const OPTIONS = preflight;
 async function lookUp(bankCode: string, accountNumber: string): Promise<{ name: string; bank: string } | null | 'error'> {
   if (payProvider() === 'pandascrow') {
     try {
+      // Pandascrow: { account: { number, bank, name, … } }
       const d = await pz().bank.validate(pzUuid(), bankCode, accountNumber);
-      const name = String(d.account_name ?? d.accountName ?? d.name ?? '').trim();
-      return name ? { name, bank: String(d.bank_name ?? d.bankName ?? '') } : null;
+      const a = (d.account ?? d) as Record<string, unknown>;
+      const name = String(a.name ?? a.account_name ?? a.accountName ?? '').trim();
+      return name ? { name, bank: '' } : null;
     } catch (err) {
       const m = pzMessage(err);
       if (/not found|invalid|could not|unable/i.test(m)) return null;
@@ -42,7 +44,8 @@ export async function POST(req: Request) {
     if (!bankName) {
       const d = await pz().bank.banks().catch(() => []);
       const list = (Array.isArray(d) ? d : Array.isArray(d.banks) ? d.banks : []) as Record<string, unknown>[];
-      bankName = String(list.find((b) => String(b.code ?? b.bank_code) === bankCode)?.name ?? list.find((b) => String(b.code ?? b.bank_code) === bankCode)?.bank_name ?? bankCode);
+      const hit = list.find((b) => String(b.bankCode ?? b.code ?? b.bank_code) === bankCode);
+      bankName = String(hit?.bankName ?? hit?.name ?? hit?.bank_name ?? bankCode).trim();
     }
   } else {
     const banks = await paystack<{ name: string; code: string }[]>('/bank?country=nigeria&currency=NGN&perPage=200');
