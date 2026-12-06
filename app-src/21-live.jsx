@@ -228,7 +228,9 @@ async function gzLiveOffers() {
     const unread = list.filter((m) => m.sender_id !== me.id && (!seen[o.id] || m.created_at > seen[o.id])).length;
     const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null, escrow = gzLiveEscrow(pays[o.id]);
     // Pay into escrow to book (design 10): a meetup only counts once the money is secured.
-    const booked = !!(meet && escrow && ['held', 'disputed', 'confirming'].includes(escrow.state));
+    // Booked only once the money is actually secured. A checkout still being paid (or abandoned
+    // on Pandascrow's page) leaves the offer at "accepted", with a "confirming" note.
+    const booked = !!(meet && escrow && ['held', 'disputed'].includes(escrow.state));
     const buyerSt = { pending: 'pending', countered: 'countered', accepted: booked ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
     threads.push({
       id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,

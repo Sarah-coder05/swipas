@@ -73,6 +73,7 @@ const GZ_PAY_ERR = {
   seller_no_bank: 'The seller hasn’t added a bank account yet, so they can’t be paid. We’ve shown them how. Try again soon.',
   bad_code: 'That code isn’t right. Check the latest email from Pandascrow and try again.',
   update_app: 'Payments have changed. Update Swipas and try again.',
+  own_email: 'This email is the one Swipas uses with Pandascrow, so it can’t be the buyer. Buy from an account with a different email.',
   pandascrow_handles: 'Pandascrow is handling this one. Follow it in the Pandascrow dashboard.',
 };
 const gzPayErr = (r) => GZ_PAY_ERR[r && r.error] || 'That didn’t go through. Try again.';
@@ -178,7 +179,8 @@ function LiveFund({ app, t, it, s, meet, onExit }) {
   async function go() {
     setErr(''); setStep('working');
     const r = await gzPayApi('start', { offerId: t.id, method, spot: m && m.spot, when: m && m.when, web: !!GZ_WEB });
-    if (!r.ok) { setErr(gzPayErr(r)); setStep('method'); return; }
+    // A refused start may still have left a payment row for a moment: refresh so nobody sees it as paying.
+    if (!r.ok) { setErr(gzPayErr(r)); setStep('method'); app.liveOffers(); return; }
     if (r.reference) setRef(r.reference);
     // Pandascrow's checkout is its own page; it comes back to /pay/done, then to Swipas.
     if (method === 'pandascrow') { location.href = r.url; return; }

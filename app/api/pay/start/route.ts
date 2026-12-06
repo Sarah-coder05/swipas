@@ -70,8 +70,10 @@ export async function POST(req: Request) {
       return reply(req, { ok: true, paymentId: pay.id, reference, url: made.payment_url, buyerPays: e?.buyerPays ?? pay.amount });
     } catch (err) {
       await db().from('payments').update({ status: 'expired', updated_at: new Date().toISOString() }).eq('id', pay.id);
-      console.error('pandascrow create', pzMessage(err));
-      return reply(req, { ok: false, error: 'provider_error' }, 502);
+      const m = pzMessage(err);
+      console.error('pandascrow create', m);
+      // The Pandascrow account owner can't be the buyer in their own escrow (only happens when testing).
+      return reply(req, { ok: false, error: /own email/i.test(m) ? 'own_email' : 'provider_error' }, 502);
     }
   }
 
