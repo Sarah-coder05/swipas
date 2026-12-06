@@ -110,7 +110,20 @@ function ThreadView({ app, t }) {
   const buyer = t.role !== 'seller', wins = it.windows && it.windows.length ? it.windows : ['Today 12–4 pm', 'Tomorrow 12–4 pm'];
   const [busy, setBusy] = useState(false);
   const act = (a, extra, msg) => { setBusy(true); app.liveAct(t.id, a, extra, msg).then(() => setBusy(false)); };
-  const [spot, setSpot] = useState(0), [win, setWin] = useState(0), [draft, setDraft] = useState(''), [stars, setStars] = useState(0);
+  const [spot, setSpot] = useState(0), [win, setWin] = useState(0), [draft, setDraft] = useState(''), [stars, setStars] = useState(t.myStars || 0);
+  useEffect(() => { if (t.myStars) setStars(t.myStars); }, [t.myStars]);
+  // Live: saved once, then locked ("Thanks for rating").
+  const rate = async (n) => {
+    if (!t.live) { setStars(n); return; }
+    if (t.myStars || busy) return;
+    setStars(n); setBusy(true);
+    const r = await gzLiveRate(t.id, t.seller, n);
+    setBusy(false);
+    if (!r.ok) { setStars(0); toast({ msg: r.msg, icon: 'warning-circle' }); return; }
+    toast({ msg: `Thanks. You gave ${s.name.split(' ')[0]} ${n} ${n === 1 ? 'star' : 'stars'}.`, icon: 'star' });
+    app.liveOffers();
+  };
+  const rated = t.live ? !!t.myStars : !!stars;
   const end = useRef(null), inp = useRef(null), [reply, setReply] = useState(null);
   useEffect(() => { if (end.current) end.current.parentNode.scrollTop = 1e5; }, [t.msgs.length, t.status]);
   const startReply = (m) => { setReply(m); if (inp.current) inp.current.focus(); };
@@ -187,9 +200,9 @@ function ThreadView({ app, t }) {
         )}
         {t.status === 'done' && (
           <div className="gz-offer" style={{ marginTop: 8, alignItems: 'center', textAlign: 'center' }}>
-            <div style={{ fontWeight: 600 }}>{stars ? 'Thanks for rating' : `How was your meetup with ${s.name.split(' ')[0]}?`}</div>
+            <div style={{ fontWeight: 600 }}>{rated ? 'Thanks for rating' : `How was your meetup with ${s.name.split(' ')[0]}?`}</div>
             {t.paid && <button className="gz-btn outline" style={{ height: 40, fontSize: 14, padding: '0 16px', order: 3 }} onClick={() => app.setReceipt(gzBuyReceipt(t, it, s))}><Ic n="receipt" s={16} />View receipt</button>}
-            <div className="gz-row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setStars(n)} aria-label={n + ' stars'} style={{ fontSize: 32, color: n <= stars ? 'var(--ink)' : 'var(--ash)' }}><Ic n="star" fill={n <= stars} /></button>)}</div>
+            <div className="gz-row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => rate(n)} disabled={t.live && (rated || busy)} aria-label={n + ' stars'} style={{ fontSize: 32, color: n <= stars ? 'var(--ink)' : 'var(--ash)' }}><Ic n="star" fill={n <= stars} /></button>)}</div>
           </div>
         )}
         <div ref={end}></div>
@@ -630,7 +643,7 @@ function ProfileScreen({ app }) {
         <button className="gz-iconbtn" style={{ position: 'absolute', top: 8, right: 8 }} onClick={() => app.setNotifOpen(true)} aria-label="Notifications"><Ic n="bell" />{app.notifs.some((n) => !n.read) ? <span style={{ position: 'absolute', top: 8, right: 9, width: 9, height: 9, borderRadius: '50%', background: 'var(--danger)', border: '2px solid var(--white)' }}></span> : null}</button>
         <ProfilePhoto app={app} />
         <div className="gz-row gz-display" style={{ fontSize: 24, gap: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} /></div>
-        <div className="gz-sm gz-mute">{GZ_ME.area} · {GZ_ME.rating} rating · {GZ_ME.sales} sales</div>
+        <div className="gz-sm gz-mute">{GZ_ME.area} · {gzRatingText(GZ_ME)}</div>
       </div>
       <ListingsSummary app={app} />
       <div className="gz-between" style={{ alignItems: 'baseline', margin: '24px 16px 8px' }}><span className="gz-display" style={{ fontSize: 20 }}>Sales history</span><button className="gz-sm" style={{ fontWeight: 600 }} onClick={() => app.setHistory(true)}>See all</button></div>

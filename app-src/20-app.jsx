@@ -239,6 +239,25 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     if (r && r.reward && !GZ_LIVE) { setAcctState((s) => ({ ...s, boundTo: GZ_REFERRER.short })); walletTx('topup', r.reward, 'Referral reward', { method: 'Referral reward · ' + GZ_REFERRER.short }); toast({ msg: gzNaira(r.reward) + ' referral credit added to your wallet', icon: 'gift' }); }
   };
   app.goBack = () => setTab(prevTab.current && prevTab.current !== tab ? prevTab.current : 'discover');
+  // Android's back button: one step back, like tapping the Back (or close) button on screen.
+  const backNow = useRef(null);
+  backNow.current = () => {
+    const shown = (el) => el && el.getClientRects().length > 0 && !el.disabled;
+    const sheets = [...document.querySelectorAll('.gz-sheet')];
+    const sheet = sheets[sheets.length - 1];
+    if (sheet) { const x = sheet.querySelector('.gz-grab, [aria-label="Close"]'); if (x) { x.click(); return; } }
+    const btns = [...document.querySelectorAll('.gz [aria-label="Back"], .gz [aria-label="Close"]')].filter(shown);
+    if (btns.length) { btns[btns.length - 1].click(); return; }
+    if (tab !== 'discover') { app.goBack(); return; }
+    const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (A) A.minimizeApp ? A.minimizeApp() : A.exitApp();
+  };
+  useEffect(() => {
+    const A = !web && window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android' && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (!A) return;
+    const h = A.addListener('backButton', () => backNow.current());
+    return () => { Promise.resolve(h).then((x) => x && x.remove && x.remove()); };
+  }, []);
   if (GZ_WEB && web) return <WebShell app={app} S={{ start, tab, setTab, sheet, th, listMgr, history, acct, notifOpen, receipt, listingId, relistId, editId, shareId, t, onToastAct, toggleSave, sendOffer, submitReport, filterFn, onb, setOnb, ceo, setCeo, unread, seenSaved, setSeenSaved, invite, newUser, liveReady, onbDone, signedOut }} />;
   return (
     <div className={'gz ' + platform}>

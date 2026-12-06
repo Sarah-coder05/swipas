@@ -55,10 +55,16 @@ function SellerLine({ s, compact }) {
           {s.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--blue-link)' }} />}
           {s.pro && <span className="gz-badge" style={{ height: 18, fontSize: 11, padding: '0 6px' }}>Pro</span>}
         </div>
-        {!compact && <div className="gz-cap gz-mute">{s.rating ? `${s.rating} rating · ${s.sales} sales · ${s.reply}` : 'New on Swipas'}</div>}
+        {!compact && <div className="gz-cap gz-mute">{gzRatingText(s) + (s.rating && s.reply ? ' · ' + s.reply : '')}</div>}
       </div>
     </div>
   );
+}
+/** "4.8 rating · 3 sales", or "New on Swipas" before anyone has rated them. */
+function gzRatingText(p) {
+  if (!p) return 'New on Swipas';
+  const sales = p.sales ? `${p.sales} ${p.sales === 1 ? 'sale' : 'sales'}` : '';
+  return p.rating ? `${p.rating} rating${sales ? ' · ' + sales : ''}` : 'New on Swipas' + (sales ? ' · ' + sales : '');
 }
 function Sheet({ onClose, children, title, stack }) {
   const sh = useRef(null), sc = useRef(null), body = useRef(null), g = useRef(null), drag = useRef(false), [out, setOut] = useState(false);

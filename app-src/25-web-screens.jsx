@@ -277,7 +277,7 @@ function GzxProfile({ app, S, mobile }) {
         <div className="gzx-pcard">
           <div className="gz web gzx-inline gzx-portal"><ProfilePhoto app={app} /></div>
           <div className="gzx-disp" style={{ fontSize: 24, display: 'flex', gap: 6, alignItems: 'center', marginTop: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} /></div>
-          <div className="gzx-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>{GZ_ME.area} · <Ic n="star" fill s={14} style={{ color: '#ec7e00' }} />{GZ_ME.rating} rating · {GZ_ME.sales} sales</div>
+          <div className="gzx-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>{GZ_ME.area} · {GZ_ME.rating ? <Ic n="star" fill s={14} style={{ color: '#ec7e00' }} /> : null}{gzRatingText(GZ_ME)}</div>
         </div>
         <div className="gzx-menu">{menu.map(([i, l, v, k]) => <button key={k} onClick={() => app.setAcct(k)}><Ic n={i} s={22} />{l}{v ? <span className="v">{v}</span> : <span className="v"></span>}<Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></button>)}</div>
         <button className="gz-btn outline block" style={{ color: 'var(--danger)', marginTop: 16 }} onClick={() => app.setSheet({ type: 'logout' })}><Ic n="sign-out" s={18} />Log out</button>
