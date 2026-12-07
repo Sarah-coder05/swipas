@@ -85,7 +85,7 @@ function ShareListingSheet({ app, m, onClose }) {
 function ListingMoreSheet({ app, m, offers, onClose }) {
   const { now } = app, exp = m.exp <= now, live = !exp && !m.sold;
   const views = m.views || 0, saves = m.saves || 0, rate = views ? Math.round(saves / views * 100) : 0;
-  const stats = GZ_LIVE ? [['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers']] : [['eye', views, 'Views'], ['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers'], ['percent', rate + '%', 'Save rate']];
+  const stats = [['eye', views, 'Views'], ['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers'], ['percent', rate + '%', 'Save rate']];
   const acts = [
     live && ['pencil-simple', 'Edit listing', 'Timer keeps running', () => { onClose(); app.setEditId(m.id); }],
     exp && !m.sold && ['arrow-clockwise', 'Relist', 'Live for another 24 hours', () => { onClose(); app.setListing(null); app.setRelist(m.id); }],

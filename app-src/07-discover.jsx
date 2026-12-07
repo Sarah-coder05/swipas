@@ -68,6 +68,8 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
   const st = useRef(null);
   const top = items[0], next = items[1];
   useEffect(() => setPhoto(0), [top && top.id]);
+  // The card on top has been seen: counts as a view for the seller.
+  useEffect(() => { if (GZ_LIVE && top) gzLiveView(top.id); }, [top && top.id]);
   useEffect(() => { if (!top || top.photos < 2 || drag.active || fly) return; const t = setTimeout(() => setPhoto((p) => (p + 1) % top.photos), 3000); return () => clearTimeout(t); }, [photo, top && top.id, drag.active, fly]);
   const reset = () => setDrag({ x: 0, y: 0, active: false });
   const busy = useRef(false);
@@ -155,6 +157,7 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
 }
 
 function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport, onShare }) {
+  useEffect(() => { if (GZ_LIVE && item && item.seller !== 'me') gzLiveView(item.id); }, [item && item.id]);
   const [ph, setPh] = useState(0);
   useEffect(() => { if (item.photos < 2) return; const t = setTimeout(() => setPh((p) => (p + 1) % item.photos), 5000); return () => clearTimeout(t); }, [ph, item.photos]);
   const s = GZ_SELLERS[item.seller];

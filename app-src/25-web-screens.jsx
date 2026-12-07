@@ -147,6 +147,7 @@ function GzxGallery({ it }) {
 }
 
 function GzxDetail({ it, app, S, mobile }) {
+  useEffect(() => { if (GZ_LIVE && it && it.seller !== 'me') gzLiveView(it.id); }, [it && it.id]);
   const now = app.now, s = GZ_SELLERS[it.seller], ms = it.exp - now, exp = ms <= 0, warn = !exp && ms < 3 * GZ_H;
   const sv = app.saved.includes(it.id), th = app.threads.find((t) => t.itemId === it.id);
   const close = () => app.setSheet(null);
@@ -257,7 +258,7 @@ function GzxListRow({ m, app }) {
     <div className="gzx-lr">
       <Thumb item={m} size={56} dim={!live && !m.sold} />
       <div style={{ minWidth: 0 }}><div className="gzx-ttl">{m.title}</div><div className="gzx-meta">{gzNaira(m.price)} · <span style={{ color: m.exp <= now && !m.sold ? 'var(--danger-text)' : undefined }}>{st}</span></div></div>
-      <div className="st gzx-meta">{GZ_LIVE ? '' : `${m.views || 0} views · ${m.saves || 0} saves`}</div>
+      <div className="st gzx-meta">{`${m.views || 0} views · ${m.saves || 0} saves`}</div>
       <div className="acts">
         {live && <button className="gz-btn ghost gzx-sm-btn" onClick={() => app.setListing(m.id)}>Offers{o ? <span className="gzx-n">{o}</span> : null}</button>}
         {!live && !m.sold && <button className="gz-btn primary gzx-sm-btn" onClick={() => app.setRelist(m.id)}>Relist</button>}

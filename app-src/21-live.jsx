@@ -164,6 +164,13 @@ async function gzLiveSaved() {
   await gzLiveStats(items.map((i) => i.seller));
   return items.map((i) => i.id);
 }
+/** Counts one view of someone else's listing (once per person; supabase/listing-stats.sql). */
+const gzViewed = new Set();
+function gzLiveView(id) {
+  if (!gzLive.me || !id || gzViewed.has(id)) return;
+  gzViewed.add(id);
+  gzSb().rpc('record_view', { p_listing: id }).then(({ error }) => { if (error) gzViewed.delete(id); });
+}
 function gzLiveSwipe(id, action) {
   const me = gzLive.me; if (!me) return;
   gzSb().from('swipes').upsert({ user_id: me.id, listing_id: id, action }, { ignoreDuplicates: true }).then(() => {});
@@ -217,12 +224,14 @@ async function gzLivePublish(d) {
 }
 async function gzLiveMine() {
   const me = gzLive.me; if (!me) return [];
-  const [{ data }, { data: sv }] = await Promise.all([
+  const [{ data }, st] = await Promise.all([
     gzSb().from('listings').select('*').eq('seller_id', me.id).neq('status', 'removed').order('created_at', { ascending: false }).limit(100),
-    gzSb().rpc('my_listing_saves'),
+    gzSb().rpc('my_listing_stats'),
   ]);
-  const saves = Object.fromEntries((sv || []).map((r) => [r.listing_id, r.saves]));
-  const items = (data || []).map((r) => ({ ...gzLiveItem(r, true), views: 0, offers: 0, saves: saves[r.id] || 0, sold: r.status === 'sold' ? r.price : undefined }));
+  // Views, saves and offers per listing (supabase/listing-stats.sql); saves only if that isn't set up yet.
+  const rows = st.error ? ((await gzSb().rpc('my_listing_saves')).data || []).map((r) => ({ listing_id: r.listing_id, saves: r.saves })) : st.data || [];
+  const by = Object.fromEntries(rows.map((r) => [r.listing_id, r]));
+  const items = (data || []).map((r) => { const n = by[r.id] || {}; return { ...gzLiveItem(r, true), views: Number(n.views) || 0, offers: Number(n.offers) || 0, saves: Number(n.saves) || 0, sold: r.status === 'sold' ? r.price : undefined }; });
   gzLiveRemember(items);
   return items;
 }
@@ -334,4 +343,4 @@ function gzLiveWatch(onChange) {
 }
 
 Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen, gzLiveRate, gzLiveStats, SellerReviews });
-Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveEditListing });
+Object.assign(window, { gzLiveView, gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveEditListing });
