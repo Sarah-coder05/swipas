@@ -182,7 +182,7 @@ function DetailSheet({ item, now, onClose, onOffer, onSave, saved, onReport, onS
       <div className="gz-row gz-sm" style={{ marginTop: 6 }}><Ic n="map-pin" s={18} />{item.area}</div>
       <div className="gz-cap gz-mute" style={{ marginTop: 2, marginLeft: 26 }}>Exact public spot is agreed after reservation</div>
       <div className="gz-row" style={{ flexWrap: 'wrap', gap: 6, marginTop: 10 }}>{item.windows.map((w) => <span key={w} className="gz-badge">{w}</span>)}</div>
-      <div style={{ background: 'rgba(25,28,31,.05)', borderRadius: 20, padding: 16, marginTop: 20 }}><SellerLine s={s} /></div>
+      <div style={{ background: 'rgba(25,28,31,.05)', borderRadius: 20, padding: 16, marginTop: 20 }}><SellerLine s={s} />{GZ_LIVE && s && s.id && s.id !== 'me' && <SellerReviews id={s.id} />}</div>
       <button className="gz-row gz-cap gz-mute" style={{ justifyContent: 'center', margin: '8px auto 0', gap: 6, height: 44, padding: '0 12px' }} onClick={() => onReport && onReport(item)}><Ic n="flag" s={14} />Report this listing</button>
       <div className="gz-row" style={{ position: 'sticky', bottom: -32, zIndex: 2, margin: '12px -20px -32px', padding: '12px 20px 34px', background: 'var(--white)', borderTop: '1px solid var(--hairline-light)' }}>
         <button className="gz-btn outline" style={{ height: 56, width: 56, padding: 0 }} onClick={() => onSave(item)} aria-label="Save"><Ic n="heart" fill={saved} s={22} /></button>

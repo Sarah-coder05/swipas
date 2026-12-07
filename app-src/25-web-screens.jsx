@@ -171,7 +171,7 @@ function GzxDetail({ it, app, S, mobile }) {
           {it.why && <div><h3>Reason for selling</h3><p>{it.why}</p></div>}
           {it.desc && <div><h3>Item details</h3><p>{it.desc}</p></div>}
           {it.windows && it.windows.length > 0 && <div><h3>Meetup times</h3><div className="gzx-wins">{it.windows.map((w) => <span key={w}><Ic n="calendar-blank" s={14} />{w}</span>)}</div></div>}
-          <div style={{ padding: '16px 0', borderTop: '1px solid var(--hairline-light)', borderBottom: '1px solid var(--hairline-light)' }}><SellerLine s={s} /></div>
+          <div style={{ padding: '16px 0', borderTop: '1px solid var(--hairline-light)', borderBottom: '1px solid var(--hairline-light)' }}><SellerLine s={s} />{GZ_LIVE && s && s.id && s.id !== 'me' && <SellerReviews id={s.id} />}</div>
           <div className="gzx-note"><Ic n="shield-check" fill s={22} style={{ flexShrink: 0, color: 'var(--success, #428619)' }} /><span>Pay through Swipas. Your money is held in escrow until you've inspected the item at the meetup.</span></div>
           <div className="gz-row" style={{ gap: 20, flexWrap: 'wrap' }}>
             <button className="gzx-link" onClick={() => app.setSheet({ type: 'report', item: it })}><Ic n="flag" s={16} /><span>Report listing</span></button>

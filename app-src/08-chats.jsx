@@ -111,19 +111,23 @@ function ThreadView({ app, t }) {
   const [busy, setBusy] = useState(false);
   const act = (a, extra, msg) => { setBusy(true); app.liveAct(t.id, a, extra, msg).then(() => setBusy(false)); };
   const [spot, setSpot] = useState(0), [win, setWin] = useState(0), [draft, setDraft] = useState(''), [stars, setStars] = useState(t.myStars || 0);
-  useEffect(() => { if (t.myStars) setStars(t.myStars); }, [t.myStars]);
-  // Live: saved once, then locked ("Thanks for rating").
-  const rate = async (n) => {
-    if (!t.live) { setStars(n); return; }
-    if (t.myStars || busy) return;
-    setStars(n); setBusy(true);
-    const r = await gzLiveRate(t.id, t.seller, n);
-    setBusy(false);
-    if (!r.ok) { setStars(0); toast({ msg: r.msg, icon: 'warning-circle' }); return; }
-    toast({ msg: `Thanks. You gave ${s.name.split(' ')[0]} ${n} ${n === 1 ? 'star' : 'stars'}.`, icon: 'star' });
-    app.liveOffers();
+  // Rating: pick stars, add an optional message, submit. One rating per deal, then it's locked.
+  const [note, setNote] = useState(''), [ratedNow, setRatedNow] = useState(null);
+  const mine = t.myStars ? { stars: t.myStars, note: t.myNote || '' } : ratedNow;
+  const rated = !!mine;
+  const submitRating = async () => {
+    if (!stars || rated || busy) return;
+    const msg = note.trim().slice(0, 300);
+    if (t.live) {
+      setBusy(true);
+      const r = await gzLiveRate(t.id, t.seller, stars, msg);
+      setBusy(false);
+      if (!r.ok) { toast({ msg: r.msg, icon: 'warning-circle' }); return; }
+      app.liveOffers();
+    }
+    setRatedNow({ stars, note: msg });
+    toast({ msg: `Thanks for rating ${s.name.split(' ')[0]}.`, icon: 'star' });
   };
-  const rated = t.live ? !!t.myStars : !!stars;
   const end = useRef(null), inp = useRef(null), [reply, setReply] = useState(null);
   useEffect(() => { if (end.current) end.current.parentNode.scrollTop = 1e5; }, [t.msgs.length, t.status]);
   const startReply = (m) => { setReply(m); if (inp.current) inp.current.focus(); };
@@ -202,7 +206,17 @@ function ThreadView({ app, t }) {
           <div className="gz-offer" style={{ marginTop: 8, alignItems: 'center', textAlign: 'center' }}>
             <div style={{ fontWeight: 600 }}>{rated ? 'Thanks for rating' : `How was your meetup with ${s.name.split(' ')[0]}?`}</div>
             {t.paid && <button className="gz-btn outline" style={{ height: 40, fontSize: 14, padding: '0 16px', order: 3 }} onClick={() => app.setReceipt(gzBuyReceipt(t, it, s))}><Ic n="receipt" s={16} />View receipt</button>}
-            <div className="gz-row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => rate(n)} disabled={t.live && (rated || busy)} aria-label={n + ' stars'} style={{ fontSize: 32, color: n <= stars ? 'var(--ink)' : 'var(--ash)' }}><Ic n="star" fill={n <= stars} /></button>)}</div>
+            {rated ? <>
+              <div className="gz-row" style={{ gap: 4 }} aria-label={`You gave ${mine.stars} stars`}>{[1, 2, 3, 4, 5].map((n) => <Ic key={n} n="star" fill={n <= mine.stars} s={28} style={{ color: n <= mine.stars ? 'var(--ink)' : 'var(--ash)' }} />)}</div>
+              {mine.note && <div className="gz-sm gz-mute" style={{ fontStyle: 'italic' }}>“{mine.note}”</div>}
+            </> : <>
+              <div className="gz-row" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setStars(n)} aria-label={n + ' stars'} aria-pressed={n <= stars} style={{ fontSize: 32, color: n <= stars ? 'var(--ink)' : 'var(--ash)' }}><Ic n="star" fill={n <= stars} /></button>)}</div>
+              {stars > 0 && <>
+                <textarea className="gz-input" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={`Add a message about ${s.name.split(' ')[0]} (optional)`} aria-label="Message with your rating" style={{ width: '100%', resize: 'none', textAlign: 'left', minHeight: 84, padding: 12 }} />
+                <button className="gz-btn primary block" disabled={busy} onClick={submitRating}>{busy ? 'Saving' : 'Submit rating'}</button>
+                <div className="gz-cap gz-mute">You can rate once for this deal, and it can't be changed.</div>
+              </>}
+            </>}
           </div>
         )}
         <div ref={end}></div>

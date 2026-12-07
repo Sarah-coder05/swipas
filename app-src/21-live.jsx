@@ -30,11 +30,36 @@ async function gzLiveStats(ids) {
   });
 }
 /** Rates the other person in a completed deal. One rating per deal, and it can't be changed. */
-async function gzLiveRate(offerId, rateeId, stars) {
+async function gzLiveRate(offerId, rateeId, stars, comment) {
   const me = gzLive.me; if (!me) return { ok: false, msg: 'Sign in again to rate.' };
-  const { error } = await gzSb().from('ratings').insert({ offer_id: offerId, rater_id: me.id, ratee_id: rateeId, stars });
+  const { error } = await gzSb().from('ratings').insert({ offer_id: offerId, rater_id: me.id, ratee_id: rateeId, stars, comment: comment || null });
   if (!error || /duplicate|unique/i.test(error.message)) return { ok: true };
   return { ok: false, msg: /row-level|policy/i.test(error.message) ? 'You can rate once the deal is completed.' : 'Couldn’t save your rating. Check your connection and try again.' };
+}
+/** What people said about a seller: their latest ratings that came with a message. */
+function SellerReviews({ id }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    let on = true;
+    gzSb().from('ratings').select('stars,comment,created_at,rater:profiles!ratings_rater_id_fkey(name)').eq('ratee_id', id).not('comment', 'is', null).order('created_at', { ascending: false }).limit(3)
+      .then(({ data }) => { if (on) setList((data || []).filter((r) => r.comment && r.comment.trim())); });
+    return () => { on = false; };
+  }, [id]);
+  if (!list || !list.length) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--hairline-light)' }}>
+      <div className="gz-label">What people say</div>
+      {list.map((r, i) => (
+        <div key={i}>
+          <div className="gz-row" style={{ gap: 6 }}>
+            <span className="gz-row" style={{ gap: 1 }}>{[1, 2, 3, 4, 5].map((n) => <Ic key={n} n="star" fill={n <= r.stars} s={12} style={{ color: n <= r.stars ? 'var(--ink)' : 'var(--ash)' }} />)}</span>
+            <span className="gz-cap gz-mute">{r.rater && r.rater.name ? gzShortName(r.rater.name) : 'A Swipas user'} · {new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+          </div>
+          <div className="gz-sm" style={{ marginTop: 2 }}>{r.comment}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 function gzLiveSeller(id, name) {
   if (!GZ_SELLERS[id]) GZ_SELLERS[id] = { id, name: gzShortName(name), verified: false, rating: 0, sales: 0, reply: '' };
@@ -238,9 +263,10 @@ async function gzLiveOffers() {
   const { data: msgs } = ids.length ? await gzSb().from('messages').select('*').in('offer_id', ids).order('created_at').limit(2000) : { data: [] };
   const [pays, { data: mine }] = await Promise.all([
     gzLivePayments(ids),
-    ids.length ? gzSb().from('ratings').select('offer_id,stars').eq('rater_id', me.id).in('offer_id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? gzSb().from('ratings').select('offer_id,stars,comment').eq('rater_id', me.id).in('offer_id', ids) : Promise.resolve({ data: [] }),
   ]);
   const myStars = Object.fromEntries((mine || []).map((r) => [r.offer_id, r.stars]));
+  const myNotes = Object.fromEntries((mine || []).map((r) => [r.offer_id, r.comment || '']));
   const seen = gzSeen(), byOffer = {};
   (msgs || []).forEach((m) => (byOffer[m.offer_id] = byOffer[m.offer_id] || []).push(m));
   const threads = [], sellOffers = [];
@@ -261,7 +287,7 @@ async function gzLiveOffers() {
     threads.push({
       id: o.id, live: true, role: iSell ? 'seller' : 'buyer', itemId: o.listing_id, seller: other, offer: o.amount, counter: o.counter,
       deal: o.counter || o.amount, status: buyerSt, raw: o.status, meet: booked || o.status === 'completed' ? meet : null, confirmed: o.meet_confirmed, closedBySale: o.closed_by_sale, escrow,
-      myStars: myStars[o.id] || 0,
+      myStars: myStars[o.id] || 0, myNote: myNotes[o.id] || '',
       msgs: list.map((m) => { const r = m.reply_to && byId[m.reply_to]; return { id: m.id, me: m.sender_id === me.id, txt: m.body, at: m.created_at, re: r ? { me: r.sender_id === me.id, txt: r.body } : null }; }), unread, updated: o.updated_at,
     });
     if (iSell) {
@@ -307,5 +333,5 @@ function gzLiveWatch(onChange) {
   return () => { clearTimeout(t); gzSb().removeChannel(ch); };
 }
 
-Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen, gzLiveRate, gzLiveStats });
+Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen, gzLiveRate, gzLiveStats, SellerReviews });
 Object.assign(window, { gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveEditListing });
