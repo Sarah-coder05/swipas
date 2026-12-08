@@ -73,6 +73,7 @@ const GZ_PAY_ERR = {
   seller_no_bank: 'The seller hasn’t added a bank account yet, so they can’t be paid. We’ve shown them how. Try again soon.',
   bad_code: 'That code isn’t right. Check the latest code from Pandascrow (email or SMS) and try again.',
   update_app: 'Payments have changed. Update Swipas and try again.',
+  below_min: 'Escrow starts at ₦5,000, so this deal can’t be paid through Swipas. Agree a price of ₦5,000 or more with the seller.',
   own_email: 'This email is the one Swipas uses with Pandascrow, so it can’t be the buyer. Buy from an account with a different email.',
   pandascrow_handles: 'Pandascrow is handling this one. Follow it in the Pandascrow dashboard.',
 };

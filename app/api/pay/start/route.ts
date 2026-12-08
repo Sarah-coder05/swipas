@@ -4,7 +4,7 @@
 //   paystack:   (older setup) returns an access code for the Paystack popup, and a link as a fallback.
 //   wallet:     (older setup) done at once from the Swipas wallet.
 import { caller, db, dbError, newReference, payConfigured, payProvider, paystack, preflight, readJson, reply } from '@/lib/pay';
-import { escrowFees, pz, pzFind, pzMessage, pzUuid } from '@/lib/pandascrow';
+import { PZ_MIN, escrowFees, pz, pzFind, pzMessage, pzUuid } from '@/lib/pandascrow';
 
 export const OPTIONS = preflight;
 
@@ -22,8 +22,10 @@ export async function POST(req: Request) {
   // Pandascrow pays the seller's bank straight from escrow, so it needs the account up front.
   let bank: { bank_code: string; bank_name: string; account_number: string; account_name: string } | null = null;
   if (method === 'pandascrow') {
-    const { data: o } = await db().from('offers').select('seller_id').eq('id', offerId).maybeSingle<{ seller_id: string }>();
+    const { data: o } = await db().from('offers').select('seller_id,amount,counter').eq('id', offerId).maybeSingle<{ seller_id: string; amount: number; counter: number | null }>();
     if (!o) return reply(req, { ok: false, error: 'not_found' }, 404);
+    // Pandascrow's smallest escrow is ₦5,000 (sandbox: "The minimum escrow amount is NGN 5,000.00").
+    if ((o.counter || o.amount) < PZ_MIN) return reply(req, { ok: false, error: 'below_min' }, 400);
     const { data: b } = await db().from('payout_accounts').select('bank_code,bank_name,account_number,account_name').eq('user_id', o.seller_id).maybeSingle();
     if (!b) return reply(req, { ok: false, error: 'seller_no_bank' }, 400);
     bank = b;

@@ -308,12 +308,13 @@ function CategoryPicker({ value = [], onChange }) {
 }
 GZ_SELLERS.me = { id: 'me', name: GZ_ME.name, verified: true, rating: GZ_ME.rating, sales: GZ_ME.sales, reply: 'Usually replies in 15 min' };
 // Swipas fee (same as public.swipas_fee in supabase/listing-flow.sql): 5%, at least ₦200, at most
-// ₦10,000, taken from the seller's payout only when it sells.
-const GZ_MIN_PRICE = 2000, GZ_FEE_RATE = 0.05, GZ_FEE_MIN = 200, GZ_FEE_MAX = 10000;
+// ₦10,000, taken from the seller's payout only when it sells. The minimum price is Pandascrow's
+// smallest escrow (₦5,000), so every deal can be paid into escrow.
+const GZ_MIN_PRICE = 5000, GZ_FEE_RATE = 0.05, GZ_FEE_MIN = 200, GZ_FEE_MAX = 10000;
 const gzFee = (p) => Math.min(p, GZ_FEE_MAX, Math.max(GZ_FEE_MIN, Math.round(p * GZ_FEE_RATE)));
 function GzFeeBox({ price }) {
   const p = +price || 0;
-  if (p > 0 && p < GZ_MIN_PRICE) return <div className="gz-row" role="alert" style={{ gap: 10, alignItems: 'flex-start', background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', color: 'var(--danger-text)' }}><Ic n="warning-circle" s={18} style={{ flexShrink: 0, marginTop: 1 }} /><span className="gz-sm"><b>Price too low.</b> Items must be listed at {gzNaira(GZ_MIN_PRICE)} or more.</span></div>;
+  if (p > 0 && p < GZ_MIN_PRICE) return <div className="gz-row" role="alert" style={{ gap: 10, alignItems: 'flex-start', background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', color: 'var(--danger-text)' }}><Ic n="warning-circle" s={18} style={{ flexShrink: 0, marginTop: 1 }} /><span className="gz-sm"><b>Price too low.</b> Items must be listed at {gzNaira(GZ_MIN_PRICE)} or more, the smallest amount escrow can hold.</span></div>;
   if (!p) return <div className="gz-cap gz-mute">Minimum price {gzNaira(GZ_MIN_PRICE)}. Listing fee 5%, minimum {gzNaira(GZ_FEE_MIN)}, maximum {gzNaira(GZ_FEE_MAX)}.</div>;
   const f = gzFee(p);
   return <div style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -442,7 +443,7 @@ function SellScreen({ app }) {
         <div className="gz-field"><span className="gz-label">Reason for selling</span><input className="gz-input" placeholder="e.g. Moving house, upgraded" maxLength={80} value={d.why || ''} onChange={(e) => up('why', e.target.value.replace(/^\s+/, '').slice(0, 80))} /></div>
         <div className="gz-field"><span className="gz-label">Item details <span className="gz-mute" style={{ fontWeight: 400 }}>(optional)</span></span><textarea className="gz-input" rows={4} style={{ height: 'auto', minHeight: 104, padding: '14px 16px', resize: 'vertical', lineHeight: 1.45, fontFamily: 'inherit' }} placeholder="Size, colour, what's included, any marks or faults" maxLength={500} value={d.desc || ''} onChange={(e) => up('desc', e.target.value.replace(/^\s+/, '').slice(0, 500))} /><div className="gz-cap gz-mute" style={{ textAlign: 'right' }}>{(d.desc || '').length}/500</div></div>
         <div className="gz-field"><span className="gz-label">Price</span>
-          <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} placeholder="2,000" aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div><GzFeeBox price={d.price} />
+          <div style={{ position: 'relative' }}><span style={{ position: 'absolute', left: 16, top: 16, color: 'var(--text-secondary)' }}>₦</span><input className="gz-input" inputMode="numeric" style={{ paddingLeft: 34 }} placeholder="5,000" aria-invalid={+d.price > 0 && +d.price < GZ_MIN_PRICE} value={d.price ? (+d.price).toLocaleString('en-NG') : ''} onChange={(e) => up('price', e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8))} /></div><GzFeeBox price={d.price} />
           {d.cat && <div className="gz-cap gz-mute gz-row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}><Ic n="lightning" s={14} style={{ flexShrink: 0 }} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, letterSpacing: '-0.1px' }}>Similar Items nearby sold fastest at ₦20,000 to ₦60,000</span></div>}
           <div className="gz-between" style={{ alignItems: 'center', marginTop: 4 }}><span className="gz-sm">Open to offers</span><button className={'gz-toggle' + (d.nego ? ' on' : '')} onClick={() => up('nego', !d.nego)} aria-label="Open to offers"></button></div></div>
         <div className="gz-field"><span className="gz-label">Meetup</span>

@@ -201,7 +201,9 @@ function OfferSheet({ item, now, onClose, onSend }) {
   const [msg, setMsg] = useState(0);
   const msgs = ['I can collect today', 'Can we meet this afternoon?', 'Is the price flexible?'];
   const step = item.price > 100000 ? 5000 : 1000;
-  const quick = item.nego ? [1, 0.9, 0.8] : [1];
+  // Live deals are paid into Pandascrow escrow, which starts at ₦5,000 (an older listing may ask less).
+  const minOffer = GZ_LIVE ? Math.min(GZ_MIN_PRICE, item.price) : 100;
+  const quick = (item.nego ? [1, 0.9, 0.8] : [1]).filter((q) => q === 1 || Math.round(item.price * q / 1000) * 1000 >= minOffer);
   return (
     <Sheet onClose={onClose} title="Make an offer">
       <div className="gz-row" style={{ gap: 12 }}>
@@ -223,14 +225,14 @@ function OfferSheet({ item, now, onClose, onSend }) {
         {quick.map((q) => { const v = Math.round(item.price * q / 1000) * 1000; return <button key={q} className={'gz-chip' + (amt === v ? ' on' : '')} onClick={() => setAmt(v)}>{q === 1 ? 'Asking price' : `${Math.round((1 - q) * 100)}% off`}</button>; })}
       </div>
       {!item.nego && <div className="gz-cap gz-mute" style={{ textAlign: 'center', marginTop: 8 }}>This seller has set a final price</div>}
-      {item.nego && amt > 0 && amt < 100 && <div style={{ display: 'flex', justifyContent: 'center' }}><GzErr msg="Minimum offer is ₦100" /></div>}
-      {item.nego && amt >= 100 && amt < item.price * 0.5 && <div className="gz-cap gz-mute gz-row" style={{ justifyContent: 'center', gap: 6, marginTop: 8 }}><Ic n="info" s={14} />Offers under half the asking price are usually declined</div>}
+      {item.nego && amt > 0 && amt < minOffer && <div style={{ display: 'flex', justifyContent: 'center' }}><GzErr msg={`Minimum offer is ${gzNaira(minOffer)}`} /></div>}
+      {item.nego && amt >= minOffer && amt < item.price * 0.5 && <div className="gz-cap gz-mute gz-row" style={{ justifyContent: 'center', gap: 6, marginTop: 8 }}><Ic n="info" s={14} />Offers under half the asking price are usually declined</div>}
       <div className="gz-label" style={{ marginTop: 24, marginBottom: 8 }}>Add a note</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {msgs.map((m, i) => <button key={m} className={'gz-opt' + (msg === i ? ' on' : '')} onClick={() => setMsg(i)}><span className="gz-radio"></span><span className="gz-sm">{m}</span></button>)}
       </div>
       <div className="gz-row gz-cap gz-mute" style={{ margin: '20px 0 16px', alignItems: 'flex-start' }}><Ic n="shield-check" s={18} style={{ flexShrink: 0 }} />You pay in person at a public meetup. Swipas will never ask you to pay in advance.</div>
-      <button className="gz-btn primary block" disabled={amt < 100} onClick={() => onSend(item, amt, msgs[msg])}>Send offer</button>
+      <button className="gz-btn primary block" disabled={amt < minOffer} onClick={() => onSend(item, amt, msgs[msg])}>Send offer</button>
     </Sheet>
   );
 }

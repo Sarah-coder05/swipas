@@ -23,6 +23,8 @@ export function pz(): Pandascrow {
   return client;
 }
 export const pzUuid = () => process.env.PANDASCROW_UUID!;
+/** Pandascrow's smallest escrow, in naira. */
+export const PZ_MIN = 5000;
 
 /** Pandascrow's message for a failed call, short enough to log or show support. */
 export const pzMessage = (e: unknown) => (e instanceof PandascrowError || e instanceof Error ? e.message : String(e)).slice(0, 300);

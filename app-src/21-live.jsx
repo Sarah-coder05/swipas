@@ -245,7 +245,7 @@ async function gzLiveEditListing(id, p) {
   if (p.why != null) row.reason = p.why;
   const { error } = await gzSb().from('listings').update(row).eq('id', id);
   if (!error) return { ok: true };
-  return { ok: false, msg: /price_locked/.test(error.message) ? 'The price is locked while a deal is in progress.' : /price_too_low/.test(error.message) ? 'The lowest price on Swipas is ₦2,000.' : 'Could not save your changes. Check your connection and try again.' };
+  return { ok: false, msg: /price_locked/.test(error.message) ? 'The price is locked while a deal is in progress.' : /price_too_low/.test(error.message) ? 'The lowest price on Swipas is ₦5,000.' : 'Could not save your changes. Check your connection and try again.' };
 }
 /** Relist for another 24 hours, saving any changes made on the relist screen first. */
 async function gzLiveRelist(id, patch) {
