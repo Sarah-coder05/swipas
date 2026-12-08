@@ -154,8 +154,9 @@ export async function pzSync(paymentId: string) {
   if ((status === 'pending' || status === 'expired') && pzFunded(e.status) && e.amount >= p.amount) {
     const { data: now } = await db().rpc('pay_pz_paid', { p_payment: p.id }).single<{ status: string }>();
     status = now?.status ?? status;
-    // Paid a checkout we had replaced while another payment already holds the money: give it back.
-    if (status === 'expired') await pz().request('POST', '/escrow/cancel', {}, { uuid: pzUuid(), escrow_id: String(p.pz_escrow_id), reason: 'Paid twice for the same deal' }).catch(() => {});
+    // Paid a checkout we had replaced while another payment already holds the money. Pandascrow
+    // can't cancel a funded escrow, so ask Pandascrow to refund it through a dispute.
+    if (status === 'expired') await pz().escrow.dispute(pzUuid(), p.pz_escrow_id, 'The buyer paid twice for the same Swipas deal. Please refund this escrow to the buyer.').catch(() => {});
   }
   if ((status === 'held' || status === 'disputed') && pzCompleted(e.status)) {
     await db().rpc('pay_release', { p_user: null, p_payment: p.id, p_amount: p.amount, p_by: status === 'disputed' ? 'admin' : 'auto' });

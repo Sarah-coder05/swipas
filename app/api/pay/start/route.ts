@@ -53,7 +53,7 @@ export async function POST(req: Request) {
       const made = await pz().escrow.createOnetime({
         uuid: pzUuid(), initiator_id: pzUuid(), initiator_role: 'broker',
         title, description: `Swipas sale: ${title}. Paid before an in-person inspection; released once the buyer has the item.`,
-        currency: 'NGN', amount: pay.amount,
+        currency: 'NGN', amount: pay.amount,   // naira (checked in the sandbox)
         buyer_details: { name: nameOf(me.id), email: me.email },
         seller_details: { name: nameOf(pay.seller_id), email: sellerEmail },
         ...escrowFees(),
