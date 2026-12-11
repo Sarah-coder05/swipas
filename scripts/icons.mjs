@@ -24,7 +24,8 @@ export function readSources(dirs, exts = /\.(tsx?|jsx?|mjs)$/) {
 
 export function phosphorSubset(src) {
   // Only look inside quoted strings and class names, not prose or comments.
-  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  // A block comment starts a line or follows a space or brace, so accept="image/*" isn't one.
+  const code = src.replace(/(^|[\s{])\/\*[\s\S]*?\*\//gm, '$1').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const strings = code.match(/'[^'\n]*'|"[^"\n]*"|`[^`]*`/g) ?? [];
   const tokens = new Set(strings.flatMap((x) => x.match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? []));
   const prefixes = [...src.matchAll(/ph-([a-z0-9-]+-)['"`]\s*\+/g)].map((m) => m[1]);

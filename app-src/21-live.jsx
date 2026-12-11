@@ -21,7 +21,11 @@ const gzHue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.cha
 async function gzLiveStats(ids) {
   const me = gzLive.me, want = [...new Set(ids.filter(Boolean))];
   if (!want.length) return;
-  const { data, error } = await gzSb().rpc('profile_stats', { p_ids: want });
+  const [{ data, error }, { data: pros }] = await Promise.all([
+    gzSb().rpc('profile_stats', { p_ids: want }),
+    gzSb().from('profiles').select('id,pro_until').in('id', want),   // Swipas Pro badge (supabase/pro.sql)
+  ]);
+  (pros || []).forEach((r) => { if (GZ_SELLERS[r.id]) GZ_SELLERS[r.id].pro = !!(r.pro_until && Date.parse(r.pro_until) > Date.now()); });
   if (error) { console.warn('stats', error.message); return; }
   (data || []).forEach((r) => {
     const v = { rating: r.ratings ? Number(r.rating) : 0, ratings: r.ratings || 0, sales: r.sales || 0 };
@@ -71,7 +75,7 @@ function gzLiveItem(r, mine) {
   if (!mine) gzLiveSeller(r.seller_id, r.seller_name);
   return {
     id: r.id, title: r.title, price: r.price, cond: r.condition, cat, cats: r.categories, km: r.km == null ? 0 : Math.round(r.km * 10) / 10,
-    area: r.area || 'Abuja', exp: Date.parse(r.expires_at), seller: mine ? 'me' : r.seller_id, img: imgs[0], imgs, photos: imgs.length,
+    area: r.area || 'Abuja', exp: r.expires_at === 'infinity' ? Infinity : Date.parse(r.expires_at), seller: mine ? 'me' : r.seller_id, img: imgs[0], imgs, photos: imgs.length,
     desc: r.description, windows: r.windows || [], nego: r.negotiable, hue: gzHue(r.id), icon: GZ_CAT_ICON[cat] || 'package', why: r.reason || '',
     status: r.status, live: true,
   };
@@ -217,7 +221,7 @@ async function gzLivePublish(d) {
   const cats = (d.cats && d.cats.length ? d.cats : [d.cat]).slice(0, 3);
   const { data, error } = await gzSb().from('listings').insert({
     seller_id: me.id, title: d.title.trim(), description: (d.desc || '').trim(), price: +d.price, negotiable: !!d.nego, condition: d.cond,
-    categories: cats, photos: paths, area: GZ_ME.area, lat, lng, windows: d.wins || [], reason: (d.why || '').trim(),
+    categories: cats, photos: paths, area: GZ_ME.area, lat, lng, windows: d.wins || [], reason: (d.why || '').trim(), ...(d.keep ? { keep_up: true } : {}),
   }).select('*').single();
   if (error) throw error;
   return { ...gzLiveItem(data, true), views: 0, offers: 0, saves: 0 };

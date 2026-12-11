@@ -42,7 +42,7 @@ function Avatar({ name, size = 36 }) {
 }
 function Left({ exp, now, pill }) {
   const ms = exp - now, txt = gzLeft(exp, now), warn = ms > 0 && ms < 3 * GZ_H;
-  if (pill) return <span className={'gz-pill' + (warn ? ' warn' : '')}><Ic n="timer" s={14} />{txt}</span>;
+  if (pill) return <span className={'gz-pill' + (warn ? ' warn' : '')}><Ic n={ms === Infinity ? 'infinity' : 'timer'} s={14} />{txt}</span>;
   return <span style={{ color: ms <= 0 ? 'var(--stone)' : warn ? 'var(--warning)' : 'var(--text-secondary)' }}>{txt}</span>;
 }
 function SellerLine({ s, compact }) {
@@ -53,7 +53,7 @@ function SellerLine({ s, compact }) {
         <div className="gz-row gz-sm" style={{ gap: 4, fontWeight: 600 }}>
           {s.name}
           {s.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--blue-link)' }} />}
-          {s.pro && <span className="gz-badge" style={{ height: 18, fontSize: 11, padding: '0 6px' }}>Pro</span>}
+          {s.pro && <ProBadge s="sm" />}
         </div>
         {!compact && <div className="gz-cap gz-mute">{gzRatingText(s) + (s.rating && s.reply ? ' · ' + s.reply : '')}</div>}
       </div>

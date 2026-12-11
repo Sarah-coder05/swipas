@@ -77,10 +77,12 @@ export type PayRow = {
   status: 'pending' | 'held' | 'disputed' | 'released' | 'refunded' | 'expired';
   handed_over_at: string | null; dispute_note: string | null; released_amount: number | null; fee: number | null; seller_amount: number | null;
   refunded_amount: number | null; closed_by: string | null; payout_status: 'none' | 'waiting_account' | 'processing' | 'paid' | 'failed';
-  payout_error: string | null; created_at: string;
+  payout_error: string | null; created_at: string; buyer_id: string; seller_id: string;
+  /** Buyer or seller is on Swipas Pro: their reported problems go first (priority dispute resolution). */
+  pro?: boolean;
   buyer: { name: string } | null; seller: { name: string } | null; offers: { listings: { title: string } | null } | null;
 };
-export const PAY_FIELDS = 'id,offer_id,amount,method,reference,status,handed_over_at,dispute_note,released_amount,fee,seller_amount,refunded_amount,closed_by,payout_status,payout_error,created_at,'
+export const PAY_FIELDS = 'id,offer_id,buyer_id,seller_id,amount,method,reference,status,handed_over_at,dispute_note,released_amount,fee,seller_amount,refunded_amount,closed_by,payout_status,payout_error,created_at,'
   + 'buyer:profiles!payments_buyer_id_fkey(name),seller:profiles!payments_seller_id_fkey(name),offers(listings(title))';
 export type Signup = { id: number; name: string; email: string; role: 'Buy' | 'Sell' | 'Both'; created_at: string; flagged: boolean };
 

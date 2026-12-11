@@ -201,7 +201,7 @@ a{color:var(--link,#376cd5);text-decoration:none}a:hover{text-decoration:underli
 .gzx.m .gzx-dinfo h1{font-size:26px}
 .gzx.m .gzx-dbar{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
 .gzx.m .gzx-dinfo::after{content:"";display:block;height:84px;flex-shrink:0}
-.gzx-timer{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:12px;background:var(--surface-soft)}
+.gzx-timer{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:4px 0;margin:0;text-align:left}.gzx-timer>*{width:100%}
 .gzx-timer .bar{height:4px;border-radius:2px;background:var(--hairline-light);overflow:hidden}.gzx-timer .bar i{display:block;height:100%;background:var(--ink);transition:width 1s linear}
 .gzx-timer.warn .bar i{background:var(--warning)}.gzx-timer.warn .gzx-disp{color:var(--warning)}
 .gzx-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
@@ -391,3 +391,27 @@ a{color:var(--link,#376cd5);text-decoration:none}a:hover{text-decoration:underli
 /* Our distance control (capped at the edge of Abuja) in the narrow filter column */
 .gzx-filters .gz-kmval{white-space:nowrap;font-size:14px}
 .gzx-filters .gz-field>.gz-between{gap:8px}
+
+/* Design 13 (7 Dec): bigger detail close button, outlined auth buttons */
+.gzx:not(.m) .gzx-close{top:-14px;right:-14px;width:36px;height:36px;font-size:18px;border:0;box-shadow:0 0 0 1px var(--hairline-light)}
+.gzx:not(.m) .gzx-dpanel{overflow:visible}.gzx:not(.m) .gzx-dph{border-radius:20px 0 0 20px;overflow:hidden}.gzx:not(.m) .gzx-dinfo{border-radius:0 20px 20px 0}
+.gzx-auth-top .gz-btn.outline{background:#fff;border:1.5px solid #5c6370;color:var(--ink)}
+.gzx-auth-top .gz-btn.outline:hover{background:var(--surface-soft);border-color:var(--ink)}
+.gzx-auth-top .gz-btn.outline:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(73,79,223,.45)}
+
+/* Swipas Pro nav button */
+.gzx-probtn{height:40px;padding:0 14px;border-radius:9999px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap;color:#fff;background:linear-gradient(135deg,#494fdf,#7b3fe4)}
+.gzx-probtn:hover{filter:brightness(1.08)}
+.gzx-probtn.on{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)!important}
+.gzx-probtn.on .ph-fill{color:#ffd66b}
+.gzx-probtn.sm{height:36px;padding:0 10px;font-size:13px}
+/* Pro card on the web profile: crown lines up with the title */
+.gzx .gz-pro-card{align-items:flex-start}
+.gzx .gz-pro-card .gz-pro-cta,.gzx .gz-pro-card > svg,.gzx .gz-pro-card > i:last-child{align-self:center}
+/* Selected Pro plan card: same spinning glow border as the active menu item */
+.gzx .gz-pw-plan{isolation:isolate}
+.gzx .gz-pw-plan.on{border-color:rgba(73,79,223,.18);box-shadow:none}
+.gzx .gz-pw-plan.on::before{display:none}
+.gzx .gz-pw-plan.on::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--gzx-a),rgba(183,166,234,.3) 0deg,rgba(183,166,234,.3) 190deg,#494fdf 240deg,#2f35b8 285deg,#7b3fe4 325deg,#c9b8ff 350deg,rgba(183,166,234,.3) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gzxSpin 4s linear infinite;pointer-events:none}
+.gzx .gz-pw-tag{z-index:2}
+@media (prefers-reduced-motion:reduce){.gzx .gz-pw-plan.on::after{animation:none;--gzx-a:90deg} }

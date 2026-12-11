@@ -123,9 +123,10 @@ async function gzLiveWallet() {
   return {
     bal: (w && w.balance) || 0,
     tx: (tx || []).map((x) => ({
-      id: 'w' + x.id, type: x.kind === 'escrow' ? 'escrow' : x.kind === 'refund' ? 'refund' : 'topup', amt: Math.abs(x.amount), label: x.note || 'Wallet',
+      id: 'w' + x.id, type: x.kind === 'escrow' ? 'escrow' : x.kind === 'refund' ? 'refund' : x.kind === 'sub' ? 'sub' : 'topup', amt: Math.abs(x.amount), label: x.note || 'Wallet',
       at: Date.parse(x.created_at), when: new Date(x.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-      status: x.kind === 'escrow' ? 'Held in escrow' : x.kind === 'refund' ? 'Refunded to wallet' : 'Added', ref: 'TX-' + x.id,
+      status: x.kind === 'escrow' ? 'Held in escrow' : x.kind === 'refund' ? 'Refunded to wallet' : x.kind === 'sub' ? 'Paid' : 'Added', ref: 'TX-' + x.id,
+      ...(x.kind === 'sub' ? { planLabel: x.note.replace('Swipas Pro · ', 'Swipas Pro, '), method: 'Swipas wallet' } : {}),
     })),
   };
 }

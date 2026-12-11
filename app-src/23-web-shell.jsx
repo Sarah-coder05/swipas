@@ -18,7 +18,7 @@ function GzxTopNav({ app, S, go, badges }) {
       <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><GzLogo h={22} white /></button>
       <nav className="gzx-nav-links">{[['discover', 'Discover', 'compass'], ['saved', 'Saved', 'heart'], ['inbox', 'Inbox', 'chat-circle']].map(([k, l, ic]) => <button key={k} className={S.tab === k ? 'on' : ''} aria-current={S.tab === k ? 'page' : undefined} onClick={() => go(k)}><Ic n={ic} fill={S.tab === k} s={18} />{l}{badges[k] ? <span className="gzx-n">{badges[k]}</span> : null}</button>)}</nav>
       <div className="gzx-nav-r">
-        
+        <button className={'gzx-probtn' + (app.acctState.pro ? ' on' : '')} onClick={() => app.setAcct('pro')}><Ic n="crown-simple" fill s={16} />{app.acctState.pro ? 'Pro' : 'Go Pro'}</button>
         <button className="gzx-icb" onClick={() => app.setNotifOpen(true)} aria-label="Notifications"><Ic n="bell" />{dot && <span className="dot"></span>}</button>
         <button className="gzx-sellbtn" onClick={() => go('sell')}><Ic n="plus" s={18} />Sell an item</button>
         <button className={'gzx-me' + (S.tab === 'profile' ? ' on' : '')} onClick={() => go('profile')} aria-label="Your profile"><Avatar name={GZ_ME.name} size={36} /></button>
@@ -32,6 +32,7 @@ function GzxMobileTop({ app, go }) {
     <header className="gzx-mtop">
       <button className="gzx-nav-logo" onClick={() => go('discover')} aria-label="Swipas home"><GzLogo h={20} white /></button>
       <button className="gzx-loc" onClick={() => app.setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={14} />{gzxLoc(app.f)}</button>
+      <button className={'gzx-probtn sm' + (app.acctState.pro ? ' on' : '')} onClick={() => app.setAcct('pro')} aria-label="Swipas Pro"><Ic n="crown-simple" fill s={16} />{app.acctState.pro ? 'Pro' : 'Go Pro'}</button>
       <button className="gzx-icb" onClick={() => app.setNotifOpen(true)} aria-label="Notifications"><Ic n="bell" />{dot && <span className="dot"></span>}</button>
     </header>
   );

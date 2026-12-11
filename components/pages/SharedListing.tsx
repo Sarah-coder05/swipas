@@ -9,7 +9,8 @@ const H = 3600e3;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function SharedListing({ l }: { l: ListingCard }) {
-  const end = Date.parse(l.expires_at);
+  // A Pro listing kept up until it sells has no end time (expires_at 'infinity').
+  const keep = l.expires_at === 'infinity', end = keep ? Infinity : Date.parse(l.expires_at);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (l.status !== 'live') return;
@@ -20,7 +21,7 @@ export function SharedListing({ l }: { l: ListingCard }) {
   }, [l.status]);
   const ms = now == null ? null : Math.max(0, end - now);
   const live = l.status === 'live' && (ms == null || ms > 0);
-  const urgent = ms != null && ms < 3 * H;
+  const urgent = !keep && ms != null && ms < 3 * H;
   return (
     <section className="gwl">
       <div className="gwl-card">
@@ -33,7 +34,8 @@ export function SharedListing({ l }: { l: ListingCard }) {
             <div><h1>{l.title}</h1><p>{l.condition} · {l.area}</p></div>
             <div className="gwl-price">₦{l.price.toLocaleString('en-NG')}</div>
           </div>
-          {live && (
+          {live && keep && <div className="gwl-timer"><span>Up until it sells</span></div>}
+          {live && !keep && (
             <div className={'gwl-timer' + (urgent ? ' warn' : '')}>
               <span>Gone in</span>
               <b>{ms == null ? '--:--:--' : `${p2(Math.floor(ms / H))}:${p2(Math.floor((ms % H) / 60e3))}:${p2(Math.floor((ms % 60e3) / 1000))}`}</b>

@@ -358,13 +358,15 @@ function SellScreen({ app }) {
   };
   const doPublish = async () => {
     setPubBusy(true); setPubErr('');
-    try { const it = await publish(d); setDone({ ...it, d }); }
+    try { const it = await publish({ ...d, keep }); setDone({ ...it, d }); }
     catch (_) { setPubErr('Your listing did not publish. Check your connection and try again.'); }
     setPubBusy(false);
   };
   const addPhoto = () => { if (GZ_LIVE) { if (d.photos.length < 5 && fileRef.current) fileRef.current.click(); return; } if (d.photos.length >= 5) return; const h = hues.find((x) => !d.photos.includes(x)); setD((x) => ({ ...x, photos: [...x.photos, h], sel: x.photos.length })); };
   const delPhoto = (i) => setD((x) => { const p = x.photos.filter((_, j) => j !== i); return { ...x, photos: p, sel: Math.max(0, Math.min(x.sel, p.length - 1)) }; });
   const reset = () => { setDone(null); setStage('form'); setD(gzBlank()); };
+  // Swipas Pro: the seller chooses per listing whether it stays up until it sells (on unless they switch it off).
+  const pro = gzIsPro(app), keep = pro && d.keep !== false;
   const vp = useVideoPick((v) => setD((x) => ({ ...x, video: v, sel: 'v' })));
   const delVideo = () => { if (d.video) URL.revokeObjectURL(d.video.url); setD((x) => ({ ...x, video: null, sel: 0 })); };
 
@@ -373,7 +375,7 @@ function SellScreen({ app }) {
       <div style={{ padding: '16px 16px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6 }}>
         <span className="gz-badge ok"><Ic n="check" s={13} />Live now</span>
         <div className="gz-display" style={{ fontSize: 40, letterSpacing: '-0.8px', lineHeight: 1.1 }}>{gzClock(done.exp - now)}</div>
-        <div className="gz-sm gz-mute" style={{ maxWidth: 300 }}>Leaves Swipas at {new Date(done.exp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} tomorrow. This is how buyers nearby see it.</div>
+        <div className="gz-sm gz-mute" style={{ maxWidth: 300 }}>{done.exp === Infinity ? 'It stays up until it sells. You can take it down any time. This is how buyers nearby see it.' : `Leaves Swipas at ${new Date(done.exp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} tomorrow. This is how buyers nearby see it.`}</div>
       </div>
       <div style={{ padding: '8px 16px' }}><ListingPreview d={done.d} now={now} exp={done.exp} height={470} /></div>
       <div className="gz-row" style={{ padding: '12px 16px 24px' }}>
@@ -386,15 +388,17 @@ function SellScreen({ app }) {
   if (stage === 'review') return (
     <div className="gz-body">
       <Header title="Review listing" sub="This is how buyers will see it" left={<button className="gz-iconbtn" onClick={() => setStage('form')} aria-label="Back"><Ic n={app.platform === 'ios' ? 'caret-left' : 'arrow-left'} /></button>} />
-      <div style={{ padding: '4px 16px 0' }}><ListingPreview d={d} now={now} exp={now + 24 * GZ_H} /></div>
+      <div style={{ padding: '4px 16px 0' }}><ListingPreview d={d} now={now} exp={keep ? Infinity : now + 24 * GZ_H} /></div>
       <div className="gz-list" style={{ marginTop: 12 }}>
-        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Reason for selling', (d.why || '').trim()], ...((d.desc || '').trim() ? [['Item details', d.desc.trim()]] : []), ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Listing fee', gzNaira(gzFee(+d.price)) + ' if it sells'], ['You receive', gzNaira(+d.price - gzFee(+d.price))], ['Meetup', GZ_ME.area.split(',')[0] + ', within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
+        {[['Video', d.video ? gzDur(d.video.dur) : 'None'], [(d.cats && d.cats.length > 1) ? 'Categories' : 'Category', (d.cats && d.cats.length ? d.cats : [d.cat]).join(', ')], ['Condition', d.cond], ['Reason for selling', (d.why || '').trim()], ...((d.desc || '').trim() ? [['Item details', d.desc.trim()]] : []), ['Price', gzNaira(+d.price) + (d.nego ? ', open to offers' : ', final')], ['Listing fee', gzNaira(gzFee(+d.price)) + ' if it sells'], ['You receive', gzNaira(+d.price - gzFee(+d.price))], ['Meetup', GZ_ME.area.split(',')[0] + ', within 3 km'], ['Available', d.wins.join(', ') || 'Not set'], ['Duration', keep ? 'Until it sells' : GZ_LIVE ? '24 hours from publishing' : '24 hours from approval']].map(([k, v]) => (
           <div key={k} className="gz-li" style={{ padding: '12px 0' }}><span className="gz-sm gz-mute" style={{ width: 96 }}>{k}</span><span className="gz-sm" style={{ flex: 1, fontWeight: 600 }}>{v}</span></div>
         ))}
       </div>
       <div style={{ padding: '16px 16px 28px' }}>
         {pubErr && <GzErr msg={pubErr} />}
-        <button className="gz-btn primary block" disabled={pubBusy} onClick={GZ_LIVE ? doPublish : () => setDone({ ...publish(d), d })}>{pubBusy ? 'Publishing…' : 'Publish for 24 hours'}</button>
+        {pro && <div className="gz-between" style={{ ...acctCard, alignItems: 'center', gap: 12, marginBottom: 12 }}><div style={{ minWidth: 0 }}><div className="gz-row" style={{ gap: 6, fontWeight: 600, fontSize: 15 }}>Keep it up until it sells<ProBadge s="sm" /></div><div className="gz-cap gz-mute">{keep ? 'No 24-hour countdown. Take it down any time.' : 'Ends in 24 hours, like a free listing.'}</div></div><button className={'gz-toggle' + (keep ? ' on' : '')} role="switch" aria-checked={keep} aria-label="Keep it up until it sells" onClick={() => setD((x) => ({ ...x, keep: !keep }))}></button></div>}
+        <button className="gz-btn primary block" disabled={pubBusy} onClick={GZ_LIVE ? doPublish : () => setDone({ ...publish({ ...d, keep }), d })}>{pubBusy ? 'Publishing…' : keep ? 'Publish with no time limit' : 'Publish for 24 hours'}</button>
+        {!pro && <button className="gz-row gz-cap" style={{ gap: 6, justifyContent: 'center', width: '100%', marginTop: 10, color: 'var(--cobalt-500)', fontWeight: 600 }} onClick={() => app.setAcct('pro')}><Ic n="crown-simple" fill s={14} />Want it up until it sells? Get Pro for {gzNaira(GZ_PRO_PRICE)}/month</button>}
         <button className="gz-btn block" style={{ marginTop: 6, height: 48, fontSize: 15 }} onClick={() => setStage('form')}>Edit details</button>
       </div>
     </div>
@@ -657,9 +661,10 @@ function ProfileScreen({ app }) {
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 16px 8px', gap: 8 }}>
         <button className="gz-iconbtn" style={{ position: 'absolute', top: 8, right: 8 }} onClick={() => app.setNotifOpen(true)} aria-label="Notifications"><Ic n="bell" />{app.notifs.some((n) => !n.read) ? <span style={{ position: 'absolute', top: 8, right: 9, width: 9, height: 9, borderRadius: '50%', background: 'var(--danger)', border: '2px solid var(--white)' }}></span> : null}</button>
         <ProfilePhoto app={app} />
-        <div className="gz-row gz-display" style={{ fontSize: 24, gap: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} /></div>
+        <div className="gz-row gz-display" style={{ fontSize: 24, gap: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} />{gzIsPro(app) && <ProBadge s="sm" />}</div>
         <div className="gz-sm gz-mute">{GZ_ME.area} · {gzRatingText(GZ_ME)}</div>
       </div>
+      {!gzIsPro(app) && <ProPromo app={app} style={{ margin: '12px 16px 4px', width: 'calc(100% - 32px)' }} />}
       <ListingsSummary app={app} />
       <div className="gz-between" style={{ alignItems: 'baseline', margin: '24px 16px 8px' }}><span className="gz-display" style={{ fontSize: 20 }}>Sales history</span><button className="gz-sm" style={{ fontWeight: 600 }} onClick={() => app.setHistory(true)}>See all</button></div>
       <button onClick={() => app.setHistory(true)} className="gz-panel" style={{ background: 'var(--surface-soft)', display: 'flex', width: 'calc(100% - 32px)', textAlign: 'left' }}>
@@ -667,7 +672,7 @@ function ProfileScreen({ app }) {
       </button>
       <div className="gz-section">Account</div>
       <div className="gz-list" style={{ paddingBottom: 24 }}>
-        {[['wallet', 'Wallet', gzNaira(app.wallet.bal), 'wallet'], ['gift', 'Referral centre', 'Get ' + gzNaira(1000), 'referral'], ['identification-card', 'Verification', { done: 'Verified seller', review: 'In review', todo: 'Verify ID' }[app.acctState.id], 'verify'], ['shield-check', 'Safety centre', '', 'safety'], ['bell', 'Notifications', '', 'notif'], ['prohibit', 'Blocked users', app.acctState.blocked.length ? String(app.acctState.blocked.length) : '', 'blocked'], ['question', 'Help', '', 'help']].map(([i, l, v, k]) => (
+        {[['crown-simple', 'Swipas Pro', app.acctState.pro ? 'Active' : gzNaira(GZ_PRO_PRICE) + '/mo', 'pro'], ['wallet', 'Wallet', gzNaira(app.wallet.bal), 'wallet'], ['gift', 'Referral centre', 'Get ' + gzNaira(1000), 'referral'], ['identification-card', 'Verification', { done: 'Verified seller', review: 'In review', todo: 'Verify ID' }[app.acctState.id], 'verify'], ['shield-check', 'Safety centre', '', 'safety'], ['bell', 'Notifications', '', 'notif'], ['prohibit', 'Blocked users', app.acctState.blocked.length ? String(app.acctState.blocked.length) : '', 'blocked'], ['question', 'Help', '', 'help']].map(([i, l, v, k]) => (
           <button key={l} className="gz-li" onClick={() => app.setAcct(k)}><Ic n={i} s={22} /><span style={{ flex: 1, fontSize: 15 }}>{l}</span>{v && <span className="gz-sm gz-mute">{v}</span>}<Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></button>
         ))}
       </div>

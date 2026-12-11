@@ -182,7 +182,7 @@ function HelpView({ app }) {
 }
 
 function AccountView({ app, which }) {
-  const V = { verify: VerificationView, safety: SafetyView, notif: NotificationsView, blocked: BlockedView, help: HelpView, wallet: WalletView, referral: window.ReferralView }[which];
+  const V = { verify: VerificationView, safety: SafetyView, notif: NotificationsView, blocked: BlockedView, help: HelpView, wallet: WalletView, referral: window.ReferralView, pro: window.ProView }[which];
   return V ? <V app={app} /> : null;
 }
 Object.assign(window, { AccountView });

@@ -34,7 +34,9 @@ export function Payments({ rows, reload, toast }: Props) {
   const [confirm, setConfirm] = useState<{ id: string; action: 'release' | 'refund' } | null>(null);
   const all = useMemo(() => (rows ?? []).filter((p) => p.status !== 'expired'), [rows]);
   const needs = (p: PayRow) => p.status === 'disputed' || p.payout_status === 'failed';
-  const list = all.filter((p) => (view === 'attention' ? needs(p) : view === 'held' ? p.status === 'held' || p.status === 'disputed' : true));
+  // Problems involving a Swipas Pro member come first (Pro: priority dispute resolution).
+  const list = all.filter((p) => (view === 'attention' ? needs(p) : view === 'held' ? p.status === 'held' || p.status === 'disputed' : true))
+    .sort((a, b) => Number(!!b.pro && b.status === 'disputed') - Number(!!a.pro && a.status === 'disputed'));
   const held = all.filter((p) => p.status === 'held' || p.status === 'disputed');
   const fees = all.filter((p) => p.status === 'released').reduce((s, p) => s + (p.fee ?? 0), 0);
   const waiting = all.filter((p) => p.payout_status === 'waiting_account').length;
@@ -84,7 +86,7 @@ export function Payments({ rows, reload, toast }: Props) {
                   <td className="nm2">{p.offers?.listings?.title ?? 'Item'}<div className="caption">{p.reference} · {p.method === 'wallet' ? 'Wallet' : p.method === 'pandascrow' ? 'Pandascrow' : 'Paystack'}</div>{p.dispute_note && <div className="caption" style={{ color: 'var(--charcoal)' }}>Problem: “{p.dispute_note}”</div>}</td>
                   <td>{p.buyer?.name ?? 'Buyer'} → {p.seller?.name ?? 'Seller'}</td>
                   <td className="num">{naira(p.amount)}{p.status === 'released' && <div className="caption">Seller {naira(p.seller_amount)} · fee {naira(p.fee)}{p.refunded_amount ? ` · back to buyer ${naira(p.refunded_amount)}` : ''}</div>}</td>
-                  <td><span className={STATUS[p.status].cls}>{STATUS[p.status].label}</span>{p.status === 'held' && p.handed_over_at && <div className="caption">Handed over {fmtDay(p.handed_over_at)}</div>}</td>
+                  <td><span className={STATUS[p.status].cls}>{STATUS[p.status].label}</span>{p.status === 'disputed' && p.pro && <div className="caption"><b>Pro member: reply within 2 hours</b></div>}{p.status === 'held' && p.handed_over_at && <div className="caption">Handed over {fmtDay(p.handed_over_at)}</div>}</td>
                   <td className="caption">{PAYOUT[p.payout_status]}{p.payout_error && <div style={{ color: 'var(--s-closed)' }}>{p.payout_error}</div>}</td>
                   <td className="num">{fmtDay(p.created_at)}</td>
                   <td className="act">

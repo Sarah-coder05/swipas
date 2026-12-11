@@ -139,6 +139,7 @@
 .ph.ph-identification-card:before { content: "\e2c8"; }
 .ph.ph-image:before { content: "\e2ca"; }
 .ph.ph-images:before { content: "\e836"; }
+.ph.ph-infinity:before { content: "\e634"; }
 .ph.ph-info:before { content: "\e2ce"; }
 .ph.ph-instagram-logo:before { content: "\e2d0"; }
 .ph.ph-key:before { content: "\e2d6"; }
@@ -381,6 +382,7 @@
 .ph-fill.ph-identification-card:before { content: "\e2c8"; }
 .ph-fill.ph-image:before { content: "\e2ca"; }
 .ph-fill.ph-images:before { content: "\e836"; }
+.ph-fill.ph-infinity:before { content: "\e634"; }
 .ph-fill.ph-info:before { content: "\e2ce"; }
 .ph-fill.ph-instagram-logo:before { content: "\e2d0"; }
 .ph-fill.ph-key:before { content: "\e2d6"; }
@@ -623,6 +625,7 @@
 .ph-bold.ph-identification-card:before { content: "\e2c8"; }
 .ph-bold.ph-image:before { content: "\e2ca"; }
 .ph-bold.ph-images:before { content: "\e836"; }
+.ph-bold.ph-infinity:before { content: "\e634"; }
 .ph-bold.ph-info:before { content: "\e2ce"; }
 .ph-bold.ph-instagram-logo:before { content: "\e2d0"; }
 .ph-bold.ph-key:before { content: "\e2d6"; }

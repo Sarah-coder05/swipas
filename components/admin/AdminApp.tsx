@@ -156,7 +156,15 @@ function Workspace({ email }: { email: string }) {
   const loadPays = useCallback(async () => {
     const { data, error } = await sb().from('payments').select(PAY_FIELDS).order('created_at', { ascending: false }).limit(500);
     // Only super admins can read payments; before payments-setup.sql the table doesn't exist.
-    setPays(error ? [] : (data as unknown as PayRow[]));
+    const list = error ? [] : (data as unknown as PayRow[]);
+    // Swipas Pro members' problems go first. Before pro.sql has been run there's no pro_until: no one is Pro.
+    const ids = [...new Set(list.filter((p) => p.status === 'disputed').flatMap((p) => [p.buyer_id, p.seller_id]))];
+    if (ids.length) {
+      const { data: pros } = await sb().from('profiles').select('id,pro_until').in('id', ids);
+      const on = new Set(((pros ?? []) as { id: string; pro_until: string | null }[]).filter((r) => r.pro_until && Date.parse(r.pro_until) > Date.now()).map((r) => r.id));
+      for (const p of list) p.pro = on.has(p.buyer_id) || on.has(p.seller_id);
+    }
+    setPays(list);
   }, []);
   const loadPress = useCallback(async () => {
     const { data, error } = await sb().from('press_posts').select('*').order('updated_at', { ascending: false });

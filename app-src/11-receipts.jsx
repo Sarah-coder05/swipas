@@ -6,6 +6,7 @@ const GZ_RC = {
   escrow: { icon: 'lock-key', bg: 'var(--ink)', status: 'Held in escrow', badge: 'cobalt' },
   purchase: { icon: 'bag', bg: 'var(--success)', status: 'Completed', badge: 'ok' },
   sale: { icon: 'hand-coins', bg: 'var(--success)', status: 'Paid', badge: 'ok' },
+  sub: { icon: 'crown-simple', bg: 'var(--cobalt-500)', status: 'Paid', badge: 'ok' },
 };
 
 function ReceiptView({ app, r }) {
@@ -48,6 +49,7 @@ function ReceiptView({ app, r }) {
 const gzTxReceipt = (x) => {
   const base = [['Date', gzWhen(x.at)]];
   if (x.type === 'topup') return { kind: 'topup', heading: 'Money added to wallet', amt: x.amt, sign: '+', ref: x.ref, rows: [['Method', x.method || 'Card'], ['To', 'Swipas wallet'], ...base] };
+  if (x.type === 'sub') return { kind: 'sub', heading: 'Swipas Pro subscription', amt: x.amt, sign: '\u2212', ref: x.ref, rows: [['Plan', x.planLabel || 'Swipas Pro, 1 month'], ['Period', x.period || '1 month'], ['Paid with', x.method || 'Swipas wallet'], ...base] };
   if (x.type === 'refund') return { kind: 'refund', heading: 'Refund to wallet', amt: x.amt, sign: '+', ref: x.ref, rows: [['Item', x.item || x.label.replace('Refund · ', '')], ['Reason', x.reason || 'Escrow refund'], ['To', 'Swipas wallet'], ...base] };
   return { kind: 'escrow', heading: 'Escrow payment', amt: x.amt, sign: '\u2212', ref: x.ref, status: x.status, rows: [['Item', x.item || x.label.replace('Escrow · ', '')], ['Paid from', 'Swipas wallet'], ['Held by', 'Swipas escrow'], ...base] };
 };

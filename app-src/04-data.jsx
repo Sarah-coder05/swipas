@@ -31,14 +31,17 @@ const GZ_ME = { name: 'Malik A.', area: 'Wuse 2, Abuja', rating: 4.8, sales: 4, 
 /** ISO time `min` minutes ago (sample chat messages). */
 const gzMinsAgo = (min) => new Date(Date.now() - min * 60000).toISOString();
 const gzNaira = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
+// A Pro listing kept up until it sells has exp = Infinity (no countdown).
 const gzLeft = (exp, now) => {
   const ms = exp - now;
+  if (ms === Infinity) return 'Until sold';
   if (ms <= 0) return 'Expired';
   const h = Math.floor(ms / GZ_H), m = Math.floor((ms % GZ_H) / GZ_M), s = Math.floor((ms % GZ_M) / 1000);
   if (h >= 1) return `${h}h ${String(m).padStart(2, '0')}m left`;
   return `${m}m ${String(s).padStart(2, '0')}s left`;
 };
 const gzClock = (ms) => {
+  if (ms === Infinity) return 'Until sold';
   ms = Math.max(0, ms);
   const h = Math.floor(ms / GZ_H), m = Math.floor((ms % GZ_H) / GZ_M), s = Math.floor((ms % GZ_M) / 1000);
   return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');

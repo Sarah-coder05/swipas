@@ -241,7 +241,7 @@ function GzxSell({ app, mobile }) {
         <p className="gzx-sub" style={{ maxWidth: 520 }}>Your listing goes live for 24 hours. People nearby save it, send offers and meet you to collect.</p>
         <ol className="gzx-steps">
           <li><span className="gzx-sti cam" aria-hidden="true"><Ic n="camera" s={24} /><i className="flash"></i></span><span><b>Add photos and a price</b>Up to five photos or a short video. Say why you're selling.</span></li>
-          <li><span className="gzx-sti tmr" aria-hidden="true"><Ic n="timer" s={24} /></span><span><b>Live for 24 hours</b>Buyers see the countdown, so offers come in fast. Relist with one click if it doesn't sell.</span></li>
+          <li><span className="gzx-sti tmr" aria-hidden="true"><Ic n="timer" s={24} /></span><span><b>{gzIsPro(app) ? 'Live until it sells' : 'Live for 24 hours'}</b>{gzIsPro(app) ? 'You\u2019re on Swipas Pro, so you can skip the countdown. Your listing stays up until it sells.' : <>Buyers see the countdown, so offers come in fast. Relist with one click if it doesn't sell. <button className="gzx-link" style={{ display: 'inline-flex', marginTop: 4 }} onClick={() => app.setAcct('pro')}><Ic n="crown-simple" fill s={14} /><span>Pro listings stay up until they sell</span></button></>}</span></li>
           <li><span className="gzx-sti pay" aria-hidden="true"><Ic n="handshake" s={24} /><i className="coin"><Ic n="check" s={10} /></i></span><span><b>Meet and get paid</b>The buyer pays into escrow before the meetup. Hand the item over once they release payment.</span></li>
         </ol>
         <div className="gzx-note"><Ic n="receipt" s={22} style={{ flexShrink: 0 }} /><span>Listing is free. When it sells, Swipas takes {Math.round(GZ_FEE_RATE * 100)}% (minimum {gzNaira(GZ_FEE_MIN)}, capped at {gzNaira(GZ_FEE_MAX)}).</span></div>
@@ -270,16 +270,17 @@ function GzxListRow({ m, app }) {
 }
 
 function GzxProfile({ app, S, mobile }) {
-  const menu = [['wallet', 'Wallet', gzNaira(app.wallet.bal), 'wallet'], ['gift', 'Referral centre', 'Get ' + gzNaira(1000), 'referral'], ['identification-card', 'Verification', { done: 'Verified seller', review: 'In review', todo: 'Verify ID' }[app.acctState.id], 'verify'], ['shield-check', 'Safety centre', '', 'safety'], ['bell', 'Notifications', '', 'notif'], ['prohibit', 'Blocked users', app.acctState.blocked.length ? String(app.acctState.blocked.length) : '', 'blocked'], ['question', 'Help', '', 'help']];
+  const menu = [['crown-simple', 'Swipas Pro', app.acctState.pro ? 'Active' : gzNaira(GZ_PRO_PRICE) + '/mo', 'pro'], ['wallet', 'Wallet', gzNaira(app.wallet.bal), 'wallet'], ['gift', 'Referral centre', 'Get ' + gzNaira(1000), 'referral'], ['identification-card', 'Verification', { done: 'Verified seller', review: 'In review', todo: 'Verify ID' }[app.acctState.id], 'verify'], ['shield-check', 'Safety centre', '', 'safety'], ['bell', 'Notifications', '', 'notif'], ['prohibit', 'Blocked users', app.acctState.blocked.length ? String(app.acctState.blocked.length) : '', 'blocked'], ['question', 'Help', '', 'help']];
   const sold = GZ_SOLD.length, earned = GZ_SOLD.reduce((n, r) => n + r.sold, 0), avg = GZ_SOLD.reduce((n, r) => n + r.hrs, 0) / Math.max(1, sold);
   return (
     <div className="gzx-page gzx-prof">
       <aside>
         <div className="gzx-pcard">
           <div className="gz web gzx-inline gzx-portal"><ProfilePhoto app={app} /></div>
-          <div className="gzx-disp" style={{ fontSize: 24, display: 'flex', gap: 6, alignItems: 'center', marginTop: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} /></div>
+          <div className="gzx-disp" style={{ fontSize: 24, display: 'flex', gap: 6, alignItems: 'center', marginTop: 6 }}>{GZ_ME.name}<Ic n="seal-check" fill s={22} style={{ color: 'var(--blue-link)' }} />{gzIsPro(app) && <ProBadge />}</div>
           <div className="gzx-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>{GZ_ME.area} · {GZ_ME.rating ? <Ic n="star" fill s={14} style={{ color: '#ec7e00' }} /> : null}{gzRatingText(GZ_ME)}</div>
         </div>
+        <div className="gz web gzx-inline" style={{ marginTop: 16 }}><ProPromo app={app} style={{ width: '100%' }} /></div>
         <div className="gzx-menu">{menu.map(([i, l, v, k]) => <button key={k} onClick={() => app.setAcct(k)}><Ic n={i} s={22} />{l}{v ? <span className="v">{v}</span> : <span className="v"></span>}<Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></button>)}</div>
         <button className="gz-btn outline block" style={{ color: 'var(--danger)', marginTop: 16 }} onClick={() => app.setSheet({ type: 'logout' })}><Ic n="sign-out" s={18} />Log out</button>
         <button className="gz-btn ghost block" style={{ marginTop: 8, height: 44, fontSize: 14, color: 'var(--danger-text)' }} onClick={() => app.setSheet({ type: 'delete' })}>Delete account</button>
