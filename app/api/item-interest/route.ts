@@ -36,16 +36,13 @@ export async function POST(req: Request) {
   if (rateErr) return no('server_error', 500);
   if (!allowed) return no('too_many', 429);
 
-  // The form no longer asks for a price or a photo (design of 11 Dec, 11:32); the columns stay empty.
-  const items = d.items.map((it) => ({
-    name: it.name.trim(), category: it.category, category_other: it.category === 'Other' ? (it.category_other ?? '').trim() : null,
-    condition: it.condition, timing: it.timing,
-  }));
   const name = d.first_name.trim();
   const { error } = await db().rpc('submit_item_interest', {
     p: {
       first_name: name.charAt(0).toUpperCase() + name.slice(1), email: d.email.trim().toLowerCase(), phone: d.phone ? d.phone.replace(/\s/g, '') : null,
-      city: d.city.trim(), area: d.area?.trim() || null, heard_from: d.heard_from?.trim() || null, consent: true, items,
+      city: d.city.trim(), area: d.area?.trim() || null, heard_from: d.heard_from?.trim() || null, consent: true,
+      item_count: d.item_count, categories: [...new Set(d.categories)], category_other: d.categories.includes('Other') ? (d.category_other ?? '').trim() : null,
+      condition: d.condition, timing: d.timing,
     },
   });
   if (error) { console.error('item interest', error.message); return no('server_error', 500); }

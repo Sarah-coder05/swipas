@@ -10,16 +10,15 @@ import { II_BODY, II_SUBJECT } from '@/lib/email/item-interest';
 import { Icon, type ShowToast } from './ui';
 import { LoadingBlock } from '../LogoSpin';
 
-type Item = { id: string; position: number; name: string; category: string; category_other: string | null; condition: string; timing: string };
-type Lead = { id: string; created_at: string; first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean; status: IIStatus; contacted_at: string | null; items: Item[] };
+type Lead = { id: string; created_at: string; first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean; status: IIStatus; contacted_at: string | null;
+  item_count: number; categories: string[]; category_other: string | null; condition: string; timing: string };
 type Stats = { people: number; week: number; items: number; ready: number; all: number; cats: { c: string; n: number }[]; days: { d: string; n: number }[]; cities: string[] };
 type Filters = { q: string; cat: string; city: string; when: string; status: string };
 
 const PAGE = 50;
-const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,items:item_lead_items(id,position,name,category,category_other,condition,timing)';
-const fastest = (p: Lead) => II_WHEN.find((t) => p.items.some((i) => i.timing === t)) ?? '';
-const sorted = (p: Lead) => [...p.items].sort((a, b) => a.position - b.position);
-const catOf = (i: Item) => (i.category === 'Other' && i.category_other ? `Other: ${i.category_other}` : i.category);
+const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,item_count,categories,category_other,condition,timing';
+const catsOf = (p: Lead) => p.categories.map((c) => (c === 'Other' && p.category_other ? `Other: ${p.category_other}` : c)).join(', ');
+const items = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 const fmtPhone = (p: string) => p.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
 function ago(iso: string) {
   const h = (Date.now() - Date.parse(iso)) / 36e5;
@@ -30,12 +29,11 @@ function ago(iso: string) {
 
 /** The same query for the table, the CSV and "copy emails": filters run in the database. */
 function query(f: Filters) {
-  const inner = f.cat || f.when ? ',f:item_lead_items!inner(id)' : '';
-  let q = sb().from('item_leads').select(COLS + inner, { count: 'exact' });
+  let q = sb().from('item_leads').select(COLS, { count: 'exact' });
   if (f.status) q = q.eq('status', f.status);
   if (f.city) q = q.eq('city', f.city);
-  if (f.cat) q = q.eq('f.category', f.cat);
-  if (f.when) q = q.eq('f.timing', f.when);
+  if (f.cat) q = q.contains('categories', [f.cat]);
+  if (f.when) q = q.eq('timing', f.when);
   const t = f.q.trim().replace(/[%,()*\\]/g, ' ').trim();
   if (t) q = q.or(`first_name.ilike.*${t}*,email.ilike.*${t}*,phone.ilike.*${t.replace(/\s/g, '')}*`);
   return q.order('created_at', { ascending: false });
@@ -50,10 +48,10 @@ async function fetchAll(f: Filters) {
   }
 }
 function downloadCsv(people: Lead[]) {
-  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'item', 'category', 'condition', 'timing'];
+  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'items', 'categories', 'condition', 'timing'];
   const cell = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [head.join(',')];
-  people.forEach((p) => sorted(p).forEach((i) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, i.name, catOf(i), i.condition, i.timing].map(cell).join(','))));
+  people.forEach((p) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, p.item_count, catsOf(p), p.condition, p.timing].map(cell).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = 'swipas-item-interest-' + new Date().toISOString().slice(0, 10) + '.csv';
@@ -141,13 +139,13 @@ export function ItemInterest({ toast, myEmail }: { toast: ShowToast; myEmail: st
       <section className="statrow" aria-label="Item interest numbers">
         <div className="stat"><span className="k">People</span><span className="v">{stats ? stats.people : '–'}</span><span className="caption">{stats ? stats.week + ' in the last 7 days' : ''}</span></div>
         <div className="stat"><span className="k">Items to sell</span><span className="v">{stats ? stats.items : '–'}</span><span className="caption">{stats ? (stats.items / Math.max(1, stats.people)).toFixed(1) + ' per person' : ''}</span></div>
-        <div className="stat"><span className="k">Top category</span><span className="v">{stats ? stats.cats[0]?.c ?? 'None yet' : '–'}</span><span className="caption">{stats?.cats[0] ? `${stats.cats[0].n} of ${stats.items} items` : ''}</span></div>
+        <div className="stat"><span className="k">Top category</span><span className="v">{stats ? stats.cats[0]?.c ?? 'None yet' : '–'}</span><span className="caption">{stats?.cats[0] ? `Picked by ${stats.cats[0].n} of ${stats.people} people` : ''}</span></div>
         <div className="stat"><span className="k">Ready right away</span><span className="v">{stats ? Math.round((stats.ready / Math.max(1, stats.items)) * 100) + '%' : '–'}</span><span className="caption">{stats ? `${stats.ready} of ${stats.items} items` : ''}</span></div>
       </section>
 
       <section className="ii-charts" aria-label="Charts">
         <div className="ii-chart">
-          <div className="ii-ch"><h2>Items by category</h2><span className="caption">{stats ? stats.items + ' items' : ''}</span></div>
+          <div className="ii-ch"><h2>Categories</h2><span className="caption">People can pick more than one</span></div>
           {stats && stats.cats.length === 0 && <p className="caption">No items yet.</p>}
           <div className="ii-bars">{(stats?.cats ?? []).map(({ c, n }) => <div key={c} className="ii-bar"><span>{c}</span><span className="t" aria-hidden="true"><i style={{ width: (n / catMax) * 100 + '%' }} /></span><b>{n}</b></div>)}</div>
         </div>
@@ -190,15 +188,14 @@ export function ItemInterest({ toast, myEmail }: { toast: ShowToast; myEmail: st
             </tr></thead>
             <tbody>
               {list.map((p) => {
-                const its = sorted(p), fast = fastest(p);
                 return (
                   <tr key={p.id} className={sel.has(p.id) ? 'sel' : ''}>
                     <td className="ii-cb"><input type="checkbox" aria-label={'Select ' + p.first_name} checked={sel.has(p.id)} onChange={(e) => { const s = new Set(sel); if (e.target.checked) s.add(p.id); else s.delete(p.id); setSel(s); }} /></td>
                     <td className="num">{ago(p.created_at)}</td>
                     <td><button className="ii-who" onClick={() => setOpen(p.id)}><b>{p.first_name}</b><span>{p.email}</span></button></td>
                     <td>{p.city}{p.area && <><br /><span className="caption">{p.area}</span></>}</td>
-                    <td><div className="ii-items"><span>{its[0]?.name}</span><span className="caption">{its.length > 1 ? `+${its.length - 1} more` : its[0] ? catOf(its[0]) : ''}</span></div></td>
-                    <td><span className={'ii-tag' + (fast === 'Right away' ? ' fast' : '')}>{fast}</span></td>
+                    <td><div className="ii-items"><span>{items(p.item_count)}</span><span className="caption">{catsOf(p)}</span></div></td>
+                    <td><span className={'ii-tag' + (p.timing === 'Right away' ? ' fast' : '')}>{p.timing}</span></td>
                     <td><span className={'ii-pill ' + p.status.toLowerCase()}>{p.status}</span></td>
                   </tr>
                 );
@@ -232,7 +229,6 @@ function useEscape(onClose: () => void) {
 
 function LeadPanel({ p, onClose, setStatus }: { p: Lead; onClose: () => void; setStatus: (s: IIStatus) => void }) {
   const close = useEscape(onClose);
-  const its = sorted(p);
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -248,12 +244,12 @@ function LeadPanel({ p, onClose, setStatus }: { p: Lead; onClose: () => void; se
           {p.contacted_at && <><dt>Contacted</dt><dd>{new Date(p.contacted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></>}
         </dl>
         <div className="sec">
-          <h3>{its.length} item{its.length > 1 ? 's' : ''}</h3>
-          {its.map((i) => (
-            <div key={i.id} className="ii-ditem">
-              <div style={{ flex: 1, minWidth: 0 }}><b>{i.name}</b><div className="caption">{catOf(i)} · {i.condition} · {i.timing}</div></div>
-            </div>
-          ))}
+          <h3>{items(p.item_count)} to sell</h3>
+          <dl className="ii-kv">
+            <dt>{p.categories.length > 1 ? 'Categories' : 'Category'}</dt><dd>{catsOf(p)}</dd>
+            <dt>Condition</dt><dd>{p.condition}</dd>
+            <dt>Timing</dt><dd>{p.timing}</dd>
+          </dl>
         </div>
         <div className="sec">
           <div className="field"><label htmlFor="ii-st">Status</label><select className="select" id="ii-st" value={p.status} onChange={(e) => setStatus(e.target.value as IIStatus)}>{II_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>
@@ -274,7 +270,7 @@ function LaunchPanel({ onClose, toast, myEmail, copy, reload }: { onClose: () =>
   useEffect(() => {
     fetchAll({ q: '', cat: '', city: '', when: '', status: '' }).then((all) => {
       const ok = all.filter((p) => p.consent && p.status !== 'Unsubscribed');
-      setWho({ emails: [...new Set(ok.map((p) => p.email))], items: ok.reduce((a, p) => a + p.items.length, 0) });
+      setWho({ emails: [...new Set(ok.map((p) => p.email))], items: ok.reduce((a, p) => a + p.item_count, 0) });
     }).catch(() => setWho({ emails: [], items: 0 }));
   }, []);
   const n = who?.emails.length ?? 0;
@@ -293,7 +289,7 @@ function LaunchPanel({ onClose, toast, myEmail, copy, reload }: { onClose: () =>
       <div className="scrim" onClick={onClose} />
       <aside className="panel" role="dialog" aria-modal="true" aria-label="Email at launch">
         <div className="phd"><div className="t"><h2>Email at launch</h2></div><button ref={close} className="iconbtn" onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
-        <p style={{ margin: 0 }}>{who ? <><b>{n} {n === 1 ? 'person' : 'people'}</b> agreed to hear from us, listing {who.items} items. Unsubscribed people are left out. Each email uses their first name and first item, and has an unsubscribe link.</> : 'Counting who agreed…'}</p>
+        <p style={{ margin: 0 }}>{who ? <><b>{n} {n === 1 ? 'person' : 'people'}</b> agreed to hear from us, listing {who.items} items. Unsubscribed people are left out. Each email uses their first name and how many items they have, and has an unsubscribe link.</> : 'Counting who agreed…'}</p>
         <div className="ii-mail"><div className="ii-subj">Subject: {II_SUBJECT}</div>{body}</div>
         <div className="actions">
           <button className="btn btn-ghost" disabled={!n} onClick={() => copy((who?.emails ?? []).join(', '), `Copied ${n} emails`)}>Copy {n} emails</button>
@@ -301,7 +297,7 @@ function LaunchPanel({ onClose, toast, myEmail, copy, reload }: { onClose: () =>
         </div>
         <div className="sec">
           <h3>1. Send a test to yourself</h3>
-          <p className="caption" style={{ margin: 0 }}>Goes to {myEmail}, with a sample item, so you can check how it looks.</p>
+          <p className="caption" style={{ margin: 0 }}>Goes to {myEmail}, with a sample of 3 items, so you can check how it looks.</p>
           <button className="btn btn-ghost" disabled={!!busy} onClick={() => send(true)}>{busy === 'test' ? 'Sending…' : 'Send test to me'}</button>
         </div>
         <div className="sec">

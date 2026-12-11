@@ -3,15 +3,13 @@
 // (design: "Swipas List Your Item", 11 Dec 2026). Saved through /api/item-interest.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { HatLogo } from '@/components/site/SantaHat';
-import { II_CATS, II_CITIES, II_CONDS, II_CONSENT, II_HEARD, II_MAX_ITEMS, II_WHEN, iiEmailOk, iiPhoneOk } from '@/lib/item-interest';
+import { II_CATS, II_CITIES, II_CONDS, II_CONSENT, II_HEARD, II_MAX_COUNT, II_WHEN, iiEmailOk, iiPhoneOk } from '@/lib/item-interest';
 import './list-your-item.css';
 
-type Item = { id: number; name: string; cat: string; catOther: string; cond: string; when: string };
+type Answers = { count: string; cats: string[]; catOther: string; cond: string; when: string };
 type Errs = Record<string, boolean>;
-// The first item is always id 1, so the server and the browser draw the same page.
-let seq = 1;
-const firstItem = (): Item => ({ id: 1, name: '', cat: '', catOther: '', cond: '', when: '' });
-const newItem = (): Item => ({ id: ++seq, name: '', cat: '', catOther: '', cond: '', when: '' });
+const blank = (): Answers => ({ count: '', cats: [], catOther: '', cond: '', when: '' });
+const plural = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 type TS = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id?: string) => void; remove: (id?: string) => void };
@@ -39,34 +37,30 @@ function useTurnstile(on: boolean) {
 
 export function ListYourItem() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [items, setItems] = useState<Item[]>(() => [firstItem()]);
-  const [errs, setErrs] = useState<Record<number, Errs>>({});
+  const [a, setA] = useState<Answers>(blank);
+  const [errs, setErrs] = useState<Errs>({});
   const [c, setC] = useState({ name: '', email: '', phone: '', city: '', cityOther: '', area: '', heard: '', heardOther: '', consent: false });
   const [cErr, setCErr] = useState<Errs>({});
   const [busy, setBusy] = useState(false), [fail, setFail] = useState(''), [toast, setToast] = useState('');
-  const [done, setDone] = useState<{ name: string; email: string; items: Item[] } | null>(null);
+  const [done, setDone] = useState<{ name: string; email: string; a: Answers } | null>(null);
   const ts = useTurnstile(step === 2);
   const top = useRef<HTMLElement>(null);
 
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
-  const upd = (id: number, ch: Partial<Item>) => {
-    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...ch } : x)));
-    setErrs((e) => ({ ...e, [id]: { ...e[id], ...Object.fromEntries(Object.keys(ch).map((k) => [k === 'catOther' ? 'cat' : k, false])) } }));
+  const upd = (ch: Partial<Answers>) => {
+    setA((x) => ({ ...x, ...ch }));
+    setErrs((e) => ({ ...e, ...Object.fromEntries(Object.keys(ch).map((k) => [k === 'catOther' ? 'cats' : k, false])) }));
   };
+  const toggleCat = (c: string) => upd({ cats: a.cats.includes(c) ? a.cats.filter((x) => x !== c) : [...a.cats, c], ...(c === 'Other' && a.cats.includes(c) ? { catOther: '' } : {}) });
   const scrollTop = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   function next(e: FormEvent) {
     e.preventDefault();
-    const all: Record<number, Errs> = {};
-    let first: string | null = null;
-    for (const it of items) {
-      const bad = { name: it.name.trim().length < 3, cat: !it.cat || (it.cat === 'Other' && it.catOther.trim().length < 2), cond: !it.cond, when: !it.when };
-      all[it.id] = bad;
-      const k = Object.entries(bad).find(([, v]) => v)?.[0];
-      if (k && !first) first = `f-${it.id}-${k}`;
-    }
-    setErrs(all);
-    if (first) { const f = document.getElementById(first); f?.scrollIntoView({ behavior: 'smooth', block: 'center' }); f?.querySelector<HTMLElement>('input,button')?.focus({ preventScroll: true }); return; }
+    const n = +a.count;
+    const bad: Errs = { count: !Number.isInteger(n) || n < 1 || n > II_MAX_COUNT, cats: !a.cats.length || (a.cats.includes('Other') && a.catOther.trim().length < 2), cond: !a.cond, when: !a.when };
+    setErrs(bad);
+    const k = Object.entries(bad).find(([, v]) => v)?.[0];
+    if (k) { const f = document.getElementById('f-' + k); f?.scrollIntoView({ behavior: 'smooth', block: 'center' }); f?.querySelector<HTMLElement>('input,button')?.focus({ preventScroll: true }); return; }
     setStep(2); scrollTop();
     setTimeout(() => document.getElementById('ii-name')?.focus({ preventScroll: true }), 50);
   }
@@ -84,7 +78,7 @@ export function ListYourItem() {
     const heard = c.heard === 'Other' ? (c.heardOther.trim() ? 'Other: ' + c.heardOther.trim() : 'Other') : c.heard;
     const data = {
       first_name: name, email, phone: phone || null, city, area: c.area.trim() || null, heard_from: heard || null, consent: true,
-      items: items.map((it) => ({ name: it.name.trim(), category: it.cat, category_other: it.cat === 'Other' ? it.catOther.trim() : null, condition: it.cond, timing: it.when })),
+      item_count: +a.count, categories: a.cats, category_other: a.cats.includes('Other') ? a.catOther.trim() : null, condition: a.cond, timing: a.when,
     };
     try {
       const r = await fetch('/api/item-interest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ts.token, data }) });
@@ -95,7 +89,7 @@ export function ListYourItem() {
         setBusy(false); return;
       }
       const first = name.charAt(0).toUpperCase() + name.slice(1);
-      setDone({ name: first, email, items });
+      setDone({ name: first, email, a });
       setStep(3); scrollTop();
     } catch {
       setFail('No connection. Check your internet and try again.');
@@ -104,7 +98,7 @@ export function ListYourItem() {
   }
 
   function again() {
-    setItems([newItem()]); setErrs({}); setC({ name: '', email: '', phone: '', city: '', cityOther: '', area: '', heard: '', heardOther: '', consent: false }); setCErr({});
+    setA(blank()); setErrs({}); setC({ name: '', email: '', phone: '', city: '', cityOther: '', area: '', heard: '', heardOther: '', consent: false }); setCErr({});
     setDone(null); setStep(1); scrollTop();
   }
   const link = typeof location === 'undefined' ? 'https://www.swipas.com/list-your-item' : location.href.split('#')[0];
@@ -141,41 +135,30 @@ export function ListYourItem() {
               <div className="lyi-steps" aria-hidden="true"><span className="on" /><span /></div>
               <div className="lyi-kicker">Step 1 of 2</div>
               <h2>What would you sell?</h2>
-              <p className="lyi-sub">Add up to 5 items. A rough idea is fine, you can change everything when you list.</p>
-              {items.map((it, n) => {
-                const er = errs[it.id] ?? {};
-                const chips = (group: 'cat' | 'cond' | 'when', opts: readonly (string | [string, string])[], label: string) => (
-                  <div className="lyi-chips" role="group" aria-label={label}>
-                    {opts.map((o) => {
-                      const [t, ic] = Array.isArray(o) ? o : [o, ''];
-                      return <button key={t} type="button" className="lyi-chip" aria-pressed={it[group] === t} onClick={() => upd(it.id, { [group]: t })}>{ic && <i className={'ph ph-' + ic} aria-hidden="true" />}{t}</button>;
-                    })}
-                  </div>
-                );
-                return (
-                  <div className="lyi-item" key={it.id}>
-                    <div className="lyi-item-head"><b>Item {n + 1}</b>{items.length > 1 && <button type="button" className="lyi-icon" aria-label={`Remove item ${n + 1}`} onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}><i className="ph ph-trash" aria-hidden="true" /></button>}</div>
-                    <div className={'lyi-field' + (er.name ? ' err' : '')} id={`f-${it.id}-name`}>
-                      <label htmlFor={`nm${it.id}`}>What is it?</label>
-                      <input type="text" id={`nm${it.id}`} maxLength={60} placeholder="e.g. Samsung 7kg washing machine" value={it.name} aria-invalid={!!er.name} aria-describedby={`nm${it.id}-m`} onChange={(e) => upd(it.id, { name: e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ') })} />
-                      <span className="lyi-msg" id={`nm${it.id}-m`}>Tell us what the item is (at least 3 letters).</span>
-                    </div>
-                    <div className={'lyi-field' + (er.cat ? ' err' : '')} id={`f-${it.id}-cat`}>
-                      <span className="lyi-lbl">Category</span>
-                      {chips('cat', II_CATS, `Category for item ${n + 1}`)}
-                      {it.cat === 'Other' && <input type="text" className="other" maxLength={40} placeholder="Type the category, e.g. Musical instruments" aria-label="Other category" value={it.catOther} onChange={(e) => upd(it.id, { catOther: e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ') })} />}
-                      <span className="lyi-msg">{it.cat === 'Other' ? 'Type the category.' : 'Pick a category.'}</span>
-                    </div>
-                    <div className={'lyi-field' + (er.cond ? ' err' : '')} id={`f-${it.id}-cond`}>
-                      <span className="lyi-lbl">Condition</span>{chips('cond', II_CONDS, `Condition of item ${n + 1}`)}<span className="lyi-msg">Pick a condition.</span>
-                    </div>
-                    <div className={'lyi-field' + (er.when ? ' err' : '')} id={`f-${it.id}-when`}>
-                      <span className="lyi-lbl">When would you sell it?</span>{chips('when', II_WHEN, `When you'd sell item ${n + 1}`)}<span className="lyi-msg">Pick one.</span>
-                    </div>
-                  </div>
-                );
-              })}
-              <button type="button" className="lyi-add" disabled={items.length >= II_MAX_ITEMS} onClick={() => { setItems((xs) => [...xs, newItem()]); setTimeout(() => [...document.querySelectorAll<HTMLElement>('.lyi-item')].pop()?.querySelector('input')?.focus(), 30); }}><i className="ph-bold ph-plus" aria-hidden="true" />Add another item</button>
+              <p className="lyi-sub">A rough idea is fine, you can change everything when you list.</p>
+              <div className={'lyi-field' + (errs.count ? ' err' : '')} id="f-count">
+                <label htmlFor="ii-count">How many second-hand items do you have to sell?</label>
+                <input type="text" id="ii-count" inputMode="numeric" pattern="[0-9]*" maxLength={2} placeholder="e.g. 3" autoComplete="off" value={a.count} aria-invalid={!!errs.count} aria-describedby="ii-count-m" onChange={(e) => upd({ count: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 2) })} />
+                <span className="lyi-msg" id="ii-count-m">Enter a number from 1 to {II_MAX_COUNT}.</span>
+              </div>
+              <div className={'lyi-field' + (errs.cats ? ' err' : '')} id="f-cats">
+                <span className="lyi-lbl">Categories <span className="lyi-opt">(pick all that apply)</span></span>
+                <div className="lyi-chips" role="group" aria-label="Categories, pick all that apply">
+                  {II_CATS.map(([t, ic]) => <button key={t} type="button" className="lyi-chip" aria-pressed={a.cats.includes(t)} onClick={() => toggleCat(t)}><i className={'ph ph-' + ic} aria-hidden="true" />{t}</button>)}
+                </div>
+                {a.cats.includes('Other') && <input type="text" className="other" maxLength={40} placeholder="Type the category, e.g. Musical instruments" aria-label="Other category" value={a.catOther} onChange={(e) => upd({ catOther: e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ') })} />}
+                <span className="lyi-msg">{a.cats.includes('Other') && a.catOther.trim().length < 2 ? 'Type the other category.' : 'Pick at least one category.'}</span>
+              </div>
+              <div className={'lyi-field' + (errs.cond ? ' err' : '')} id="f-cond">
+                <span className="lyi-lbl">What condition are they in, mostly?</span>
+                <div className="lyi-chips" role="group" aria-label="Condition">{II_CONDS.map((t) => <button key={t} type="button" className="lyi-chip" aria-pressed={a.cond === t} onClick={() => upd({ cond: t })}>{t}</button>)}</div>
+                <span className="lyi-msg">Pick a condition.</span>
+              </div>
+              <div className={'lyi-field' + (errs.when ? ' err' : '')} id="f-when">
+                <span className="lyi-lbl">When would you sell them?</span>
+                <div className="lyi-chips" role="group" aria-label="When you'd sell">{II_WHEN.map((t) => <button key={t} type="button" className="lyi-chip" aria-pressed={a.when === t} onClick={() => upd({ when: t })}>{t}</button>)}</div>
+                <span className="lyi-msg">Pick one.</span>
+              </div>
               <div className="lyi-actions"><button type="submit" className="lyi-btn dark">Continue<i className="ph-bold ph-arrow-right" aria-hidden="true" /></button></div>
             </form>
           )}
@@ -216,7 +199,9 @@ export function ListYourItem() {
               <h2>You&rsquo;re on the list, {done.name}</h2>
               <p className="lyi-sub" style={{ margin: '0 auto', maxWidth: 380 }}>We&rsquo;ll email <b>{done.email}</b> as soon as Swipas launches, so you can list your items before anyone else.</p>
               <div className="lyi-recap">
-                {done.items.map((i) => <div key={i.id}><b>{i.name}</b><span>{i.cond}</span></div>)}
+                <div><span>Items to sell</span><b>{plural(+done.a.count)}</b></div>
+                <div><span>{done.a.cats.length > 1 ? 'Categories' : 'Category'}</span><b>{done.a.cats.map((c) => (c === 'Other' && done.a.catOther.trim() ? done.a.catOther.trim() : c)).join(', ')}</b></div>
+                <div><span>Condition</span><b>{done.a.cond}</b></div>
               </div>
               <p className="lyi-sub" style={{ margin: '24px 0 0' }}>Know someone with stuff to clear out? Send them this form.</p>
               <div className="lyi-share">
@@ -224,7 +209,7 @@ export function ListYourItem() {
                 <a href={'https://x.com/intent/post?text=' + encodeURIComponent(msg)} target="_blank" rel="noopener noreferrer"><i className="ph-fill ph-x-logo" style={{ fontSize: 18 }} aria-hidden="true" />Post on X</a>
                 <button type="button" onClick={copy}><i className="ph ph-link" style={{ fontSize: 18 }} aria-hidden="true" />Copy link</button>
               </div>
-              <button type="button" className="lyi-btn light" style={{ marginTop: 20, width: '100%' }} onClick={again}>Add more items</button>
+              <button type="button" className="lyi-btn light" style={{ marginTop: 20, width: '100%' }} onClick={again}>Send another</button>
             </div>
           )}
         </section>

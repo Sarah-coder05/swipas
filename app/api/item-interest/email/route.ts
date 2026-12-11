@@ -9,7 +9,7 @@ import { iiEmail, iiSendBatch, type IIRecipient } from '@/lib/email/item-interes
 export const maxDuration = 300;
 const out = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
-type Lead = { id: string; email: string; first_name: string; status: string; unsubscribe_token: string; item_lead_items: { name: string; position: number }[] };
+type Lead = { id: string; email: string; first_name: string; status: string; unsubscribe_token: string; item_count: number };
 
 export async function POST(req: Request) {
   if (!process.env.SUPABASE_SECRET_KEY) return out({ ok: false, error: 'not_configured' }, 503);
@@ -22,9 +22,7 @@ export async function POST(req: Request) {
   const { test } = (await req.json().catch(() => ({}))) as { test?: boolean };
 
   if (test) {
-    const { data: one } = await db().from('item_leads').select('unsubscribe_token,item_lead_items(name,position)').limit(1).maybeSingle<Pick<Lead, 'unsubscribe_token' | 'item_lead_items'>>();
-    const item = one?.item_lead_items.sort((a, b) => a.position - b.position)[0]?.name ?? 'Samsung 7kg washing machine';
-    const msg = iiEmail({ email: me.email, first_name: (admin.name || 'there').split(/\s+/)[0], first_item: item, token: '00000000-0000-0000-0000-000000000000' });
+    const msg = iiEmail({ email: me.email, first_name: (admin.name || 'there').split(/\s+/)[0], item_count: 3, token: '00000000-0000-0000-0000-000000000000' });
     const n = await iiSendBatch([{ ...msg, subject: '[Test] ' + msg.subject }]);
     return out({ ok: n === 1, sent: n, to: me.email });
   }
@@ -32,18 +30,17 @@ export async function POST(req: Request) {
   // Everyone who agreed and hasn't unsubscribed, in pages of 1,000.
   const people: Lead[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db().from('item_leads').select('id,email,first_name,status,unsubscribe_token,item_lead_items(name,position)')
+    const { data, error } = await db().from('item_leads').select('id,email,first_name,status,unsubscribe_token,item_count')
       .eq('consent', true).neq('status', 'Unsubscribed').order('created_at').range(from, from + 999);
     if (error) return out({ ok: false, error: 'server_error' }, 500);
     people.push(...((data ?? []) as Lead[]));
     if (!data || data.length < 1000) break;
   }
-  // One email per address, even if someone filled the form twice (their latest first item).
+  // One email per address, even if someone filled the form twice (their latest count).
   const byEmail = new Map<string, IIRecipient & { ids: string[] }>();
   for (const p of people) {
-    const first = [...p.item_lead_items].sort((a, b) => a.position - b.position)[0]?.name ?? 'item';
     const was = byEmail.get(p.email);
-    byEmail.set(p.email, { email: p.email, first_name: p.first_name, first_item: first, token: p.unsubscribe_token, ids: [...(was?.ids ?? []), p.id] });
+    byEmail.set(p.email, { email: p.email, first_name: p.first_name, item_count: p.item_count, token: p.unsubscribe_token, ids: [...(was?.ids ?? []), p.id] });
   }
   const list = [...byEmail.values()];
   let sent = 0;

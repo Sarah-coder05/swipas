@@ -13,7 +13,8 @@ export const II_HEARD = ['WhatsApp', 'Instagram', 'TikTok', 'X (Twitter)', 'Face
 export const II_STATUSES = ['New', 'Contacted', 'Listed', 'Unsubscribed'] as const;
 export type IIStatus = (typeof II_STATUSES)[number];
 
-export const II_MAX_ITEMS = 5;
+/** Most second-hand items someone can say they have. */
+export const II_MAX_COUNT = 99;
 /** What people agree to on the form. Stored wording, so it can be shown back if anyone asks. */
 export const II_CONSENT = 'Email me when Swipas launches, plus occasional news about Swipas. I can unsubscribe any time.';
 
@@ -21,19 +22,18 @@ export const iiEmailOk = (v: string) => v.length <= 254 && /^[A-Za-z0-9](?:[A-Za
 /** Nigerian mobile: 0 then 7, 8 or 9, then 0 or 1, then 8 digits (spaces allowed). */
 export const iiPhoneOk = (v: string) => !v || /^0[789][01]\d{8}$/.test(v.replace(/\s/g, ''));
 
-export type IIItemIn = { name: string; category: string; category_other: string | null; condition: string; timing: string };
-export type IISubmission = { first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean; items: IIItemIn[] };
+export type IISubmission = {
+  first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean;
+  item_count: number; categories: string[]; category_other: string | null; condition: string; timing: string;
+};
 
 /** Checks a submission the way the form does. Returns the first problem, or null. */
 export function iiProblem(s: IISubmission): string | null {
-  if (!Array.isArray(s.items) || s.items.length < 1 || s.items.length > II_MAX_ITEMS) return 'items';
-  for (const it of s.items) {
-    if (typeof it.name !== 'string' || it.name.trim().length < 3 || it.name.trim().length > 60) return 'item_name';
-    if (!II_CATS.some(([c]) => c === it.category)) return 'item_category';
-    if (it.category === 'Other' && (typeof it.category_other !== 'string' || it.category_other.trim().length < 2 || it.category_other.trim().length > 40)) return 'item_category';
-    if (!(II_CONDS as readonly string[]).includes(it.condition)) return 'item_condition';
-    if (!(II_WHEN as readonly string[]).includes(it.timing)) return 'item_timing';
-  }
+  if (!Number.isInteger(s.item_count) || s.item_count < 1 || s.item_count > II_MAX_COUNT) return 'item_count';
+  if (!Array.isArray(s.categories) || s.categories.length < 1 || s.categories.length > II_CATS.length || !s.categories.every((c) => II_CATS.some(([k]) => k === c))) return 'categories';
+  if (s.categories.includes('Other') && (typeof s.category_other !== 'string' || s.category_other.trim().length < 2 || s.category_other.trim().length > 40)) return 'categories';
+  if (!(II_CONDS as readonly string[]).includes(s.condition)) return 'condition';
+  if (!(II_WHEN as readonly string[]).includes(s.timing)) return 'timing';
   if (typeof s.first_name !== 'string' || s.first_name.replace(/[^A-Za-z]/g, '').length < 2 || s.first_name.trim().length > 40) return 'first_name';
   if (typeof s.email !== 'string' || !iiEmailOk(s.email)) return 'email';
   if (s.phone != null && (typeof s.phone !== 'string' || !iiPhoneOk(s.phone))) return 'phone';

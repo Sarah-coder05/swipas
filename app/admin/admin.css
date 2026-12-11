@@ -337,7 +337,6 @@
 .adm .ii-kv{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:8px 12px;margin:0;font-size:15px}
 .adm .ii-kv dt{color:var(--muted-gray)}
 .adm .ii-kv dd{margin:0;color:var(--charcoal);overflow-wrap:anywhere}
-.adm .ii-ditem{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--light-cream)}
 .adm .ii-mail{white-space:pre-wrap;font-size:14px;line-height:1.5;padding:16px;border-radius:var(--r-comf);background:var(--off-white);border:1px solid var(--light-cream);color:var(--charcoal)}
 .adm .ii-subj{font-weight:600;margin-bottom:10px}
 @media (max-width:767px){.adm .ii-charts{grid-template-columns:1fr}.adm .ii-bar{grid-template-columns:minmax(0,7rem) minmax(0,1fr) 2rem}}

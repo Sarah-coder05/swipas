@@ -26,11 +26,6 @@
 .lyi-kicker{font-size:13px;font-weight:600;color:#505a63;letter-spacing:.2px}
 .lyi h2{font-family:var(--font-display);font-weight:500;font-size:30px;line-height:1.15;margin:6px 0}
 .lyi-sub{font-size:15px;line-height:1.5;color:#505a63;margin:0 0 24px}
-.lyi-item{border:1px solid #e2e2e7;border-radius:20px;padding:20px;margin-bottom:12px}
-.lyi-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.lyi-item-head b{font-size:15px}
-.lyi-icon{width:36px;height:36px;border-radius:50%;border:0;background:#f4f4f4;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
-.lyi-icon:hover{background:#e9e9ec}
 .lyi-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .lyi-field:last-child{margin-bottom:0}
 .lyi label,.lyi-lbl{font-size:14px;font-weight:600}
@@ -46,11 +41,8 @@
 .lyi-chip:hover{border-color:#8d969e}
 .lyi-chip[aria-pressed=true]{background:#191c1f;border-color:#191c1f;color:#fff}
 .lyi-field.err .lyi-chip{border-color:#e88a93}
-.lyi-chip:focus-visible,.lyi-btn:focus-visible,.lyi-icon:focus-visible,.lyi-add:focus-visible,.lyi-share a:focus-visible,.lyi-share button:focus-visible,.lyi-check input:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
+.lyi-chip:focus-visible,.lyi-btn:focus-visible,.lyi-share a:focus-visible,.lyi-share button:focus-visible,.lyi-check input:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
 .lyi-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.lyi-add{width:100%;height:52px;border-radius:16px;border:1.5px dashed #8d969e;background:transparent;font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
-.lyi-add:hover{border-color:#191c1f}
-.lyi-add[disabled]{opacity:.45;cursor:not-allowed}
 .lyi-check{display:flex;gap:12px;align-items:flex-start;font-size:14px!important;font-weight:400!important;line-height:1.45;color:#3a3d40;margin:8px 0 4px;cursor:pointer}
 .lyi-check input{width:20px;height:20px;margin:1px 0 0;accent-color:#191c1f;flex-shrink:0}
 .lyi-ts{margin:4px 0 0;min-height:65px}
@@ -67,7 +59,8 @@
 .lyi-done .tick{width:84px;height:84px;border-radius:50%;background:#428619;color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;margin:8px auto 20px}
 .lyi-recap{background:#f4f4f4;border-radius:18px;padding:16px 18px;text-align:left;margin:24px 0 0;display:flex;flex-direction:column;gap:10px}
 .lyi-recap div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
-.lyi-recap span{color:#505a63}
+.lyi-recap span{color:#505a63;flex:none}
+.lyi-recap b{text-align:right}
 .lyi-share{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
 .lyi-share a,.lyi-share button{height:48px;border-radius:14px;border:1.5px solid #c9c9cd;background:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none}
 .lyi-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#191c1f;color:#fff;padding:12px 18px;border-radius:9999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}

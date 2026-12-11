@@ -1,6 +1,6 @@
 // The launch email for "List your item" sign-ups (design: Item Interest Admin → "Email at launch").
 // Sent through Resend (RESEND_API_KEY) from /api/item-interest/email. Personalised with the
-// person's first name and their first item, with a one-click unsubscribe link.
+// person's first name and how many items they said they have, with a one-click unsubscribe link.
 const FROM = 'Swipas <noreply@swipas.com>';
 const REPLY_TO = 'support@swipas.com';
 const SITE = 'https://www.swipas.com';
@@ -8,27 +8,29 @@ export const II_SELL_URL = 'https://app.swipas.com';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** The message as the dashboard shows it (placeholders {{first_name}} and {{first_item}}). */
-export const II_SUBJECT = 'Your {{first_item}} can go live on Swipas today';
+/** The message as the dashboard shows it (placeholders {{first_name}} and {{items}}, e.g. "3 items"). */
+export const II_SUBJECT = 'Your {{items}} can go live on Swipas today';
 export const II_BODY = `Hi {{first_name}},
 
-Swipas is live! A few weeks ago you told us you'd sell your {{first_item}}. You can list it now, and it takes about a minute.
+Swipas is live! A few weeks ago you told us you had {{items}} to sell. You can list now, and each listing takes about a minute.
 
 Every listing runs for 24 hours, buyers nearby pay into escrow before you meet, and you get paid when they've checked the item.
 
-List your {{first_item}} → ${II_SELL_URL.replace('https://', '')}
+List your {{items}} → ${II_SELL_URL.replace('https://', '')}
 
 The Swipas team`;
 
-export type IIRecipient = { email: string; first_name: string; first_item: string; token: string };
+export type IIRecipient = { email: string; first_name: string; item_count: number; token: string };
+export const iiItems = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 
 export function iiEmail(r: IIRecipient) {
-  const fill = (s: string) => s.replaceAll('{{first_name}}', r.first_name).replaceAll('{{first_item}}', r.first_item);
+  const items = iiItems(r.item_count);
+  const fill = (s: string) => s.replaceAll('{{first_name}}', r.first_name).replaceAll('{{items}}', items);
   const unsub = `${SITE}/list-your-item/unsubscribe?t=${r.token}`;
   const subject = fill(II_SUBJECT);
   const body = fill(II_BODY);
   const paras = body.split('\n\n').map((p) => {
-    if (p.startsWith('List your ')) return `<p style="margin:24px 0"><a href="${II_SELL_URL}" style="display:inline-block;padding:14px 28px;border-radius:999px;background:#191c1f;color:#ffffff;font-weight:bold;text-decoration:none">${esc(`List your ${r.first_item}`)}</a></p>`;
+    if (p.startsWith('List your ')) return `<p style="margin:24px 0"><a href="${II_SELL_URL}" style="display:inline-block;padding:14px 28px;border-radius:999px;background:#191c1f;color:#ffffff;font-weight:bold;text-decoration:none">${esc(`List your ${items}`)}</a></p>`;
     return `<p style="margin:0 0 16px">${esc(p).replace(/\n/g, '<br>')}</p>`;
   }).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
