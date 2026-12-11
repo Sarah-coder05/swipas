@@ -85,7 +85,9 @@ function ShareListingSheet({ app, m, onClose }) {
 function ListingMoreSheet({ app, m, offers, onClose }) {
   const { now } = app, exp = m.exp <= now, live = !exp && !m.sold;
   const views = m.views || 0, saves = m.saves || 0, rate = views ? Math.round(saves / views * 100) : 0;
-  const stats = [['eye', views, 'Views'], ['bookmark-simple', saves, 'Saves'], ['tag', offers, 'Offers'], ['percent', rate + '%', 'Save rate']];
+  const stats = [['eye', views, 'Views', 'How many people have seen this listing in Discover or opened it.'], ['bookmark-simple', saves, 'Saves', 'How many people saved it by swiping right or tapping the heart.'], ['tag', offers, 'Offers', 'How many offers buyers have sent you on this listing.'], ['percent', rate + '%', 'Save rate', 'Saves divided by views. ' + rate + '% means about ' + rate + ' in every 100 viewers saved it.']];
+  // Web only for now: an info icon on each number explains it in one line under the tiles.
+  const info = app.platform === 'web', [tip, setTip] = useState(null), tipStat = stats.find((x) => x[2] === tip);
   const acts = [
     live && ['pencil-simple', 'Edit listing', 'Timer keeps running', () => { onClose(); app.setEditId(m.id); }],
     exp && !m.sold && ['arrow-clockwise', 'Relist', 'Live for another 24 hours', () => { onClose(); app.setListing(null); app.setRelist(m.id); }],
@@ -98,8 +100,9 @@ function ListingMoreSheet({ app, m, offers, onClose }) {
         <span className="gz-cap" style={{ fontWeight: 600, color: m.sold ? 'var(--success)' : exp ? 'var(--stone)' : 'var(--text-secondary)' }}>{m.sold ? 'Sold for ' + gzNaira(m.sold) : exp ? 'Expired' : gzClock(m.exp - now) + ' left'}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 20 }}>
-        {stats.map(([ic, v, l]) => <div key={l} style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}><Ic n={ic} s={18} style={{ color: 'var(--text-secondary)' }} /><span className="gz-display" style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{v}</span><span className="gz-cap gz-mute">{l}</span></div>)}
+        {stats.map(([ic, v, l]) => <div key={l} style={{ position: 'relative', background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 4, boxShadow: tip === l ? 'inset 0 0 0 1.5px var(--ink)' : 'none' }}><Ic n={ic} s={18} style={{ color: 'var(--text-secondary)' }} />{info && <button onClick={() => setTip(tip === l ? null : l)} aria-label={'What does ' + l + ' mean?'} aria-expanded={tip === l} style={{ position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: tip === l ? 'var(--ink)' : 'var(--text-secondary)' }}><Ic n="info" s={16} fill={tip === l} /></button>}<span className="gz-display" style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{v}</span><span className="gz-cap gz-mute">{l}</span></div>)}
       </div>
+      {info && tipStat && <div role="status" className="gz-row" style={{ gap: 10, alignItems: 'flex-start', marginTop: -8, marginBottom: 20, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--hairline-light)', fontSize: 14, lineHeight: 1.45 }}><Ic n="info" fill s={18} style={{ marginTop: 1, flexShrink: 0 }} /><span><b style={{ fontWeight: 600 }}>{tipStat[2]}: </b>{tipStat[3]}</span></div>}
       {m.edited && <div className="gz-cap gz-mute gz-row" style={{ gap: 6, marginTop: -8, marginBottom: 16 }}><Ic n="clock-counter-clockwise" s={14} />Last edited {gzClock(now - m.edited)} ago</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8 }}>
         {acts.map(([ic, t, d, fn]) => <button key={t} className="gz-opt" onClick={fn}><Ic n={ic} s={22} /><span style={{ flex: 1, textAlign: 'left' }}><span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{t}</span><span className="gz-cap gz-mute">{d}</span></span><Ic n="caret-right" s={16} style={{ color: 'var(--stone)' }} /></button>)}

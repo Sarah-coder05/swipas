@@ -151,7 +151,7 @@ function GzxAuth({ mode, setMode, invite, mobile, onDone }) {
           <span style={{ background: '#dfe6f8', width: '52%', height: '30vh', left: '-6%', top: '38vh', animationDelay: '-4s', animationDuration: '24s' }}></span>
           <span className="streak" style={{ left: '32%', top: '-10vh' }}></span>
         </div>
-        <GzLogo h={24} style={{ alignSelf: 'flex-start' }} />
+        <a href="https://www.swipas.com" aria-label="Back to the Swipas website" style={{ alignSelf: 'flex-start', display: 'flex' }}><GzLogo h={24} /></a>
         <div className="gzx-auth-fan"><OnbFan now={now} items={[GZ_ITEMS[3], GZ_ITEMS[6], GZ_ITEMS[4]]} /></div>
         <h1>Secondhand, sold by tomorrow.</h1>
         <p>Buy and sell pre-loved items with people near you.</p>

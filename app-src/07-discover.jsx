@@ -59,7 +59,7 @@ function GrabHand({ side, reach, stage, dx }) {
   );
 }
 
-function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint, onWiden }) {
+function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint, onWiden, nextKm }) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [fly, setFly] = useState(null);
   const [photo, setPhoto] = useState(0);
@@ -129,9 +129,9 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
             <Ic n="check-circle" s={44} style={{ color: 'var(--text-secondary)' }} />
             <div className="gz-display" style={{ fontSize: 22 }}>You've seen everything nearby</div>
             <div className="gz-sm gz-mute">New listings appear all day. Widen your distance to see more.</div>
-            <div className="gz-row" style={{ marginTop: 8 }}>
-              {canUndo && <button className="gz-btn outline" onClick={onUndo}>Undo last</button>}
-              <button className="gz-btn primary" onClick={onWiden}>Widen to 10 km</button>
+            <div className="gz-row" style={{ marginTop: 8, flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+              {canUndo && <button className="gz-btn outline" style={{ whiteSpace: 'nowrap', flexShrink: 0, padding: '0 20px' }} onClick={onUndo}>Undo last</button>}
+              {nextKm ? <button className="gz-btn primary" style={{ whiteSpace: 'nowrap', flexShrink: 0, padding: '0 20px', minWidth: 'max-content' }} onClick={onWiden}>{nextKm >= gzStateKm() ? 'Widen to all of Abuja' : `Widen to ${nextKm} km`}</button> : <button className="gz-btn primary" style={{ whiteSpace: 'nowrap', flexShrink: 0, padding: '0 20px', minWidth: 'max-content' }} disabled>Showing all of Abuja</button>}
             </div>
           </div>
         )}
@@ -231,7 +231,7 @@ function OfferSheet({ item, now, onClose, onSend }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {msgs.map((m, i) => <button key={m} className={'gz-opt' + (msg === i ? ' on' : '')} onClick={() => setMsg(i)}><span className="gz-radio"></span><span className="gz-sm">{m}</span></button>)}
       </div>
-      <div className="gz-row gz-cap gz-mute" style={{ margin: '20px 0 16px', alignItems: 'flex-start' }}><Ic n="shield-check" s={18} style={{ flexShrink: 0 }} />You pay in person at a public meetup. Swipas will never ask you to pay in advance.</div>
+      <div className="gz-row gz-cap gz-mute" style={{ margin: '20px 0 16px', alignItems: 'flex-start' }}><Ic n="shield-check" fill s={18} style={{ flexShrink: 0, color: 'var(--success, #428619)' }} />You pay in person at a public meetup. Swipas will never ask you to pay in advance.</div>
       <button className="gz-btn primary block" disabled={amt < minOffer} onClick={() => onSend(item, amt, msgs[msg])}>Send offer</button>
     </Sheet>
   );
@@ -334,6 +334,8 @@ function FilterSheet({ f, setF, onClose, count }) {
 
 function DiscoverScreen({ app }) {
   const { deck, now, f, setF, setSheet, decide, undo, decided, swipes } = app;
+  // Out of items: offer the next 5 km step, up to the edge of Abuja.
+  const maxKm = gzStateKm(), wideKm = f.km >= maxKm ? null : Math.min(maxKm, (Math.floor(f.km / 5) + 1) * 5);
   const active = (f.km !== 5 ? 1 : 0) + (f.cond !== 'Any' ? 1 : 0) + (f.sort !== 'Nearest' ? 1 : 0);
   return (
     <>
@@ -356,7 +358,7 @@ function DiscoverScreen({ app }) {
         onDecide={decide} onUndo={undo}
         onOffer={(it) => setSheet({ type: 'offer', item: it })}
         onOpen={(it) => setSheet({ type: 'detail', item: it })}
-        onWiden={() => setF({ ...f, km: 10, cat: 'All', cond: 'Any' })} />
+        nextKm={wideKm} onWiden={() => wideKm && setF({ ...f, km: wideKm })} />
     </>
   );
 }
