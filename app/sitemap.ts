@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...press.map((p) => ({ ...page('/press/' + p.slug, 0.5), lastModified: p.published_at ? new Date(p.published_at) : now })),
     page('/safety', 0.7),
     page('/prohibited', 0.6),
+    page('/list-your-item', 0.7),
     page('/terms', 0.3),
     page('/privacy', 0.3),
     page('/delete-account', 0.2),

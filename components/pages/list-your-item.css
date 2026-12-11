@@ -1,0 +1,94 @@
+/* www.swipas.com/list-your-item (design: "Swipas List Your Item", 11 Dec 2026). Everything is scoped to .lyi. */
+.lyi{position:relative;isolation:isolate;min-height:100vh;font-family:var(--font-body);color:#191c1f;-webkit-font-smoothing:antialiased}
+.lyi *{box-sizing:border-box}
+.lyi a{color:#191c1f}
+.lyi button,.lyi input,.lyi select,.lyi textarea{font:inherit;color:inherit}
+.lyi-dream{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#e4e9f8 0%,#eef0f8 45%,#f1f2f6 100%)}
+.lyi-dream span{position:absolute;border-radius:50%;filter:blur(60px);opacity:.85;animation:lyiDrift 18s ease-in-out infinite alternate}
+@keyframes lyiDrift{50%{transform:translate(40px,-30px) scale(1.1)}100%{transform:translate(-30px,20px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.lyi-dream span{animation:none}}
+.lyi-nav{display:flex;align-items:center;justify-content:space-between;max-width:1120px;margin:0 auto;padding:28px 24px 20px}
+.lyi-nav>a:first-child{display:inline-flex;border-radius:8px}
+.lyi-back{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;text-decoration:none;padding:10px 14px;border-radius:9999px}
+.lyi-back:hover{background:rgba(255,255,255,.6)}
+.lyi-nav a:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
+.lyi-wrap{max-width:1120px;margin:0 auto;padding:16px 24px 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:64px;align-items:start}
+.lyi-intro{position:sticky;top:32px;padding-top:24px}
+.lyi-intro h1{font-family:var(--font-display);font-weight:500;font-size:64px;line-height:1.02;letter-spacing:-1px;margin:0}
+.lyi-intro p{font-size:18px;line-height:1.56;color:#505a63;margin:20px 0 0;max-width:440px}
+.lyi-perks{list-style:none;padding:0;margin:32px 0 0;display:flex;flex-direction:column;gap:14px}
+.lyi-perks li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.45}
+.lyi-perks i{width:36px;height:36px;border-radius:12px;background:#fff;color:#494fdf;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 4px 14px -6px rgba(60,70,140,.25)}
+.lyi-card{background:#fff;border-radius:28px;padding:32px;box-shadow:0 1px 2px rgba(25,28,31,.04),0 24px 48px -20px rgba(60,70,140,.22)}
+.lyi-steps{display:flex;gap:8px;margin-bottom:24px}
+.lyi-steps span{flex:1;height:4px;border-radius:2px;background:#e2e2e7}
+.lyi-steps span.on{background:#191c1f}
+.lyi-kicker{font-size:13px;font-weight:600;color:#505a63;letter-spacing:.2px}
+.lyi h2{font-family:var(--font-display);font-weight:500;font-size:30px;line-height:1.15;margin:6px 0}
+.lyi-sub{font-size:15px;line-height:1.5;color:#505a63;margin:0 0 24px}
+.lyi-item{border:1px solid #e2e2e7;border-radius:20px;padding:20px;margin-bottom:12px}
+.lyi-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lyi-item-head b{font-size:15px}
+.lyi-icon{width:36px;height:36px;border-radius:50%;border:0;background:#f4f4f4;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.lyi-icon:hover{background:#e9e9ec}
+.lyi-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.lyi-field:last-child{margin-bottom:0}
+.lyi label,.lyi-lbl{font-size:14px;font-weight:600}
+.lyi-opt{font-weight:400;color:#505a63}
+.lyi input[type=text],.lyi input[type=email],.lyi input[type=tel],.lyi select{height:48px;border:1.5px solid #8d969e;border-radius:14px;padding:0 14px;background:#fff;font-size:16px;width:100%;transition:border-color .15s}
+.lyi input:focus,.lyi select:focus{outline:none;border-color:#494fdf;box-shadow:0 0 0 3px rgba(73,79,223,.2)}
+.lyi-field.err input,.lyi-field.err select{border-color:#c4202f}
+.lyi-msg{font-size:13px;color:#c4202f;display:none}
+.lyi-field.err .lyi-msg{display:block}
+.lyi input.other{margin-top:4px}
+.lyi-money{position:relative}
+.lyi-money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:600;color:#505a63}
+.lyi-money input{padding-left:30px!important}
+.lyi-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lyi-chip{height:38px;padding:0 14px;border-radius:9999px;border:1.5px solid #8d969e;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
+.lyi-chip:hover{border-color:#8d969e}
+.lyi-chip[aria-pressed=true]{background:#191c1f;border-color:#191c1f;color:#fff}
+.lyi-field.err .lyi-chip{border-color:#e88a93}
+.lyi-chip:focus-visible,.lyi-btn:focus-visible,.lyi-icon:focus-visible,.lyi-add:focus-visible,.lyi-share a:focus-visible,.lyi-share button:focus-visible,.lyi-photo label.pick:focus-within,.lyi-check input:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
+.lyi-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lyi-add{width:100%;height:52px;border-radius:16px;border:1.5px dashed #8d969e;background:transparent;font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.lyi-add:hover{border-color:#191c1f}
+.lyi-add[disabled]{opacity:.45;cursor:not-allowed}
+.lyi-photo{display:flex;align-items:center;gap:12px}
+.lyi-photo label.pick{height:44px;padding:0 14px;border-radius:12px;background:#f4f4f4;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
+.lyi-photo img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.lyi-check{display:flex;gap:12px;align-items:flex-start;font-size:14px!important;font-weight:400!important;line-height:1.45;color:#3a3d40;margin:8px 0 4px;cursor:pointer}
+.lyi-check input{width:20px;height:20px;margin:1px 0 0;accent-color:#191c1f;flex-shrink:0}
+.lyi-ts{margin:4px 0 0;min-height:65px}
+.lyi-fail{margin:12px 0 0;font-size:14px;color:#c4202f}
+.lyi-actions{display:flex;gap:10px;margin-top:24px}
+.lyi-btn{height:54px;border-radius:9999px;border:0;padding:0 24px;font-weight:600;font-size:16px;letter-spacing:.24px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.lyi-btn.dark{background:#000;color:#fff;flex:1}
+.lyi-btn.dark:hover{background:#25282c}
+.lyi-btn.dark[disabled]{opacity:.6;cursor:progress}
+.lyi-btn.light{background:#f4f4f4;color:#191c1f}
+.lyi-btn.light:hover{background:#e9e9ec}
+.lyi-fine{font-size:12.5px;color:#505a63;text-align:center;margin:14px 0 0;line-height:1.5}
+.lyi-done{text-align:center;padding:12px 0}
+.lyi-done .tick{width:84px;height:84px;border-radius:50%;background:#428619;color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;margin:8px auto 20px}
+.lyi-recap{background:#f4f4f4;border-radius:18px;padding:16px 18px;text-align:left;margin:24px 0 0;display:flex;flex-direction:column;gap:10px}
+.lyi-recap div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.lyi-recap span{color:#505a63}
+.lyi-share{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.lyi-share a,.lyi-share button{height:48px;border-radius:14px;border:1.5px solid #c9c9cd;background:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none}
+.lyi-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#191c1f;color:#fff;padding:12px 18px;border-radius:9999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
+.lyi-toast.on{opacity:1;transform:translate(-50%,0)}
+.lyi [hidden]{display:none!important}
+@media (max-width:900px){
+  .lyi-wrap{grid-template-columns:1fr;gap:28px;padding-top:0}
+  .lyi-intro{position:static;padding-top:8px}
+  .lyi-intro h1{font-size:44px}
+  .lyi-perks{display:none}
+  .lyi-card{padding:24px 20px;border-radius:24px}
+}
+@media (max-width:420px){.lyi-wrap{padding-left:16px;padding-right:16px}.lyi-row2{grid-template-columns:1fr}.lyi-share{grid-template-columns:1fr}}
+
+/* Unsubscribe page */
+.lyi-unsub{max-width:480px;margin:40px auto 80px;padding:0 16px}
+.lyi-unsub .lyi-card{text-align:center}
+.lyi-unsub p{font-size:15px;line-height:1.5;color:#505a63;margin:8px 0 20px}

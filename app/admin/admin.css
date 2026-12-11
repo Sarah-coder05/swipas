@@ -298,3 +298,48 @@
 .adm .rte-custom{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .adm .rte-custom input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 .adm .role.review{background:var(--s-contacted-bg);color:var(--s-contacted)}
+
+/* Item interest tab (super admins): www.swipas.com/list-your-item sign-ups */
+.adm .ii-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.adm .ii-chart{border:1px solid var(--light-cream);border-radius:var(--r-comf);padding:16px;display:grid;gap:12px;align-content:start}
+.adm .ii-ch{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.adm .ii-ch h2{font-size:16px}
+.adm .ii-bars{display:grid;gap:8px}
+.adm .ii-bar{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) 2.5rem;gap:10px;align-items:center;font-size:14px}
+.adm .ii-bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .ii-bar .t{height:10px;border-radius:5px;background:var(--charcoal-4);overflow:hidden}
+.adm .ii-bar .t i{display:block;height:100%;background:var(--s-new);border-radius:5px}
+.adm .ii-bar b{text-align:right;color:var(--charcoal);font-variant-numeric:tabular-nums}
+.adm .ii-cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:160px;align-items:end}
+.adm .ii-col{display:grid;grid-template-rows:auto 1fr auto;height:100%;align-items:end;justify-items:center;gap:4px;font-size:12px}
+.adm .ii-col i{width:100%;max-width:22px;background:var(--s-new);border-radius:3px 3px 0 0;align-self:end}
+.adm .ii-col i.zero{background:var(--light-cream)}
+.adm .ii-col b{font-weight:600;color:var(--charcoal);font-variant-numeric:tabular-nums}
+.adm .ii-col span{color:var(--muted-gray);white-space:nowrap;font-size:11px;height:14px}
+.adm .ii-bulk{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-radius:var(--r-comf);background:var(--off-white);border:1px solid var(--charcoal-40);box-shadow:var(--focus-shadow)}
+.adm .ii-bulk b{margin-right:auto;color:var(--charcoal)}
+.adm .ii-tbl .ii-cb{width:44px;padding-right:0}
+.adm .ii-tbl input[type=checkbox]{width:18px;height:18px;accent-color:var(--charcoal)}
+.adm .ii-tbl tr.sel td{background:var(--charcoal-3)}
+.adm .ii-who{display:grid;gap:2px;text-align:left;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
+.adm .ii-who b{color:var(--charcoal);text-decoration:underline;text-decoration-color:var(--charcoal-40);text-underline-offset:3px}
+.adm .ii-who span{font-size:14px;color:var(--muted-gray)}
+.adm .ii-who:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--r-micro)}
+.adm .ii-items{display:grid;gap:2px;max-width:16rem}
+.adm .ii-items span:first-child{color:var(--charcoal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .ii-tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:9999px;background:var(--charcoal-4);color:var(--charcoal);white-space:nowrap}
+.adm .ii-tag.fast{background:var(--s-converted-bg);color:var(--s-converted)}
+.adm .ii-pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:9999px;white-space:nowrap}
+.adm .ii-pill.new{background:var(--s-new-bg);color:var(--s-new)}
+.adm .ii-pill.contacted{background:var(--s-contacted-bg);color:var(--s-contacted)}
+.adm .ii-pill.listed{background:var(--s-converted-bg);color:var(--s-converted)}
+.adm .ii-pill.unsubscribed{background:var(--s-closed-bg);color:var(--s-closed)}
+.adm .ii-kv{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:8px 12px;margin:0;font-size:15px}
+.adm .ii-kv dt{color:var(--muted-gray)}
+.adm .ii-kv dd{margin:0;color:var(--charcoal);overflow-wrap:anywhere}
+.adm .ii-ditem{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--light-cream)}
+.adm .ii-ph{width:56px;height:56px;border-radius:var(--r-comf);background:var(--charcoal-4);display:grid;place-items:center;overflow:hidden;flex:none;text-align:center;font-size:11px}
+.adm .ii-ph img{width:56px;height:56px;object-fit:cover;display:block}
+.adm .ii-mail{white-space:pre-wrap;font-size:14px;line-height:1.5;padding:16px;border-radius:var(--r-comf);background:var(--off-white);border:1px solid var(--light-cream);color:var(--charcoal)}
+.adm .ii-subj{font-weight:600;margin-bottom:10px}
+@media (max-width:767px){.adm .ii-charts{grid-template-columns:1fr}.adm .ii-bar{grid-template-columns:minmax(0,7rem) minmax(0,1fr) 2rem}}

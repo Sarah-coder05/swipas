@@ -93,7 +93,7 @@ export const GWP_TERMS: LegalDoc = {
   ],
 };
 export const GWP_PRIVACY: LegalDoc = {
-  updated: '1 November 2026',
+  updated: '11 December 2026',
   summary: [
     ['eye-slash', 'Your phone number is never shown to other users.'],
     ['map-pin', 'We use your general area to show nearby listings. Never your exact address.'],
@@ -104,6 +104,7 @@ export const GWP_PRIVACY: LegalDoc = {
     ['What we collect', ['Information you give us:', '•Name, phone number and email address|Profile photo, if you add one|Listings, photos, messages and offers|Ratings you give and receive', 'Information collected when you use Swipas:', '•Approximate location, when you allow it|Device type, app version and crash reports|Pages and listings you view, save or skip']],
     ['How we use it', ['•Run your account and show you listings nearby|Process payments and hold them in escrow|Keep the marketplace safe, including detecting fraud and prohibited items|Send transaction messages, such as offers and meetup reminders|Improve the app, using aggregated data where possible']],
     ['Location', ['We use your location to sort listings by distance and to suggest meeting spots. Other users see only the area you choose, such as “Wuse 2”, never your exact position. You can switch off location in your phone settings and pick an area manually instead.']],
+    ['List your item (before launch)', ['If you fill in the form at swipas.com/list-your-item, we collect your first name, email, optional WhatsApp number, city and area, how you heard about Swipas, and the items you would sell (with any photos you add). We use it to email you when Swipas launches and to send occasional news about Swipas, which you agree to on the form. Only a small number of senior Swipas staff can see it. Every email has an unsubscribe link. We delete these details 12 months after launch, or sooner if you ask at support@swipas.com.']],
     ['Who we share it with', ['We share the minimum needed to run Swipas:', '•Payment partners, to process and hold payments|Identity verification providers, when you verify your account|Cloud hosting and analytics providers, under contract|Law enforcement, when legally required', 'We do not sell personal data or share it with advertisers.']],
     ['How long we keep it', ['We keep account data while your account is open. Transaction records are kept for six years to meet financial record-keeping rules. Messages are deleted 12 months after a transaction closes unless they are part of an open dispute.']],
     ['Your rights', ['You can ask to access, correct, download or delete your personal data, object to certain processing, or withdraw consent. Most of these are available in Settings. For anything else, email support@swipas.com and we will reply within 30 days.', 'You can also complain to the Nigeria Data Protection Commission.']],
