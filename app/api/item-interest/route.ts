@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       first_name: name.charAt(0).toUpperCase() + name.slice(1), email: d.email.trim().toLowerCase(), phone: d.phone ? d.phone.replace(/\s/g, '') : null,
       city: d.city.trim(), area: d.area?.trim() || null, heard_from: d.heard_from?.trim() || null, consent: true,
       item_count: d.item_count, categories: [...new Set(d.categories)], category_other: d.categories.includes('Other') ? (d.category_other ?? '').trim() : null,
-      condition: d.condition, timing: d.timing,
+      conditions: [...new Set(d.conditions)], timing: d.timing,
     },
   });
   if (error) { console.error('item interest', error.message); return no('server_error', 500); }

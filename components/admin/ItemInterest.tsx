@@ -5,19 +5,20 @@
 // hidden from everyone else as well.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '@/lib/admin/data';
-import { II_CATS, II_STATUSES, II_WHEN, type IIStatus } from '@/lib/item-interest';
+import { II_CATS, II_CONDS, II_STATUSES, II_WHEN, type IIStatus } from '@/lib/item-interest';
 import { II_BODY, II_SUBJECT } from '@/lib/email/item-interest';
 import { Icon, type ShowToast } from './ui';
 import { LoadingBlock } from '../LogoSpin';
 
 type Lead = { id: string; created_at: string; first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean; status: IIStatus; contacted_at: string | null;
-  item_count: number; categories: string[]; category_other: string | null; condition: string; timing: string };
+  item_count: number; categories: string[]; category_other: string | null; conditions: string[]; timing: string };
 type Stats = { people: number; week: number; items: number; ready: number; all: number; cats: { c: string; n: number }[]; days: { d: string; n: number }[]; cities: string[] };
 type Filters = { q: string; cat: string; city: string; when: string; status: string };
 
 const PAGE = 50;
-const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,item_count,categories,category_other,condition,timing';
+const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,item_count,categories,category_other,conditions,timing';
 const catsOf = (p: Lead) => p.categories.map((c) => (c === 'Other' && p.category_other ? `Other: ${p.category_other}` : c)).join(', ');
+const condsOf = (p: Lead) => II_CONDS.filter((c) => p.conditions.includes(c)).join(', ');
 const items = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 const fmtPhone = (p: string) => p.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
 function ago(iso: string) {
@@ -48,10 +49,10 @@ async function fetchAll(f: Filters) {
   }
 }
 function downloadCsv(people: Lead[]) {
-  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'items', 'categories', 'condition', 'timing'];
+  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'items', 'categories', 'conditions', 'timing'];
   const cell = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [head.join(',')];
-  people.forEach((p) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, p.item_count, catsOf(p), p.condition, p.timing].map(cell).join(',')));
+  people.forEach((p) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, p.item_count, catsOf(p), condsOf(p), p.timing].map(cell).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = 'swipas-item-interest-' + new Date().toISOString().slice(0, 10) + '.csv';
@@ -247,7 +248,7 @@ function LeadPanel({ p, onClose, setStatus }: { p: Lead; onClose: () => void; se
           <h3>{items(p.item_count)} to sell</h3>
           <dl className="ii-kv">
             <dt>{p.categories.length > 1 ? 'Categories' : 'Category'}</dt><dd>{catsOf(p)}</dd>
-            <dt>Condition</dt><dd>{p.condition}</dd>
+            <dt>Condition</dt><dd>{condsOf(p)}</dd>
             <dt>Timing</dt><dd>{p.timing}</dd>
           </dl>
         </div>

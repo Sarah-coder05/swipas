@@ -6,9 +6,9 @@ import { HatLogo } from '@/components/site/SantaHat';
 import { II_CATS, II_CITIES, II_CONDS, II_CONSENT, II_HEARD, II_MAX_COUNT, II_WHEN, iiEmailOk, iiPhoneOk } from '@/lib/item-interest';
 import './list-your-item.css';
 
-type Answers = { count: string; cats: string[]; catOther: string; cond: string; when: string };
+type Answers = { count: string; cats: string[]; catOther: string; conds: string[]; when: string };
 type Errs = Record<string, boolean>;
-const blank = (): Answers => ({ count: '', cats: [], catOther: '', cond: '', when: '' });
+const blank = (): Answers => ({ count: '', cats: [], catOther: '', conds: [], when: '' });
 const plural = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -51,13 +51,14 @@ export function ListYourItem() {
     setA((x) => ({ ...x, ...ch }));
     setErrs((e) => ({ ...e, ...Object.fromEntries(Object.keys(ch).map((k) => [k === 'catOther' ? 'cats' : k, false])) }));
   };
+  const toggleCond = (c: string) => upd({ conds: a.conds.includes(c) ? a.conds.filter((x) => x !== c) : [...a.conds, c] });
   const toggleCat = (c: string) => upd({ cats: a.cats.includes(c) ? a.cats.filter((x) => x !== c) : [...a.cats, c], ...(c === 'Other' && a.cats.includes(c) ? { catOther: '' } : {}) });
   const scrollTop = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   function next(e: FormEvent) {
     e.preventDefault();
     const n = +a.count;
-    const bad: Errs = { count: !Number.isInteger(n) || n < 1 || n > II_MAX_COUNT, cats: !a.cats.length || (a.cats.includes('Other') && a.catOther.trim().length < 2), cond: !a.cond, when: !a.when };
+    const bad: Errs = { count: !Number.isInteger(n) || n < 1 || n > II_MAX_COUNT, cats: !a.cats.length || (a.cats.includes('Other') && a.catOther.trim().length < 2), conds: !a.conds.length, when: !a.when };
     setErrs(bad);
     const k = Object.entries(bad).find(([, v]) => v)?.[0];
     if (k) { const f = document.getElementById('f-' + k); f?.scrollIntoView({ behavior: 'smooth', block: 'center' }); f?.querySelector<HTMLElement>('input,button')?.focus({ preventScroll: true }); return; }
@@ -78,7 +79,7 @@ export function ListYourItem() {
     const heard = c.heard === 'Other' ? (c.heardOther.trim() ? 'Other: ' + c.heardOther.trim() : 'Other') : c.heard;
     const data = {
       first_name: name, email, phone: phone || null, city, area: c.area.trim() || null, heard_from: heard || null, consent: true,
-      item_count: +a.count, categories: a.cats, category_other: a.cats.includes('Other') ? a.catOther.trim() : null, condition: a.cond, timing: a.when,
+      item_count: +a.count, categories: a.cats, category_other: a.cats.includes('Other') ? a.catOther.trim() : null, conditions: a.conds, timing: a.when,
     };
     try {
       const r = await fetch('/api/item-interest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ts.token, data }) });
@@ -149,10 +150,10 @@ export function ListYourItem() {
                 {a.cats.includes('Other') && <input type="text" className="other" maxLength={40} placeholder="Type the category, e.g. Musical instruments" aria-label="Other category" value={a.catOther} onChange={(e) => upd({ catOther: e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ') })} />}
                 <span className="lyi-msg">{a.cats.includes('Other') && a.catOther.trim().length < 2 ? 'Type the other category.' : 'Pick at least one category.'}</span>
               </div>
-              <div className={'lyi-field' + (errs.cond ? ' err' : '')} id="f-cond">
-                <span className="lyi-lbl">What condition are they in, mostly?</span>
-                <div className="lyi-chips" role="group" aria-label="Condition">{II_CONDS.map((t) => <button key={t} type="button" className="lyi-chip" aria-pressed={a.cond === t} onClick={() => upd({ cond: t })}>{t}</button>)}</div>
-                <span className="lyi-msg">Pick a condition.</span>
+              <div className={'lyi-field' + (errs.conds ? ' err' : '')} id="f-conds">
+                <span className="lyi-lbl">What condition are they in? <span className="lyi-opt">(pick all that apply)</span></span>
+                <div className="lyi-chips" role="group" aria-label="Condition, pick all that apply">{II_CONDS.map((t) => <button key={t} type="button" className="lyi-chip" aria-pressed={a.conds.includes(t)} onClick={() => toggleCond(t)}>{t}</button>)}</div>
+                <span className="lyi-msg">Pick at least one condition.</span>
               </div>
               <div className={'lyi-field' + (errs.when ? ' err' : '')} id="f-when">
                 <span className="lyi-lbl">When would you sell them?</span>
@@ -201,7 +202,7 @@ export function ListYourItem() {
               <div className="lyi-recap">
                 <div><span>Items to sell</span><b>{plural(+done.a.count)}</b></div>
                 <div><span>{done.a.cats.length > 1 ? 'Categories' : 'Category'}</span><b>{done.a.cats.map((c) => (c === 'Other' && done.a.catOther.trim() ? done.a.catOther.trim() : c)).join(', ')}</b></div>
-                <div><span>Condition</span><b>{done.a.cond}</b></div>
+                <div><span>Condition</span><b>{II_CONDS.filter((c) => done.a.conds.includes(c)).join(', ')}</b></div>
               </div>
               <p className="lyi-sub" style={{ margin: '24px 0 0' }}>Know someone with stuff to clear out? Send them this form.</p>
               <div className="lyi-share">
