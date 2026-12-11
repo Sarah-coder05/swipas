@@ -41,22 +41,16 @@
 .lyi-msg{font-size:13px;color:#c4202f;display:none}
 .lyi-field.err .lyi-msg{display:block}
 .lyi input.other{margin-top:4px}
-.lyi-money{position:relative}
-.lyi-money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:600;color:#505a63}
-.lyi-money input{padding-left:30px!important}
 .lyi-chips{display:flex;flex-wrap:wrap;gap:8px}
 .lyi-chip{height:38px;padding:0 14px;border-radius:9999px;border:1.5px solid #8d969e;background:#fff;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
 .lyi-chip:hover{border-color:#8d969e}
 .lyi-chip[aria-pressed=true]{background:#191c1f;border-color:#191c1f;color:#fff}
 .lyi-field.err .lyi-chip{border-color:#e88a93}
-.lyi-chip:focus-visible,.lyi-btn:focus-visible,.lyi-icon:focus-visible,.lyi-add:focus-visible,.lyi-share a:focus-visible,.lyi-share button:focus-visible,.lyi-photo label.pick:focus-within,.lyi-check input:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
+.lyi-chip:focus-visible,.lyi-btn:focus-visible,.lyi-icon:focus-visible,.lyi-add:focus-visible,.lyi-share a:focus-visible,.lyi-share button:focus-visible,.lyi-check input:focus-visible{outline:3px solid rgba(73,79,223,.45);outline-offset:2px}
 .lyi-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lyi-add{width:100%;height:52px;border-radius:16px;border:1.5px dashed #8d969e;background:transparent;font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
 .lyi-add:hover{border-color:#191c1f}
 .lyi-add[disabled]{opacity:.45;cursor:not-allowed}
-.lyi-photo{display:flex;align-items:center;gap:12px}
-.lyi-photo label.pick{height:44px;padding:0 14px;border-radius:12px;background:#f4f4f4;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
-.lyi-photo img{width:44px;height:44px;border-radius:10px;object-fit:cover}
 .lyi-check{display:flex;gap:12px;align-items:flex-start;font-size:14px!important;font-weight:400!important;line-height:1.45;color:#3a3d40;margin:8px 0 4px;cursor:pointer}
 .lyi-check input{width:20px;height:20px;margin:1px 0 0;accent-color:#191c1f;flex-shrink:0}
 .lyi-ts{margin:4px 0 0;min-height:65px}

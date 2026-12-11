@@ -338,8 +338,6 @@
 .adm .ii-kv dt{color:var(--muted-gray)}
 .adm .ii-kv dd{margin:0;color:var(--charcoal);overflow-wrap:anywhere}
 .adm .ii-ditem{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--light-cream)}
-.adm .ii-ph{width:56px;height:56px;border-radius:var(--r-comf);background:var(--charcoal-4);display:grid;place-items:center;overflow:hidden;flex:none;text-align:center;font-size:11px}
-.adm .ii-ph img{width:56px;height:56px;object-fit:cover;display:block}
 .adm .ii-mail{white-space:pre-wrap;font-size:14px;line-height:1.5;padding:16px;border-radius:var(--r-comf);background:var(--off-white);border:1px solid var(--light-cream);color:var(--charcoal)}
 .adm .ii-subj{font-weight:600;margin-bottom:10px}
 @media (max-width:767px){.adm .ii-charts{grid-template-columns:1fr}.adm .ii-bar{grid-template-columns:minmax(0,7rem) minmax(0,1fr) 2rem}}

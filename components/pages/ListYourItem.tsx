@@ -3,33 +3,16 @@
 // (design: "Swipas List Your Item", 11 Dec 2026). Saved through /api/item-interest.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { HatLogo } from '@/components/site/SantaHat';
-import { II_CATS, II_CITIES, II_CONDS, II_CONSENT, II_HEARD, II_MAX_ITEMS, II_MIN_PRICE, II_WHEN, iiEmailOk, iiPhoneOk } from '@/lib/item-interest';
+import { II_CATS, II_CITIES, II_CONDS, II_CONSENT, II_HEARD, II_MAX_ITEMS, II_WHEN, iiEmailOk, iiPhoneOk } from '@/lib/item-interest';
 import './list-your-item.css';
 
-type Item = { id: number; name: string; cat: string; catOther: string; cond: string; price: string; when: string; photo: Blob | null; preview: string };
+type Item = { id: number; name: string; cat: string; catOther: string; cond: string; when: string };
 type Errs = Record<string, boolean>;
 // The first item is always id 1, so the server and the browser draw the same page.
 let seq = 1;
-const firstItem = (): Item => ({ id: 1, name: '', cat: '', catOther: '', cond: '', price: '', when: '', photo: null, preview: '' });
-const newItem = (): Item => ({ id: ++seq, name: '', cat: '', catOther: '', cond: '', price: '', when: '', photo: null, preview: '' });
-const naira = (n: number) => '₦' + n.toLocaleString('en-NG');
+const firstItem = (): Item => ({ id: 1, name: '', cat: '', catOther: '', cond: '', when: '' });
+const newItem = (): Item => ({ id: ++seq, name: '', cat: '', catOther: '', cond: '', when: '' });
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
-
-/** Shrinks a photo on the phone to at most 1200 px on the long side (JPEG), before it's uploaded. */
-function shrink(file: File): Promise<Blob | null> {
-  return new Promise((res) => {
-    const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => {
-      const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight));
-      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob((b) => res(b && b.size <= 5 * 1024 * 1024 ? b : null), 'image/jpeg', 0.82);
-    };
-    im.onerror = () => { URL.revokeObjectURL(url); res(null); };
-    im.src = url;
-  });
-}
 
 type TS = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id?: string) => void; remove: (id?: string) => void };
 function useTurnstile(on: boolean) {
@@ -77,7 +60,7 @@ export function ListYourItem() {
     const all: Record<number, Errs> = {};
     let first: string | null = null;
     for (const it of items) {
-      const bad = { name: it.name.trim().length < 3, cat: !it.cat || (it.cat === 'Other' && it.catOther.trim().length < 2), cond: !it.cond, when: !it.when, price: !!it.price && +it.price < II_MIN_PRICE };
+      const bad = { name: it.name.trim().length < 3, cat: !it.cat || (it.cat === 'Other' && it.catOther.trim().length < 2), cond: !it.cond, when: !it.when };
       all[it.id] = bad;
       const k = Object.entries(bad).find(([, v]) => v)?.[0];
       if (k && !first) first = `f-${it.id}-${k}`;
@@ -101,23 +84,16 @@ export function ListYourItem() {
     const heard = c.heard === 'Other' ? (c.heardOther.trim() ? 'Other: ' + c.heardOther.trim() : 'Other') : c.heard;
     const data = {
       first_name: name, email, phone: phone || null, city, area: c.area.trim() || null, heard_from: heard || null, consent: true,
-      items: items.map((it) => ({ name: it.name.trim(), category: it.cat, category_other: it.cat === 'Other' ? it.catOther.trim() : null, condition: it.cond, price_ngn: it.price ? +it.price : null, timing: it.when, photo: !!it.photo })),
+      items: items.map((it) => ({ name: it.name.trim(), category: it.cat, category_other: it.cat === 'Other' ? it.catOther.trim() : null, condition: it.cond, timing: it.when })),
     };
     try {
       const r = await fetch('/api/item-interest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: ts.token, data }) });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; uploads?: (string | null)[] };
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!j.ok) {
         ts.reset();
         setFail(j.error === 'too_many' ? 'Too many sign-ups from this connection. Try again in an hour.' : j.error === 'bot_check' ? 'The security check didn’t pass. Tick it again and send.' : 'That didn’t send. Check your connection and try again.');
         setBusy(false); return;
       }
-      // Photos go straight to storage with the one-time links. A failed photo doesn't lose the sign-up.
-      await Promise.all(items.map((it, n) => {
-        const url = j.uploads?.[n];
-        if (!url || !it.photo) return null;
-        const body = new FormData(); body.append('cacheControl', '3600'); body.append('', it.photo, 'photo.jpg');
-        return fetch(url, { method: 'PUT', body }).catch(() => null);
-      }));
       const first = name.charAt(0).toUpperCase() + name.slice(1);
       setDone({ name: first, email, items });
       setStep(3); scrollTop();
@@ -128,14 +104,12 @@ export function ListYourItem() {
   }
 
   function again() {
-    items.forEach((it) => it.preview && URL.revokeObjectURL(it.preview));
     setItems([newItem()]); setErrs({}); setC({ name: '', email: '', phone: '', city: '', cityOther: '', area: '', heard: '', heardOther: '', consent: false }); setCErr({});
     setDone(null); setStep(1); scrollTop();
   }
   const link = typeof location === 'undefined' ? 'https://www.swipas.com/list-your-item' : location.href.split('#')[0];
   const msg = 'Got stuff at home you could sell? Tell Swipas and list it first when they launch: ' + link;
   const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => setToast('Link copied'), () => setToast(link));
-  const total = done ? done.items.reduce((a, b) => a + (+b.price || 0), 0) : 0;
 
   return (
     <div className="lyi">
@@ -195,28 +169,6 @@ export function ListYourItem() {
                     <div className={'lyi-field' + (er.cond ? ' err' : '')} id={`f-${it.id}-cond`}>
                       <span className="lyi-lbl">Condition</span>{chips('cond', II_CONDS, `Condition of item ${n + 1}`)}<span className="lyi-msg">Pick a condition.</span>
                     </div>
-                    <div className="lyi-row2">
-                      <div className={'lyi-field' + (er.price ? ' err' : '')} id={`f-${it.id}-price`}>
-                        <label htmlFor={`pr${it.id}`}>Price you&rsquo;d want <span className="lyi-opt">(optional)</span></label>
-                        <div className="lyi-money"><span aria-hidden="true">₦</span><input type="text" inputMode="numeric" id={`pr${it.id}`} placeholder="45,000" aria-invalid={!!er.price} aria-describedby={`pr${it.id}-m`} value={it.price ? Number(it.price).toLocaleString('en-NG') : ''} onChange={(e) => upd(it.id, { price: e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8) })} /></div>
-                        <span className="lyi-msg" id={`pr${it.id}-m`}>Items start from {naira(II_MIN_PRICE)}.</span>
-                      </div>
-                      <div className="lyi-field">
-                        <span className="lyi-lbl">Photo <span className="lyi-opt">(optional)</span></span>
-                        <div className="lyi-photo">
-                          <label className="pick" htmlFor={`ph${it.id}`}><i className="ph ph-camera" aria-hidden="true" />{it.photo ? 'Change' : 'Add photo'}</label>
-                          <input type="file" id={`ph${it.id}`} accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={async (e) => {
-                            const f = e.target.files?.[0]; e.target.value = '';
-                            if (!f || !f.type.startsWith('image/')) return;
-                            const b = await shrink(f);
-                            if (!b) { setToast('That photo didn’t work. Try another one.'); return; }
-                            if (it.preview) URL.revokeObjectURL(it.preview);
-                            upd(it.id, { photo: b, preview: URL.createObjectURL(b) });
-                          }} />
-                          {it.preview && <img src={it.preview} alt={`Photo of item ${n + 1}`} />}
-                        </div>
-                      </div>
-                    </div>
                     <div className={'lyi-field' + (er.when ? ' err' : '')} id={`f-${it.id}-when`}>
                       <span className="lyi-lbl">When would you sell it?</span>{chips('when', II_WHEN, `When you'd sell item ${n + 1}`)}<span className="lyi-msg">Pick one.</span>
                     </div>
@@ -264,8 +216,7 @@ export function ListYourItem() {
               <h2>You&rsquo;re on the list, {done.name}</h2>
               <p className="lyi-sub" style={{ margin: '0 auto', maxWidth: 380 }}>We&rsquo;ll email <b>{done.email}</b> as soon as Swipas launches, so you can list your items before anyone else.</p>
               <div className="lyi-recap">
-                {done.items.map((i) => <div key={i.id}><b>{i.name}</b><span>{i.price ? naira(+i.price) : i.cond}</span></div>)}
-                {total > 0 && <div style={{ borderTop: '1px solid #e2e2e7', paddingTop: 10 }}><span>Could earn you</span><b>{naira(total)}</b></div>}
+                {done.items.map((i) => <div key={i.id}><b>{i.name}</b><span>{i.cond}</span></div>)}
               </div>
               <p className="lyi-sub" style={{ margin: '24px 0 0' }}>Know someone with stuff to clear out? Send them this form.</p>
               <div className="lyi-share">

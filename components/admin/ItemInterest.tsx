@@ -10,15 +10,13 @@ import { II_BODY, II_SUBJECT } from '@/lib/email/item-interest';
 import { Icon, type ShowToast } from './ui';
 import { LoadingBlock } from '../LogoSpin';
 
-type Item = { id: string; position: number; name: string; category: string; category_other: string | null; condition: string; price_ngn: number | null; timing: string; photo_path: string | null };
+type Item = { id: string; position: number; name: string; category: string; category_other: string | null; condition: string; timing: string };
 type Lead = { id: string; created_at: string; first_name: string; email: string; phone: string | null; city: string; area: string | null; heard_from: string | null; consent: boolean; status: IIStatus; contacted_at: string | null; items: Item[] };
-type Stats = { people: number; week: number; items: number; value: number; ready: number; all: number; cats: { c: string; n: number }[]; days: { d: string; n: number }[]; cities: string[] };
+type Stats = { people: number; week: number; items: number; ready: number; all: number; cats: { c: string; n: number }[]; days: { d: string; n: number }[]; cities: string[] };
 type Filters = { q: string; cat: string; city: string; when: string; status: string };
 
 const PAGE = 50;
-const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,items:item_lead_items(id,position,name,category,category_other,condition,price_ngn,timing,photo_path)';
-const naira = (n: number) => '₦' + Math.round(n || 0).toLocaleString('en-NG');
-const value = (p: Lead) => p.items.reduce((a, b) => a + (b.price_ngn || 0), 0);
+const COLS = 'id,created_at,first_name,email,phone,city,area,heard_from,consent,status,contacted_at,items:item_lead_items(id,position,name,category,category_other,condition,timing)';
 const fastest = (p: Lead) => II_WHEN.find((t) => p.items.some((i) => i.timing === t)) ?? '';
 const sorted = (p: Lead) => [...p.items].sort((a, b) => a.position - b.position);
 const catOf = (i: Item) => (i.category === 'Other' && i.category_other ? `Other: ${i.category_other}` : i.category);
@@ -52,10 +50,10 @@ async function fetchAll(f: Filters) {
   }
 }
 function downloadCsv(people: Lead[]) {
-  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'item', 'category', 'condition', 'price_ngn', 'timing'];
+  const head = ['signed_up', 'first_name', 'email', 'phone', 'city', 'area', 'heard_from', 'consent', 'status', 'item', 'category', 'condition', 'timing'];
   const cell = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = [head.join(',')];
-  people.forEach((p) => sorted(p).forEach((i) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, i.name, catOf(i), i.condition, i.price_ngn, i.timing].map(cell).join(','))));
+  people.forEach((p) => sorted(p).forEach((i) => lines.push([p.created_at, p.first_name, p.email, p.phone, p.city, p.area, p.heard_from, p.consent ? 'yes' : 'no', p.status, i.name, catOf(i), i.condition, i.timing].map(cell).join(','))));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = 'swipas-item-interest-' + new Date().toISOString().slice(0, 10) + '.csv';
@@ -143,7 +141,7 @@ export function ItemInterest({ toast, myEmail }: { toast: ShowToast; myEmail: st
       <section className="statrow" aria-label="Item interest numbers">
         <div className="stat"><span className="k">People</span><span className="v">{stats ? stats.people : '–'}</span><span className="caption">{stats ? stats.week + ' in the last 7 days' : ''}</span></div>
         <div className="stat"><span className="k">Items to sell</span><span className="v">{stats ? stats.items : '–'}</span><span className="caption">{stats ? (stats.items / Math.max(1, stats.people)).toFixed(1) + ' per person' : ''}</span></div>
-        <div className="stat"><span className="k">Est. value</span><span className="v">{stats ? naira(stats.value) : '–'}</span><span className="caption">Sum of asking prices given</span></div>
+        <div className="stat"><span className="k">Top category</span><span className="v">{stats ? stats.cats[0]?.c ?? 'None yet' : '–'}</span><span className="caption">{stats?.cats[0] ? `${stats.cats[0].n} of ${stats.items} items` : ''}</span></div>
         <div className="stat"><span className="k">Ready right away</span><span className="v">{stats ? Math.round((stats.ready / Math.max(1, stats.items)) * 100) + '%' : '–'}</span><span className="caption">{stats ? `${stats.ready} of ${stats.items} items` : ''}</span></div>
       </section>
 
@@ -188,7 +186,7 @@ export function ItemInterest({ toast, myEmail }: { toast: ShowToast; myEmail: st
           <table className="tbl ii-tbl">
             <thead><tr>
               <th className="ii-cb"><input type="checkbox" aria-label="Select everyone shown" checked={allOn} onChange={(e) => setSel(e.target.checked ? new Set([...sel, ...list.map((p) => p.id)]) : new Set([...sel].filter((id) => !list.some((p) => p.id === id))))} /></th>
-              <th>Signed up</th><th>Person</th><th>Location</th><th>Items</th><th>Est. value</th><th>Timing</th><th>Status</th>
+              <th>Signed up</th><th>Person</th><th>Location</th><th>Items</th><th>Timing</th><th>Status</th>
             </tr></thead>
             <tbody>
               {list.map((p) => {
@@ -200,7 +198,6 @@ export function ItemInterest({ toast, myEmail }: { toast: ShowToast; myEmail: st
                     <td><button className="ii-who" onClick={() => setOpen(p.id)}><b>{p.first_name}</b><span>{p.email}</span></button></td>
                     <td>{p.city}{p.area && <><br /><span className="caption">{p.area}</span></>}</td>
                     <td><div className="ii-items"><span>{its[0]?.name}</span><span className="caption">{its.length > 1 ? `+${its.length - 1} more` : its[0] ? catOf(its[0]) : ''}</span></div></td>
-                    <td className="num">{value(p) ? naira(value(p)) : <span className="caption">Not given</span>}</td>
                     <td><span className={'ii-tag' + (fast === 'Right away' ? ' fast' : '')}>{fast}</span></td>
                     <td><span className={'ii-pill ' + p.status.toLowerCase()}>{p.status}</span></td>
                   </tr>
@@ -235,14 +232,7 @@ function useEscape(onClose: () => void) {
 
 function LeadPanel({ p, onClose, setStatus }: { p: Lead; onClose: () => void; setStatus: (s: IIStatus) => void }) {
   const close = useEscape(onClose);
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  // Photos are private: super admins get short-lived signed links.
-  useEffect(() => {
-    const paths = p.items.map((i) => i.photo_path).filter((x): x is string => !!x);
-    if (!paths.length) return;
-    sb().storage.from('item-photos').createSignedUrls(paths, 600).then(({ data }) => setUrls(Object.fromEntries((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path as string, d.signedUrl as string]))));
-  }, [p]);
-  const its = sorted(p), v = value(p);
+  const its = sorted(p);
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -258,12 +248,10 @@ function LeadPanel({ p, onClose, setStatus }: { p: Lead; onClose: () => void; se
           {p.contacted_at && <><dt>Contacted</dt><dd>{new Date(p.contacted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></>}
         </dl>
         <div className="sec">
-          <h3>{its.length} item{its.length > 1 ? 's' : ''} · {v ? naira(v) : 'no prices given'}</h3>
+          <h3>{its.length} item{its.length > 1 ? 's' : ''}</h3>
           {its.map((i) => (
             <div key={i.id} className="ii-ditem">
-              <span className="ii-ph">{i.photo_path && urls[i.photo_path] ? <a href={urls[i.photo_path]} target="_blank" rel="noopener"><img src={urls[i.photo_path]} alt={'Photo of ' + i.name} /></a> : <span className="caption">No photo</span>}</span>
               <div style={{ flex: 1, minWidth: 0 }}><b>{i.name}</b><div className="caption">{catOf(i)} · {i.condition} · {i.timing}</div></div>
-              <b className="num">{i.price_ngn ? naira(i.price_ngn) : ''}</b>
             </div>
           ))}
         </div>
