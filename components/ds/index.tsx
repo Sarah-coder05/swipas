@@ -124,6 +124,8 @@ export interface NavBarProps {
   links?: string[];
   active?: string;
   onNav?: (link: string) => void;
+  /** Where each link goes without JavaScript (and for search engines); onNav still handles the click. */
+  href?: (link: string) => string;
   onCta?: () => void;
   cta?: string;
   /** Rendered where the globe icon sits (e.g. a language picker). Defaults to the globe icon. */
@@ -131,18 +133,17 @@ export interface NavBarProps {
   style?: CSSProperties;
 }
 
-export function NavBar({ brand = 'Cobalt', links = ['Personal', 'Business', 'Company'], active, onNav, onCta, cta = 'Get started', globe, style }: NavBarProps) {
+export function NavBar({ brand = 'Cobalt', links = ['Personal', 'Business', 'Company'], active, onNav, href, onCta, cta = 'Get started', globe, style }: NavBarProps) {
   return (
     <nav style={{ height: 64, background: 'var(--black)', color: 'var(--on-dark)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 32, fontFamily: 'var(--font-body)', position: 'sticky', top: 0, zIndex: 10, ...style }}>
       <span style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 24, letterSpacing: '-0.48px', cursor: 'pointer' }} onClick={() => onNav?.('home')}>{brand}</span>
       <div style={{ display: 'flex', gap: 28, flex: 1 }}>
         {links.map((l) => (
-          <a key={l} onClick={() => onNav?.(l)} style={{ color: active === l ? 'var(--on-dark)' : 'var(--on-dark-mute)', fontWeight: 600, fontSize: 16, letterSpacing: '0.24px', cursor: 'pointer', textDecoration: 'none' }}>{l}</a>
+          <a key={l} href={href?.(l) ?? '/'} onClick={(e) => { if (onNav) { e.preventDefault(); onNav(l); } }} style={{ color: active === l ? 'var(--on-dark)' : 'var(--on-dark-mute)', fontWeight: 600, fontSize: 16, letterSpacing: '0.24px', cursor: 'pointer', textDecoration: 'none' }}>{l}</a>
         ))}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
         {globe ?? <i className="ph ph-globe" style={{ fontSize: 20, color: 'var(--on-dark-mute)' }}></i>}
-        <a style={{ color: 'var(--on-dark)', fontWeight: 600, fontSize: 16, cursor: 'pointer', textDecoration: 'none' }}>Log in</a>
         <Button variant="primary" size="sm" onClick={onCta}>{cta}</Button>
       </div>
     </nav>

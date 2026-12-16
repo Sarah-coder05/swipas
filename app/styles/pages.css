@@ -38,7 +38,7 @@
 .gwp-sos-n:hover{background:var(--hairline-light);color:var(--ink)}
 @media (max-width:560px){.gwp-sos{grid-template-columns:40px minmax(0,1fr)}.gwp-sos-n{grid-column:2;justify-self:start}}.gwp-rows{display:flex;flex-direction:column;border-top:1px solid var(--hairline-light)}
 .gwp-row{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:32px;padding:28px 0;border-bottom:1px solid var(--hairline-light)}
-.gwp-row h4{margin:0;font-size:18px;line-height:1.4;font-weight:600}
+.gwp-row h3{margin:0;font-size:18px;line-height:1.4;font-weight:600}
 .gwp-row p{margin:0;font-size:16px;line-height:1.5;color:var(--mute);text-wrap:pretty}
 .gwp-steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));counter-reset:s}
 .gwp-step{padding:32px;border-radius:20px;background:var(--surface-soft,#f4f4f4);display:flex;flex-direction:column;gap:12px}
@@ -85,7 +85,7 @@
 .gwp-doc{max-width:700px}
 .gwp-doc section{padding-bottom:48px;scroll-margin-top:96px}
 .gwp-doc h2{font-family:var(--font-display);font-weight:500;font-size:28px;line-height:1.25;margin:0 0 16px;display:flex;gap:16px}
-.gwp-doc h2 span{color:var(--faint,#c9c9cd);min-width:32px}
+.gwp-doc h2 span{color:#868b92;min-width:32px}
 .gwp-doc p,.gwp-doc li{font-size:17px;line-height:1.65;color:#2c3036;text-wrap:pretty}
 .gwp-doc p{margin:0 0 16px}
 .gwp-doc p a,.gwp-doc li a{color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -94,7 +94,7 @@
 .gwp-toc .gwp-toc-g:first-child{margin-top:0}
 .gwp-doc .gwp-grp{display:inline-block;margin:8px 0 12px;padding:6px 12px;border-radius:9999px;background:#191c1f;color:#fff;font:600 13px/1 var(--font-body);letter-spacing:.2px}
 .gwp-sum{border:1px solid var(--hairline-light);border-radius:20px;padding:32px;margin-bottom:56px}
-.gwp-sum h3{margin:0 0 16px;font-size:16px;font-weight:600}
+.gwp-doc .gwp-sum h2{display:block;margin:0 0 16px;font-family:var(--font-body);font-size:16px;line-height:1.5;font-weight:600}
 .gwp-sum ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
 .gwp-sum li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;font-size:16px;line-height:1.5}
 .gwp-sum li i{margin-top:3px;font-size:18px}

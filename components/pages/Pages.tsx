@@ -110,7 +110,7 @@ export function GwpSafety() {
         <h2 className="gwp-h2">{t.scamH}</h2>
         <p className="gwp-sub">{t.scamP}</p>
         <div className="gwp-rows">
-          {t.scams.map(([h, p], i) => <div key={i} className="gwp-row"><h4>{h}</h4><p>{p}</p></div>)}
+          {t.scams.map(([h, p], i) => <div key={i} className="gwp-row"><h3>{h}</h3><p>{p}</p></div>)}
         </div>
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -174,7 +174,7 @@ export function GwpProhibited() {
       <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.condH}</h2>
         <p className="gwp-sub">{t.condP}</p>
-        <div className="gwp-rows">{T.content.restricted.map(([h, p], i) => <div key={i} className="gwp-row"><h4>{h}</h4><p>{p}</p></div>)}</div>
+        <div className="gwp-rows">{T.content.restricted.map(([h, p], i) => <div key={i} className="gwp-row"><h3>{h}</h3><p>{p}</p></div>)}</div>
       </div></section>
       <section className="gwp-sec"><div className="gwp-wrap">
         <h2 className="gwp-h2">{t.ifH}</h2>

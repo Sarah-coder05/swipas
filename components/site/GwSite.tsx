@@ -178,6 +178,7 @@ export default function GwSite({ wait, onReady }: GwSiteProps) {
           cta={CTA}
           onCta={toEnd}
           globe={<GwLang />}
+          href={(l) => (l === T.nav.how ? '#how' : '#get')}
           onNav={(l) => (l === 'home' ? scrollTo({ top: 0, behavior: 'smooth' }) : l === T.nav.how ? go(GW_JUMP[1]) : toEnd())}
         />
       </div>

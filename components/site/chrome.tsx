@@ -38,7 +38,7 @@ export function GwLang() {
   }, [open]);
   return (
     <div className="gzw-lang" ref={ref}>
-      <button className="gzw-lang-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={t.nav.language} onClick={() => setOpen((o) => !o)}>
+      <button className="gzw-lang-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={lang + ', ' + t.nav.language} onClick={() => setOpen((o) => !o)}>
         <i className="ph ph-globe"></i><span>{lang}</span><i className={'ph ph-caret-down gzw-lang-caret' + (open ? ' up' : '')}></i>
       </button>
       {open && (

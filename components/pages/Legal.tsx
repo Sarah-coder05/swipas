@@ -50,7 +50,7 @@ function GwpLegal({ doc }: { doc: LegalDoc }) {
       </nav>
       <article className="gwp-doc">
         <div className="gwp-sum">
-          <h3>{t.short}</h3>
+          <h2>{t.short}</h2>
           <ul>{doc.summary.map(([ic, t]) => <li key={t}><i className={'ph ph-' + ic}></i><span>{t}</span></li>)}</ul>
         </div>
         {doc.sections.map((s, i) => (

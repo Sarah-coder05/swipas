@@ -29,6 +29,7 @@ export function GwpShell({ children, foot }: { children: ReactNode; foot?: React
           cta={t.join}
           onCta={() => home('#get')}
           globe={<GwLang />}
+          href={(l) => (l === t.how ? '/#how' : '/#get')}
           onNav={(l) => home(l === 'home' ? '' : l === t.how ? '#how' : '#get')}
         />
       </div>

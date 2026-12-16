@@ -30,7 +30,7 @@ export function HatLogo({ h, white, alt = 'Swipas', style }: { h: number; white?
   const dec = useDecember();
   return (
     <span className="gw-hatlogo" style={style}>
-      <img src={white ? '/assets/swipas-logo-white.svg' : '/assets/swipas-logo.svg'} alt={alt} width={Math.round(h * 4.28)} height={h} style={{ height: h, width: 'auto', display: 'block' }} />
+      <img src={white ? '/assets/swipas-logo-white.svg' : '/assets/swipas-logo.svg'} alt={alt} width={Math.round(h * 4.28)} height={h} loading={white ? 'lazy' : undefined} style={{ height: h, width: 'auto', display: 'block' }} />
       {dec && <SantaHat style={{ width: h * 1.25, left: -h * 0.3, top: -h * 0.55 }} />}
     </span>
   );
