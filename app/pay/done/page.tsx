@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { HatLogo } from '@/components/site/SantaHat';
 
-// The checkout (Pandascrow, or Paystack for the older setup) sends the buyer here after paying.
+// The checkout (Payscrow or Pandascrow, or Paystack for the older setup) sends the buyer here after paying.
 // The app checks the payment itself when it opens again.
 export const metadata: Metadata = { title: 'Payment', robots: { index: false, follow: false } };
 

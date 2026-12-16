@@ -73,7 +73,7 @@ export type PressRow = {
   created_at: string; created_by: string | null; updated_at: string; updated_by: string | null;
 };
 export type PayRow = {
-  id: string; offer_id: string; amount: number; method: 'pandascrow' | 'paystack' | 'wallet'; reference: string;
+  id: string; offer_id: string; amount: number; method: 'payscrow' | 'pandascrow' | 'paystack' | 'wallet'; reference: string;
   status: 'pending' | 'held' | 'disputed' | 'released' | 'refunded' | 'expired';
   handed_over_at: string | null; dispute_note: string | null; released_amount: number | null; fee: number | null; seller_amount: number | null;
   refunded_amount: number | null; closed_by: string | null; payout_status: 'none' | 'waiting_account' | 'processing' | 'paid' | 'failed';

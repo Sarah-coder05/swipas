@@ -1,10 +1,13 @@
-// POST /api/pay/start  { offerId, method: 'pandascrow' | 'paystack' | 'wallet', spot?, when?, web? }   (buyer, signed in)
+// POST /api/pay/start  { offerId, method: 'payscrow' | 'pandascrow' | 'paystack' | 'wallet', spot?, when?, web?, phone? }   (buyer, signed in)
 // Secures the agreed price in escrow and books the meetup (spot and when) with it.
+//   payscrow:   creates the order at Payscrow and returns its checkout link (url). Needs the
+//               buyer's phone number (phone, or the one saved last time) and the seller's.
 //   pandascrow: creates the escrow at Pandascrow and returns its checkout link (url).
 //   paystack:   (older setup) returns an access code for the Paystack popup, and a link as a fallback.
 //   wallet:     (older setup) done at once from the Swipas wallet.
 import { caller, db, dbError, newReference, payConfigured, payProvider, paystack, preflight, readJson, reply } from '@/lib/pay';
 import { PZ_MIN, escrowFees, pz, pzFind, pzMessage, pzUuid } from '@/lib/pandascrow';
+import { PS_MIN, psMessage, psPhone, psQuote, psSplit, psStart } from '@/lib/payscrow';
 
 export const OPTIONS = preflight;
 
@@ -12,23 +15,36 @@ export async function POST(req: Request) {
   if (!payConfigured()) return reply(req, { ok: false, error: 'not_configured' }, 503);
   const me = await caller(req);
   if (!me) return reply(req, { ok: false, error: 'unauthorized' }, 401);
-  const { offerId, method, spot, when, web } = await readJson<{ offerId: string; method: string; spot: string; when: string; web: boolean }>(req);
-  if (typeof offerId !== 'string' || !['pandascrow', 'paystack', 'wallet'].includes(method as string)) return reply(req, { ok: false, error: 'bad_request' }, 400);
+  const { offerId, method, spot, when, web, phone } = await readJson<{ offerId: string; method: string; spot: string; when: string; web: boolean; phone: string }>(req);
+  if (typeof offerId !== 'string' || !['payscrow', 'pandascrow', 'paystack', 'wallet'].includes(method as string)) return reply(req, { ok: false, error: 'bad_request' }, 400);
   // New payments go to whoever holds the money now (an app that hasn't updated may still ask for Paystack).
   const provider = payProvider();
   if (method !== 'wallet' && method !== provider) return reply(req, { ok: false, error: 'update_app' }, 400);
-  if (method === 'wallet' && provider === 'pandascrow') return reply(req, { ok: false, error: 'update_app' }, 400);
+  if (method === 'wallet' && (provider === 'pandascrow' || provider === 'payscrow')) return reply(req, { ok: false, error: 'update_app' }, 400);
 
-  // Pandascrow pays the seller's bank straight from escrow, so it needs the account up front.
+  // Payscrow and Pandascrow pay the seller's bank straight from escrow, so they need the account up front.
   let bank: { bank_code: string; bank_name: string; account_number: string; account_name: string } | null = null;
-  if (method === 'pandascrow') {
+  let phones: { buyer: string; seller: string } | null = null;
+  if (method === 'pandascrow' || method === 'payscrow') {
     const { data: o } = await db().from('offers').select('seller_id,amount,counter').eq('id', offerId).maybeSingle<{ seller_id: string; amount: number; counter: number | null }>();
     if (!o) return reply(req, { ok: false, error: 'not_found' }, 404);
-    // Pandascrow's smallest escrow is ₦5,000 (sandbox: "The minimum escrow amount is NGN 5,000.00").
-    if ((o.counter || o.amount) < PZ_MIN) return reply(req, { ok: false, error: 'below_min' }, 400);
+    // Pandascrow's smallest escrow is ₦5,000 (sandbox: "The minimum escrow amount is NGN 5,000.00"); Payscrow's ₦1,000.
+    if ((o.counter || o.amount) < (method === 'payscrow' ? PS_MIN : PZ_MIN)) return reply(req, { ok: false, error: 'below_min' }, 400);
     const { data: b } = await db().from('payout_accounts').select('bank_code,bank_name,account_number,account_name').eq('user_id', o.seller_id).maybeSingle();
     if (!b) return reply(req, { ok: false, error: 'seller_no_bank' }, 400);
     bank = b;
+    if (method === 'payscrow') {
+      // Payscrow needs both phone numbers. The buyer's is saved for next time; neither is shown to the other person.
+      const { data: saved } = await db().from('user_phones').select('user_id,phone').in('user_id', [me.id, o.seller_id]);
+      const savedOf = (id: string) => ((saved ?? []) as { user_id: string; phone: string }[]).find((x) => x.user_id === id)?.phone ?? null;
+      const given = phone === undefined ? null : psPhone(phone);
+      if (phone !== undefined && !given) return reply(req, { ok: false, error: 'bad_phone' }, 400);
+      const buyerPhone = given ?? savedOf(me.id), sellerPhone = savedOf(o.seller_id);
+      if (!buyerPhone) return reply(req, { ok: false, error: 'need_phone' }, 400);
+      if (!sellerPhone) return reply(req, { ok: false, error: 'seller_no_bank' }, 400);
+      if (given) await db().from('user_phones').upsert({ user_id: me.id, phone: given, updated_at: new Date().toISOString() });
+      phones = { buyer: buyerPhone, seller: sellerPhone };
+    }
   }
 
   const reference = newReference();
@@ -39,6 +55,38 @@ export async function POST(req: Request) {
 
   const back = (web ? 'https://app.swipas.com' : 'https://www.swipas.com/app-live');
   const done = 'https://www.swipas.com/pay/done?ref=' + encodeURIComponent(reference) + '&back=' + encodeURIComponent(back);
+
+  if (method === 'payscrow') {
+    const [{ data: o }, sellerUser, { data: people }] = await Promise.all([
+      db().from('offers').select('listing_id, listings(title)').eq('id', pay.offer_id).single<{ listing_id: string; listings: { title: string } | null }>(),
+      db().auth.admin.getUserById(pay.seller_id),
+      db().from('profiles').select('id,name').in('id', [me.id, pay.seller_id]),
+    ]);
+    const nameOf = (id: string) => ((people ?? []) as { id: string; name: string | null }[]).find((x) => x.id === id)?.name || 'Swipas user';
+    const sellerEmail = sellerUser.data.user?.email;
+    if (!sellerEmail) return reply(req, { ok: false, error: 'server_error' }, 500);
+    const title = (o?.listings?.title || 'Swipas item').slice(0, 120);
+    try {
+      // Payscrow's fee comes out of the seller's 5% Swipas fee (see lib/payscrow.ts).
+      const split = psSplit(pay.amount, await psQuote(pay.amount));
+      const made = await psStart({
+        reference, title, price: pay.amount,
+        description: `Swipas sale: ${title}. Paid before an in-person inspection; released once the buyer has checked the item and has it.`,
+        seller: { name: nameOf(pay.seller_id), email: sellerEmail, phone: phones!.seller },
+        buyer: { name: nameOf(me.id), email: me.email, phone: phones!.buyer },
+        sellerBank: { bankCode: bank!.bank_code, accountNumber: bank!.account_number, accountName: bank!.account_name },
+        sellerGets: split.sellerGets, swipasShare: split.swipasShare,
+        returnUrl: done, webhookUrl: 'https://www.swipas.com/api/pay/payscrow',
+      });
+      await db().rpc('pay_ps_created', { p_payment: pay.id, p_number: made.transactionNumber, p_url: made.paymentLink,
+        p_fee: Math.round(pay.amount - split.sellerGets), p_seller: Math.floor(split.sellerGets) });
+      return reply(req, { ok: true, paymentId: pay.id, reference, url: made.paymentLink, buyerPays: made.totalPayable || pay.amount });
+    } catch (err) {
+      await db().from('payments').update({ status: 'expired', updated_at: new Date().toISOString() }).eq('id', pay.id);
+      console.error('payscrow start', psMessage(err));
+      return reply(req, { ok: false, error: 'provider_error' }, 502);
+    }
+  }
 
   if (method === 'pandascrow') {
     const [{ data: o }, sellerUser, { data: people }] = await Promise.all([

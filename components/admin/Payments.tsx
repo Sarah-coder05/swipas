@@ -54,7 +54,7 @@ export function Payments({ rows, reload, toast }: Props) {
       <header className="top">
         <div className="intro">
           <h1>Payments</h1>
-          <p>Money buyers secured in escrow, problems they reported after handover, and payouts to sellers’ banks. New payments are held by Pandascrow, which pays sellers and settles reported problems itself; older ones went through Paystack.</p>
+          <p>Money buyers secured in escrow, problems they reported after handover, and payouts to sellers’ banks. New payments are held by Payscrow, which pays sellers and settles reported problems itself; earlier ones went through Pandascrow or Paystack.</p>
         </div>
       </header>
 
@@ -83,7 +83,7 @@ export function Payments({ rows, reload, toast }: Props) {
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
-                  <td className="nm2">{p.offers?.listings?.title ?? 'Item'}<div className="caption">{p.reference} · {p.method === 'wallet' ? 'Wallet' : p.method === 'pandascrow' ? 'Pandascrow' : 'Paystack'}</div>{p.dispute_note && <div className="caption" style={{ color: 'var(--charcoal)' }}>Problem: “{p.dispute_note}”</div>}</td>
+                  <td className="nm2">{p.offers?.listings?.title ?? 'Item'}<div className="caption">{p.reference} · {p.method === 'wallet' ? 'Wallet' : p.method === 'payscrow' ? 'Payscrow' : p.method === 'pandascrow' ? 'Pandascrow' : 'Paystack'}</div>{p.dispute_note && <div className="caption" style={{ color: 'var(--charcoal)' }}>Problem: “{p.dispute_note}”</div>}</td>
                   <td>{p.buyer?.name ?? 'Buyer'} → {p.seller?.name ?? 'Seller'}</td>
                   <td className="num">{naira(p.amount)}{p.status === 'released' && <div className="caption">Seller {naira(p.seller_amount)} · fee {naira(p.fee)}{p.refunded_amount ? ` · back to buyer ${naira(p.refunded_amount)}` : ''}</div>}</td>
                   <td><span className={STATUS[p.status].cls}>{STATUS[p.status].label}</span>{p.status === 'disputed' && p.pro && <div className="caption"><b>Pro member: reply within 2 hours</b></div>}{p.status === 'held' && p.handed_over_at && <div className="caption">Handed over {fmtDay(p.handed_over_at)}</div>}</td>
@@ -97,8 +97,8 @@ export function Payments({ rows, reload, toast }: Props) {
                           <button className={'btn btn-sm ' + (confirm.action === 'refund' ? 'btn-danger' : 'btn-primary')} onClick={() => run(p.id, confirm.action)}>Yes</button>
                           <button className="btn btn-sm btn-ghost" onClick={() => setConfirm(null)}>Cancel</button>
                         </>
-                      ) : p.method === 'pandascrow' && (p.status === 'disputed' || p.payout_status === 'failed') ? (
-                        <span className="caption">Handled in the Pandascrow dashboard</span>
+                      ) : (p.method === 'pandascrow' || p.method === 'payscrow') && (p.status === 'disputed' || p.payout_status === 'failed') ? (
+                        <span className="caption">Handled in the {p.method === 'payscrow' ? 'Payscrow' : 'Pandascrow'} dashboard</span>
                       ) : p.status === 'disputed' ? (
                         <>
                           <button className="btn btn-sm btn-primary" onClick={() => setConfirm({ id: p.id, action: 'release' })}>Pay seller</button>

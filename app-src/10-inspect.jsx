@@ -294,9 +294,10 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   const fn = s.name.split(' ')[0], held = t.escrow.amt;
   // Live: after handover the buyer can't just walk away; a problem goes to Swipas support instead.
   const afterHandover = t.live && t.escrow.handedOver;
-  // Pandascrow holds the money: the full amount is released with the code Pandascrow sends the
-  // buyer (email and SMS), and a walk-away goes to Pandascrow to refund (not to the Swipas wallet).
-  const pzd = t.live && t.escrow.method === 'pandascrow';
+  // Payscrow (or Pandascrow) holds the money: the full amount is released with the code it sends the
+  // buyer, and a walk-away goes to it to refund (not to the Swipas wallet). Payscrow can't resend
+  // the code, so there's no "send a new code" for it.
+  const holder = t.live ? gzHolder(t.escrow.method) : '', pzd = !!holder, psc = t.escrow.method === 'payscrow';
   const [liveBusy, setLiveBusy] = useState(false), liveRes = useRef(null), [code, setCode] = useState(''), [codeErr, setCodeErr] = useState(''), [codeBusy, setCodeBusy] = useState(false);
   const askCode = async () => {
     setCodeBusy(true); setCodeErr('');
@@ -309,7 +310,7 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
     setLiveBusy(true);
     const r = await gzPayApi(afterHandover ? 'dispute' : 'refund', afterHandover ? { paymentId: t.escrow.id, note: reason } : { paymentId: t.escrow.id, reason });
     setLiveBusy(false);
-    app.toast(r.ok ? { msg: afterHandover ? `Problem reported. The money stays in escrow while ${pzd ? 'Pandascrow' : 'support'} looks into it.` : pzd ? `Done. Pandascrow will review it and refund your ${gzNaira(held)}. They'll email you.` : `${gzNaira(held)} is back in your Swipas wallet`, icon: r.ok ? 'arrow-counter-clockwise' : 'warning-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
+    app.toast(r.ok ? { msg: afterHandover ? `Problem reported. The money stays in escrow while ${pzd ? holder : 'support'} looks into it.` : pzd ? `Done. ${holder} will review it and refund your ${gzNaira(held)}. They'll email you.` : `${gzNaira(held)} is back in your Swipas wallet`, icon: r.ok ? 'arrow-counter-clockwise' : 'warning-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
     if (r.ok) { app.liveOffers(); onExit(); }
   };
   const [step, setStep] = useState('inspect'), [chk, setChk] = useState([]), [issue, setIssue] = useState(null), [amt, setAmt] = useState(held), [edit, setEdit] = useState(false);
@@ -340,9 +341,9 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
     return (
       <FlowShell app={app} title="What's wrong?" sub={sub} prog={prog} onBack={back} foot={issue && <>
         {issue !== 'price' && !pzd && <button className="gz-btn primary block" onClick={() => { setEdit(true); setStep('release'); }}>Agree a lower price</button>}
-        <button className={'gz-btn block' + (issue === 'price' ? ' primary' : '')} disabled={liveBusy} onClick={() => { if (t.live) { liveWalk(I.t); return; } app.walletTx('refund', held, 'Refund · ' + it.title, { item: it.title, reason: 'Walked away at inspection' }); app.updateThread(t.id, { status: 'cancelled', meet: null, escrow: { ...t.escrow, state: 'refunded' }, msgs: [...t.msgs, { me: true, txt: `Walked away: ${I.t.toLowerCase()}. Escrow refunded.` }] }); app.toast({ msg: `${gzNaira(held)} refunded to your wallet`, icon: 'arrow-counter-clockwise' }); onExit(); }}>{afterHandover ? (pzd ? 'Report a problem to Pandascrow' : 'Report a problem to Swipas') : pzd ? 'Walk away, full refund' : t.live ? 'Walk away, refund to my wallet' : 'Walk away, full refund'}</button>
+        <button className={'gz-btn block' + (issue === 'price' ? ' primary' : '')} disabled={liveBusy} onClick={() => { if (t.live) { liveWalk(I.t); return; } app.walletTx('refund', held, 'Refund · ' + it.title, { item: it.title, reason: 'Walked away at inspection' }); app.updateThread(t.id, { status: 'cancelled', meet: null, escrow: { ...t.escrow, state: 'refunded' }, msgs: [...t.msgs, { me: true, txt: `Walked away: ${I.t.toLowerCase()}. Escrow refunded.` }] }); app.toast({ msg: `${gzNaira(held)} refunded to your wallet`, icon: 'arrow-counter-clockwise' }); onExit(); }}>{afterHandover ? (pzd ? `Report a problem to ${holder}` : 'Report a problem to Swipas') : pzd ? 'Walk away, full refund' : t.live ? 'Walk away, refund to my wallet' : 'Walk away, full refund'}</button>
       </>}>
-        <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{pzd ? (afterHandover ? `Report a problem and the ${gzNaira(held)} stays in escrow while Pandascrow looks into it.` : `Walk away and Pandascrow reviews it, then refunds the full ${gzNaira(held)}. ${fn} isn't paid.`) : afterHandover ? `Agree a lower price and get the difference back, or report a problem. The ${gzNaira(held)} stays in escrow while Swipas support looks into it.` : t.live ? `Agree a lower price and get the difference back, or walk away and the full ${gzNaira(held)} goes to your Swipas wallet.` : `Agree a lower price and get the difference back, or walk away with a full ${gzNaira(held)} refund.`}</p>
+        <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{pzd ? (afterHandover ? `Report a problem and the ${gzNaira(held)} stays in escrow while ${holder} looks into it.` : `Walk away and ${holder} reviews it, then refunds the full ${gzNaira(held)}. ${fn} isn't paid.`) : afterHandover ? `Agree a lower price and get the difference back, or report a problem. The ${gzNaira(held)} stays in escrow while Swipas support looks into it.` : t.live ? `Agree a lower price and get the difference back, or walk away and the full ${gzNaira(held)} goes to your Swipas wallet.` : `Agree a lower price and get the difference back, or walk away with a full ${gzNaira(held)} refund.`}</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {GZ_ISSUES.map((x) => <button key={x.k} className={'gz-opt' + (issue === x.k ? ' on' : '')} onClick={() => setIssue(x.k)}><Ic n={x.icon} s={22} /><span style={{ flex: 1, fontSize: 15 }}>{x.t}</span><span className="gz-radio"></span></button>)}
         </div>
@@ -352,9 +353,9 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   }
   if (step === 'release') return (
     <FlowShell app={app} title="Release payment" sub={sub} prog={prog} onBack={back} foot={<SwipeToPay label={`Swipe to release ${gzNaira(amt || 0)}`} disabled={!amt || amt > held} onDone={() => {
-        if (pzd) { setCode(''); setStep('code'); askCode(); return; }
+        if (pzd) { setCode(''); setStep('code'); if (!psc) askCode(); return; }
         if (t.live) liveRes.current = gzPayApi('release', { paymentId: t.escrow.id, amount: amt }); setStep('working'); }} />}>
-      <p className="gz-mute" style={{ margin: '0 0 24px', fontSize: 15 }}>Only release once it's in your hands. This can't be undone.{pzd ? ' Pandascrow will send you a code by email and SMS to confirm.' : ''}</p>
+      <p className="gz-mute" style={{ margin: '0 0 24px', fontSize: 15 }}>Only release once it's in your hands. This can't be undone.{pzd ? (psc ? ' Next, enter the release code Payscrow sent you when you paid.' : ` ${holder} will send you a code by email and SMS to confirm.`) : ''}</p>
       <div style={{ textAlign: 'center', padding: '8px 0 20px' }}>
         {edit ? (
           <div className="gz-row" style={{ justifyContent: 'center', gap: 4 }}><span className="gz-display" style={{ fontSize: 48 }}>₦</span><input autoFocus inputMode="numeric" aria-label="Agreed price" value={amt ? amt.toLocaleString('en-NG') : ''} onChange={(e) => setAmt(+e.target.value.replace(/\D/g, '').slice(0, 7))} className="gz-display" style={{ fontSize: 48, width: 220, border: 0, outline: 'none', background: 'transparent', textAlign: 'left', padding: 0, borderBottom: '2px solid var(--ink)' }} /></div>
@@ -370,13 +371,13 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   );
   if (step === 'code') return (
     <FlowShell app={app} title="Enter your release code" sub={sub} prog={prog} onBack={back}
-      foot={<button className="gz-btn primary block" disabled={code.length !== 6 || codeBusy} onClick={() => { liveRes.current = gzPayApi('release', { paymentId: t.escrow.id, otp: code }); setStep('working'); }}>Release {gzNaira(held)}</button>}>
-      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{codeBusy ? 'Asking Pandascrow to send your code…' : `Pandascrow sent a 6-digit code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone. Enter it to release ${gzNaira(held)} to ${fn}.`}</p>
-      <input className="gz-input" inputMode="numeric" autoComplete="one-time-code" aria-label="Release code" maxLength={6} value={code} autoFocus
-        onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setCodeErr(''); }} placeholder="6-digit code"
+      foot={<button className="gz-btn primary block" disabled={(psc ? code.length < 4 : code.length !== 6) || codeBusy} onClick={() => { liveRes.current = gzPayApi('release', { paymentId: t.escrow.id, otp: code }); setStep('working'); }}>Release {gzNaira(held)}</button>}>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{psc ? `Payscrow sent your release code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone when you paid. Enter it to release ${gzNaira(held)} to ${fn}. Can't find it? Email support@swipas.com.` : codeBusy ? `Asking ${holder} to send your code…` : `${holder} sent a 6-digit code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone. Enter it to release ${gzNaira(held)} to ${fn}.`}</p>
+      <input className="gz-input" inputMode={psc ? 'text' : 'numeric'} autoCapitalize="characters" autoComplete="one-time-code" aria-label="Release code" maxLength={psc ? 10 : 6} value={code} autoFocus
+        onChange={(e) => { setCode(psc ? e.target.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 10) : e.target.value.replace(/\D/g, '').slice(0, 6)); setCodeErr(''); }} placeholder={psc ? 'Release code' : '6-digit code'}
         style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center', fontWeight: 600 }} />
       {codeErr && <div className="gz-cap" role="alert" style={{ color: 'var(--danger-text)', marginTop: 12 }}>{codeErr}</div>}
-      <button className="gz-sm" disabled={codeBusy} style={{ marginTop: 16, fontWeight: 600, textDecoration: 'underline', padding: 8 }} onClick={async () => { if (await askCode()) app.toast({ msg: 'New code sent. Check your email and texts.', icon: 'envelope-simple' }); }}>Send a new code</button>
+      {!psc && <button className="gz-sm" disabled={codeBusy} style={{ marginTop: 16, fontWeight: 600, textDecoration: 'underline', padding: 8 }} onClick={async () => { if (await askCode()) app.toast({ msg: 'New code sent. Check your email and texts.', icon: 'envelope-simple' }); }}>Send a new code</button>}
     </FlowShell>
   );
   if (step === 'working') return (

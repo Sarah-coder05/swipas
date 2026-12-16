@@ -249,7 +249,7 @@ async function gzLiveEditListing(id, p) {
   if (p.why != null) row.reason = p.why;
   const { error } = await gzSb().from('listings').update(row).eq('id', id);
   if (!error) return { ok: true };
-  return { ok: false, msg: /price_locked/.test(error.message) ? 'The price is locked while a deal is in progress.' : /price_too_low/.test(error.message) ? 'The lowest price on Swipas is ₦5,000.' : 'Could not save your changes. Check your connection and try again.' };
+  return { ok: false, msg: /price_locked/.test(error.message) ? 'The price is locked while a deal is in progress.' : /price_too_low/.test(error.message) ? 'The lowest price on Swipas is ₦2,000.' : 'Could not save your changes. Check your connection and try again.' };
 }
 /** Relist for another 24 hours, saving any changes made on the relist screen first. */
 async function gzLiveRelist(id, patch) {
@@ -294,7 +294,7 @@ async function gzLiveOffers() {
     const meet = o.meet_spot ? { spot: o.meet_spot, when: o.meet_when } : null, escrow = gzLiveEscrow(pays[o.id]);
     // Pay into escrow to book (design 10): a meetup only counts once the money is secured.
     // Booked only once the money is actually secured. A checkout still being paid (or abandoned
-    // on Pandascrow's page) leaves the offer at "accepted", with a "confirming" note.
+    // on the escrow service's page) leaves the offer at "accepted", with a "confirming" note.
     const booked = !!(meet && escrow && ['held', 'disputed'].includes(escrow.state));
     const buyerSt = { pending: 'pending', countered: 'countered', accepted: booked ? 'reserved' : 'accepted', completed: 'done', declined: 'declined', cancelled: 'cancelled' }[o.status];
     threads.push({

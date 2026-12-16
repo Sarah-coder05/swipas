@@ -201,7 +201,7 @@ function OfferSheet({ item, now, onClose, onSend }) {
   const [msg, setMsg] = useState(0);
   const msgs = ['I can collect today', 'Can we meet this afternoon?', 'Is the price flexible?'];
   const step = item.price > 100000 ? 5000 : 1000;
-  // Live deals are paid into Pandascrow escrow, which starts at ₦5,000 (an older listing may ask less).
+  // Live deals start at the ₦2,000 minimum price (an older listing may ask less).
   const minOffer = GZ_LIVE ? Math.min(GZ_MIN_PRICE, item.price) : 100;
   const quick = (item.nego ? [1, 0.9, 0.8] : [1]).filter((q) => q === 1 || Math.round(item.price * q / 1000) * 1000 >= minOffer);
   return (

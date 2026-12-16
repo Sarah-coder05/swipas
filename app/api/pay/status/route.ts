@@ -1,8 +1,8 @@
 // GET /api/pay/status?ref=SWP-…   (buyer, signed in)
-// Asks Pandascrow (or Paystack, for older payments) whether a checkout was paid, in case the
+// Asks Payscrow or Pandascrow (or Paystack, for older payments) whether a checkout was paid, in case the
 // webhook is slow, and returns the payment.
 // Also releases any payments whose 24 hours after handover are up.
-import { autoRelease, caller, confirmCheckout, db, payConfigured, preflight, pzSync, reply } from '@/lib/pay';
+import { autoRelease, caller, confirmCheckout, db, extSync, payConfigured, preflight, reply } from '@/lib/pay';
 
 export const OPTIONS = preflight;
 
@@ -16,8 +16,8 @@ export async function GET(req: Request) {
   if (p.status === 'pending' && p.method === 'paystack') {
     try { await confirmCheckout(ref); } catch { /* answered below with the current state */ }
   }
-  if (p.method === 'pandascrow' && ['pending', 'held', 'disputed'].includes(p.status)) {
-    try { await pzSync(p.id); } catch { /* answered below with the current state */ }
+  if ((p.method === 'pandascrow' || p.method === 'payscrow') && ['pending', 'held', 'disputed'].includes(p.status)) {
+    try { await extSync(p.id, p.method); } catch { /* answered below with the current state */ }
   }
   void autoRelease().catch(() => {});
   const { data: now } = await db().from('payments').select('id,status,amount').eq('id', p.id).single();

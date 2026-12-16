@@ -171,6 +171,7 @@
 .ph.ph-money:before { content: "\e588"; }
 .ph.ph-newspaper:before { content: "\e344"; }
 .ph.ph-note:before { content: "\e348"; }
+.ph.ph-notification:before { content: "\e6fa"; }
 .ph.ph-option:before { content: "\e8a8"; }
 .ph.ph-orange:before { content: "\ee40"; }
 .ph.ph-paper-plane-right:before { content: "\e396"; }
@@ -430,6 +431,7 @@
 .ph-fill.ph-money:before { content: "\e588"; }
 .ph-fill.ph-newspaper:before { content: "\e344"; }
 .ph-fill.ph-note:before { content: "\e348"; }
+.ph-fill.ph-notification:before { content: "\e6fa"; }
 .ph-fill.ph-option:before { content: "\e8a8"; }
 .ph-fill.ph-orange:before { content: "\ee40"; }
 .ph-fill.ph-paper-plane-right:before { content: "\e396"; }
@@ -689,6 +691,7 @@
 .ph-bold.ph-money:before { content: "\e588"; }
 .ph-bold.ph-newspaper:before { content: "\e344"; }
 .ph-bold.ph-note:before { content: "\e348"; }
+.ph-bold.ph-notification:before { content: "\e6fa"; }
 .ph-bold.ph-option:before { content: "\e8a8"; }
 .ph-bold.ph-orange:before { content: "\ee40"; }
 .ph-bold.ph-paper-plane-right:before { content: "\e396"; }

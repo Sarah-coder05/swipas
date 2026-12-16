@@ -1,4 +1,4 @@
-// GET /api/pay/config   Who holds the money for new payments: { ok, provider: 'pandascrow' | 'paystack' | null }.
+// GET /api/pay/config   Who holds the money for new payments: { ok, provider: 'payscrow' | 'pandascrow' | 'paystack' | null }.
 // The app uses it to show the right checkout and wording before the buyer starts.
 import { payProvider, preflight, reply } from '@/lib/pay';
 

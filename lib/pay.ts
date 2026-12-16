@@ -6,18 +6,19 @@ import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_URL } from './supabase-config';
 import { pz, pzCancelled, pzCompleted, pzConfigured, pzFind, pzFunded, pzUuid } from './pandascrow';
+import { psConfigured, psDispute, psFunded, psRefunded, psReleased, psStatus } from './payscrow';
 
 const PAYSTACK = 'https://api.paystack.co';
 
 /**
- * Who holds the money for new payments. Pandascrow as soon as its keys are in Vercel
- * (lib/pandascrow.ts); until then the older Paystack escrow (PAYSTACK_SECRET_KEY).
- * Payments already started keep the method they were made with.
+ * Who holds the money for new payments. Payscrow as soon as its keys are in Vercel
+ * (lib/payscrow.ts); else Pandascrow (lib/pandascrow.ts); else the older Paystack escrow
+ * (PAYSTACK_SECRET_KEY). Payments already started keep the method they were made with.
  */
-export const payProvider = (): 'pandascrow' | 'paystack' | null =>
-  pzConfigured() ? 'pandascrow' : process.env.PAYSTACK_SECRET_KEY ? 'paystack' : null;
+export const payProvider = (): 'payscrow' | 'pandascrow' | 'paystack' | null =>
+  psConfigured() ? 'payscrow' : pzConfigured() ? 'pandascrow' : process.env.PAYSTACK_SECRET_KEY ? 'paystack' : null;
 
-/** Set in Vercel: SUPABASE_SECRET_KEY, plus the Pandascrow keys (or PAYSTACK_SECRET_KEY). */
+/** Set in Vercel: SUPABASE_SECRET_KEY, plus the Payscrow keys (or Pandascrow's, or PAYSTACK_SECRET_KEY). */
 export const payConfigured = () => !!process.env.SUPABASE_SECRET_KEY && payProvider() !== null;
 
 let admin: SupabaseClient | null = null;
@@ -127,8 +128,8 @@ export async function payout(paymentId: string) {
 /** Releases payments whose 24 hours after handover are up, then pays those sellers. */
 export async function autoRelease() {
   const cutoff = new Date(Date.now() - 24 * 3600e3).toISOString();
-  // Pandascrow deals are released by the buyer's code, or by Pandascrow itself.
-  const { data } = await db().from('payments').select('id,amount').eq('status', 'held').neq('method', 'pandascrow').not('handed_over_at', 'is', null).lte('handed_over_at', cutoff).limit(50);
+  // Payscrow and Pandascrow deals are released by the buyer's code, or by the escrow service itself.
+  const { data } = await db().from('payments').select('id,amount').eq('status', 'held').not('method', 'in', '(pandascrow,payscrow)').not('handed_over_at', 'is', null).lte('handed_over_at', cutoff).limit(50);
   let n = 0;
   for (const p of (data ?? []) as { id: string; amount: number }[]) {
     const { error } = await db().rpc('pay_release', { p_user: null, p_payment: p.id, p_amount: p.amount, p_by: 'auto' });
@@ -167,3 +168,38 @@ export async function pzSync(paymentId: string) {
   }
   return { status, escrow: e };
 }
+
+/* ── Payscrow ─────────────────────────────────────────────────────────────── */
+type PsRow = { id: string; status: string; method: string; amount: number; ps_number: string | null };
+
+/**
+ * Brings one Payscrow payment up to date with Payscrow: money arrived, released (by the buyer's
+ * code, the end of Payscrow's review period or a dispute decision) or refunded.
+ * Never trusts a notification on its own: it always reads the order from Payscrow first.
+ * txId (from a verified "paid" notification) is what releasing with the buyer's code needs.
+ */
+export async function psSync(paymentId: string, txId?: string) {
+  const { data: p } = await db().from('payments').select('id,status,method,amount,ps_number').eq('id', paymentId).maybeSingle<PsRow>();
+  if (!p || p.method !== 'payscrow' || !p.ps_number) return null;
+  const s = await psStatus(p.ps_number);
+  let status = p.status;
+
+  if (psFunded(s) && (txId || status === 'pending' || status === 'expired')) {
+    const { data: now } = await db().rpc('pay_ps_paid', { p_payment: p.id, p_tx_id: txId ?? null }).single<{ status: string }>();
+    status = now?.status ?? status;
+    // Paid a checkout we had replaced while another payment already holds the money: Payscrow
+    // has no refund call, so ask for the refund through a dispute (once, on the paid notification).
+    if (status === 'expired' && txId) await psDispute(p.ps_number, 'customer', 'The buyer paid twice for the same Swipas deal. Please refund this order to the buyer in full.').catch(() => {});
+  }
+  if ((status === 'held' || status === 'disputed') && psReleased(s)) {
+    await db().rpc('pay_release', { p_user: null, p_payment: p.id, p_amount: p.amount, p_by: status === 'disputed' ? 'admin' : 'auto' });
+    status = 'released';
+  } else if ((status === 'held' || status === 'disputed') && psRefunded(s)) {
+    await db().rpc('pay_refund', { p_user: null, p_payment: p.id, p_by: 'admin', p_reason: '' });
+    status = 'refunded';
+  }
+  return { status, order: s };
+}
+
+/** Brings an escrow-service payment (Payscrow or Pandascrow) up to date. */
+export const extSync = (paymentId: string, method: string) => (method === 'payscrow' ? psSync(paymentId) : method === 'pandascrow' ? pzSync(paymentId) : Promise.resolve(null));

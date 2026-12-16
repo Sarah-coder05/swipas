@@ -1,7 +1,8 @@
 // GET /api/pay/banks   Nigerian banks the seller can be paid into (for the payout account form).
-// Comes from Pandascrow (or Paystack for the older setup), so the bank codes match whoever pays.
+// Comes from Payscrow or Pandascrow (or Paystack for the older setup), so the bank codes match whoever pays.
 import { payConfigured, payProvider, paystack, preflight, reply } from '@/lib/pay';
 import { pz, pzMessage } from '@/lib/pandascrow';
+import { psBanks, psMessage } from '@/lib/payscrow';
 
 export const OPTIONS = preflight;
 
@@ -12,7 +13,10 @@ export async function GET(req: Request) {
   if (!payConfigured()) return reply(req, { ok: false, error: 'not_configured' }, 503);
   if (cache && Date.now() - cache.at < 6 * 3600e3) return reply(req, { ok: true, banks: cache.banks });
   let banks: Bank[] = [];
-  if (payProvider() === 'pandascrow') {
+  if (payProvider() === 'payscrow') {
+    try { banks = await psBanks(); }
+    catch (err) { console.error('payscrow banks', psMessage(err)); return reply(req, { ok: false, error: 'provider_error' }, 502); }
+  } else if (payProvider() === 'pandascrow') {
     try {
       const d = await pz().bank.banks();
       const list = (Array.isArray(d) ? d : Array.isArray(d.banks) ? d.banks : Array.isArray(d.data) ? d.data : []) as Record<string, unknown>[];
