@@ -2,7 +2,7 @@
 -- nearby-abuja.sql. Safe to run again. The last statement prints a check table: every row
 -- should say ok = true.
 --
---   1. Swipas fee: 5% of the sale, at least ₦200 and at most ₦10,000, taken from the seller's
+--   1. Swipas fee: 5% of the sale, at least ₦200 (no maximum since 16 Dec 2026), taken from the seller's
 --      payout only when the item sells. Paystack's charges come out of this fee.
 --   2. "Reason for selling" (optional, up to 80 characters) on listings.
 --   3. Edit a live listing: title, price, condition, reason, open to offers. The 24-hour
@@ -15,7 +15,7 @@
 -- ── 1. Fee ─────────────────────────────────────────────────────────────────
 create or replace function public.swipas_fee(p integer) returns integer
 language sql immutable set search_path = '' as $$
-  select least(10000, greatest(200, round(p * 0.05)::integer), p)   -- never more than the sale itself
+  select least(greatest(200, round(p * 0.05)::integer), p)   -- never more than the sale itself (no maximum since 16 Dec 2026)
 $$;
 
 -- ── 2. Reason for selling ──────────────────────────────────────────────────
@@ -148,7 +148,7 @@ grant execute on function public.listing_card(uuid) to anon, authenticated;
 -- ── Check ──────────────────────────────────────────────────────────────────
 select 'fee on ₦2,000 is ₦200 (minimum)' as check, public.swipas_fee(2000) = 200 as ok
 union all select 'fee on ₦10,000 is ₦500 (5%)', public.swipas_fee(10000) = 500
-union all select 'fee on ₦500,000 is ₦10,000 (cap)', public.swipas_fee(500000) = 10000
+union all select 'fee on ₦500,000 is ₦25,000 (no cap)', public.swipas_fee(500000) = 25000
 union all select 'listings have a reason column', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'listings' and column_name = 'reason')
 union all select 'app can save a reason', has_column_privilege('authenticated', 'public.listings', 'reason', 'UPDATE') and has_column_privilege('authenticated', 'public.listings', 'reason', 'INSERT')
 union all select 'feed returns the reason', pg_get_function_result('public.nearby_listings(double precision, double precision, double precision)'::regprocedure) like '%reason text%'

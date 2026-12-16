@@ -6,6 +6,7 @@
 --   * A payment can now be method 'payscrow'. Payscrow holds the money, not Swipas, and pays the
 --     seller's bank (and Swipas's share of the fee to Swipas's bank) when the buyer releases it
 --     with the code Payscrow sends them, or when Payscrow's review period ends.
+--   * The Swipas fee is 5% with a ₦200 minimum and no maximum (the ₦10,000 cap is gone).
 --   * Payscrow's own fee comes out of the seller's 5% Swipas fee: the buyer pays the price only,
 --     and the seller gets the price minus the Swipas fee (see lib/payscrow.ts).
 --   * Payscrow needs a Nigerian phone number for the buyer and the seller. It's kept in
@@ -20,6 +21,12 @@ alter table public.payments add column if not exists ps_tx_id text check (ps_tx_
 alter table public.payments add column if not exists ps_url text check (ps_url is null or char_length(ps_url) <= 600);
 create unique index if not exists payments_ps_number on public.payments (ps_number) where ps_number is not null;
 -- The app reads payments by named columns only (payments-setup.sql), so these stay server-only.
+
+-- ── Swipas fee: 5%, at least ₦200, no maximum ──────────────────────────────
+create or replace function public.swipas_fee(p integer) returns integer
+language sql immutable set search_path = '' as $$
+  select least(greatest(200, round(p * 0.05)::integer), p)   -- never more than the sale itself
+$$;
 
 -- ── Phone numbers for Payscrow (private) ───────────────────────────────────
 create table if not exists public.user_phones (
@@ -215,6 +222,8 @@ select 'payment functions are server only',
        not has_function_privilege('authenticated', 'public.pay_ps_paid(uuid, text)', 'execute')
    and not has_function_privilege('anon', 'public.pay_release(uuid, uuid, integer, text)', 'execute')
    and has_function_privilege('service_role', 'public.pay_ps_created(uuid, text, text, integer, integer)', 'execute')
+union all
+select 'Swipas fee has no ₦10,000 cap (₦500,000 → ₦25,000)', public.swipas_fee(500000) = 25000 and public.swipas_fee(2000) = 200
 union all
 select 'chat names the right escrow service',
        public.pay_holder('payscrow') = 'Payscrow' and public.pay_holder('pandascrow') = 'Pandascrow' and public.pay_holder('paystack') = '';

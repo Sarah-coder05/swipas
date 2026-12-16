@@ -1,7 +1,7 @@
 -- Swipas payments: escrow with Paystack, a wallet for refunds, and seller payouts (22 Nov 2026).
 -- Run once in Supabase → SQL Editor, after offers-setup.sql. Safe to run again.
 -- The last statement prints a check table: every row should say ok = true.
--- Later changes live in listing-flow.sql (fee ₦200–₦10,000, pay-to-book pay_start). If you ever run
+-- Later changes live in listing-flow.sql (fee 5%, minimum ₦200, pay-to-book pay_start). If you ever run
 -- this file again, run listing-flow.sql straight after it.
 --
 -- How money moves

@@ -307,18 +307,18 @@ function CategoryPicker({ value = [], onChange }) {
   );
 }
 GZ_SELLERS.me = { id: 'me', name: GZ_ME.name, verified: true, rating: GZ_ME.rating, sales: GZ_ME.sales, reply: 'Usually replies in 15 min' };
-// Swipas fee (same as public.swipas_fee in supabase/listing-flow.sql): 5%, at least ₦200, at most
-// ₦10,000, taken from the seller's payout only when it sells. The minimum price is ₦2,000 (the
+// Swipas fee (same as public.swipas_fee in supabase/payscrow.sql): 5%, at least ₦200, no maximum,
+// taken from the seller's payout only when it sells. The minimum price is ₦2,000 (the
 // Policies; Payscrow's smallest escrow is ₦1,000, so every deal can be paid into escrow).
-const GZ_MIN_PRICE = 2000, GZ_FEE_RATE = 0.05, GZ_FEE_MIN = 200, GZ_FEE_MAX = 10000;
-const gzFee = (p) => Math.min(p, GZ_FEE_MAX, Math.max(GZ_FEE_MIN, Math.round(p * GZ_FEE_RATE)));
+const GZ_MIN_PRICE = 2000, GZ_FEE_RATE = 0.05, GZ_FEE_MIN = 200;
+const gzFee = (p) => Math.min(p, Math.max(GZ_FEE_MIN, Math.round(p * GZ_FEE_RATE)));
 function GzFeeBox({ price }) {
   const p = +price || 0;
   if (p > 0 && p < GZ_MIN_PRICE) return <div className="gz-row" role="alert" style={{ gap: 10, alignItems: 'flex-start', background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', color: 'var(--danger-text)' }}><Ic n="warning-circle" s={18} style={{ flexShrink: 0, marginTop: 1 }} /><span className="gz-sm"><b>Price too low.</b> Items must be listed at {gzNaira(GZ_MIN_PRICE)} or more, the smallest amount escrow can hold.</span></div>;
-  if (!p) return <div className="gz-cap gz-mute">Minimum price {gzNaira(GZ_MIN_PRICE)}. Listing fee 5%, minimum {gzNaira(GZ_FEE_MIN)}, maximum {gzNaira(GZ_FEE_MAX)}.</div>;
+  if (!p) return <div className="gz-cap gz-mute">Minimum price {gzNaira(GZ_MIN_PRICE)}. Listing fee 5%, minimum {gzNaira(GZ_FEE_MIN)}.</div>;
   const f = gzFee(p);
   return <div style={{ background: 'var(--surface-soft)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-    <div className="gz-between gz-sm"><span className="gz-mute">Listing fee (5%{f === GZ_FEE_MIN ? ', minimum' : f === GZ_FEE_MAX ? ', capped' : ''})</span><span>−{gzNaira(f)}</span></div>
+    <div className="gz-between gz-sm"><span className="gz-mute">Listing fee (5%{f === GZ_FEE_MIN ? ', minimum' : ''})</span><span>−{gzNaira(f)}</span></div>
     <div className="gz-between gz-sm" style={{ fontWeight: 600 }}><span>You receive</span><span>{gzNaira(p - f)}</span></div>
     <div className="gz-cap gz-mute">Only charged if it sells. Buyers see {gzNaira(p)}.</div>
   </div>;

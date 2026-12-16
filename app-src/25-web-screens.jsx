@@ -244,7 +244,7 @@ function GzxSell({ app, mobile }) {
           <li><span className="gzx-sti tmr" aria-hidden="true"><Ic n="timer" s={24} /></span><span><b>{gzIsPro(app) ? 'Live until it sells' : 'Live for 24 hours'}</b>{gzIsPro(app) ? 'You\u2019re on Swipas Pro, so you can skip the countdown. Your listing stays up until it sells.' : <>Buyers see the countdown, so offers come in fast. Relist with one click if it doesn't sell. <button className="gzx-link" style={{ display: 'inline-flex', marginTop: 4 }} onClick={() => app.setAcct('pro')}><Ic n="crown-simple" fill s={14} /><span>Pro listings stay up until they sell</span></button></>}</span></li>
           <li><span className="gzx-sti pay" aria-hidden="true"><Ic n="handshake" s={24} /><i className="coin"><Ic n="check" s={10} /></i></span><span><b>Meet and get paid</b>The buyer pays into escrow before the meetup. Hand the item over once they release payment.</span></li>
         </ol>
-        <div className="gzx-note"><Ic n="receipt" s={22} style={{ flexShrink: 0 }} /><span>Listing is free. When it sells, Swipas takes {Math.round(GZ_FEE_RATE * 100)}% (minimum {gzNaira(GZ_FEE_MIN)}, capped at {gzNaira(GZ_FEE_MAX)}).</span></div>
+        <div className="gzx-note"><Ic n="receipt" s={22} style={{ flexShrink: 0 }} /><span>Listing is free. When it sells, Swipas takes {Math.round(GZ_FEE_RATE * 100)}% (minimum {gzNaira(GZ_FEE_MIN)}).</span></div>
       </div>
       <div className="gz web gzx-sellpane"><SellScreen app={app} /></div>
     </div>

@@ -10,7 +10,7 @@
 //                             Swipas's own bank account: its share of each sale's fee is paid here.
 // Every order sends its notifications to https://www.swipas.com/api/pay/payscrow.
 //
-// Fees: the buyer pays the price only. Swipas charges the seller 5% (min ₦200, max ₦10,000, the
+// Fees: the buyer pays the price only. Swipas charges the seller 5% (min ₦200, no maximum: the
 // Terms of use), and Payscrow's own fee comes out of that 5%: Payscrow charges the "merchant" side
 // (merchantChargePercentage 100) and the settlement is split between the seller's bank
 // (price − Swipas fee) and Swipas's bank (Swipas fee − Payscrow fee).
@@ -33,8 +33,8 @@ export const psConfigured = () => {
 /** Payscrow's smallest transaction, in naira (payscrow.net/home/pricing). Swipas's own floor is ₦2,000. */
 export const PS_MIN = 1000;
 
-/** The Swipas fee on a sale: 5%, at least ₦200, at most ₦10,000 (same as public.swipas_fee). */
-export const swipasFee = (price: number) => Math.min(10000, Math.max(200, Math.round(price * 0.05)), price);
+/** The Swipas fee on a sale: 5%, at least ₦200, never more than the sale (same as public.swipas_fee). */
+export const swipasFee = (price: number) => Math.min(Math.max(200, Math.round(price * 0.05)), price);
 
 export class PayscrowError extends Error {
   constructor(message: string, public status: number, public code?: string) { super(message); }
@@ -73,10 +73,10 @@ export async function psQuote(amount: number): Promise<PsQuote> {
 }
 
 /**
- * How a sale's money is split once released. The seller always gets the price minus the Swipas fee.
- * Swipas gets what's left after Payscrow's fee. On very large sales (above about ₦495,000)
- * Payscrow's fee is more than the ₦10,000 cap, so there's nothing left for Swipas and the seller
- * covers the difference (swipasShare 0, sellerGets lower). Waiting on a decision about this.
+ * How a sale's money is split once released. The seller gets the price minus the Swipas fee, and
+ * Swipas gets what's left after Payscrow's fee (5% is always more than Payscrow's 2% + ₦100 from
+ * ₦2,000 up). If Payscrow ever charged more than the Swipas fee, Swipas's share would be 0 and the
+ * seller would get the rest of the settlement.
  */
 export function psSplit(price: number, q: PsQuote) {
   const settle = q.totalSettlementAmount;
