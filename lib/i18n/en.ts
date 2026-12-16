@@ -1,5 +1,5 @@
 // English: the master copy of every piece of website text. Other languages copy this shape.
-import { GWP_BANNED, GWP_BOILER, GWP_PRIVACY, GWP_RESTRICTED, GWP_ROLES, GWP_TEAM, GWP_TERMS, GWP_VALUES } from '../pages-data';
+import { GWP_BANNED, GWP_BOILER, GWP_POLICIES, GWP_PRIVACY, GWP_RESTRICTED, GWP_ROLES, GWP_TEAM, GWP_TERMS, GWP_VALUES } from '../pages-data';
 import { GW_CH } from '../site';
 
 export const en = {
@@ -110,7 +110,7 @@ export const en = {
     reportH: 'Something not right?', reportP: 'Tap the flag on any listing or profile, or email us. A real person on our safety team reviews every report.', reportBtn: 'Report a problem',
   },
   prohibited: {
-    title: 'Prohibited items', lede: 'A quick guide to what can’t be sold on Swipas, so your listing goes live first time. These rules keep buyers safe and follow Nigerian law.', updated: '1 November 2026',
+    title: 'Prohibited items', lede: 'A quick guide to what can’t be sold on Swipas, so your listing goes live first time. These rules keep buyers safe and follow Nigerian law. Anything illegal in Nigeria is prohibited, even if it isn’t listed here.', updated: '7 December 2026',
     noH: 'Never allowed', noP: 'Listings in these categories are taken down, either automatically or by our review team.',
     condH: 'Allowed, with conditions', condP: 'You can sell these as long as your listing meets the condition next to each one.',
     ifH: 'What happens if you break a rule', ifP: 'Most people get it wrong by accident, so we start with a heads-up, not a ban.',
@@ -132,11 +132,13 @@ export const en = {
   legal: {
     termsTitle: 'Terms of use', privacyTitle: 'Privacy policy',
     termsLede: 'The agreement between you and Swipas when you buy or sell. Start with the short version below.', privacyLede: 'What we collect, why we need it, and how you stay in control of your data.',
-    tabTerms: 'Terms', tabPrivacy: 'Privacy', short: 'The short version', contents: 'Contents',
+    policiesTitle: 'Policies', policiesLede: 'Our Acceptable use, Shipping, and Returns and refunds policies: how to use Swipas, how items change hands, and when money is returned.',
+    tabTerms: 'Terms', tabPrivacy: 'Privacy', tabPolicies: 'Policies', short: 'The short version', contents: 'Contents',
+    group: (g: string) => `${g} policy`,
   },
   content: {
     boiler: GWP_BOILER, banned: GWP_BANNED, restricted: GWP_RESTRICTED, team: GWP_TEAM,
-    values: GWP_VALUES, roles: GWP_ROLES, terms: GWP_TERMS, privacy: GWP_PRIVACY,
+    values: GWP_VALUES, roles: GWP_ROLES, terms: GWP_TERMS, privacy: GWP_PRIVACY, policies: GWP_POLICIES,
   },
 };
 

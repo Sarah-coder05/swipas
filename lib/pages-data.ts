@@ -1,4 +1,5 @@
-// Content for the info pages (About, Press, Safety centre, Prohibited items, Terms, Privacy).
+// Content for the info pages (About, Press, Safety centre, Prohibited items, Terms, Privacy, Policies).
+// Legal pages and Prohibited items follow the Claude Design export of 16 Dec 2026 (dated 7 Dec).
 // Copied from the Claude Design export of 14 Nov 2026.
 
 /** Hero colour themes per page: soft gradient blobs + the swiping icon stack. */
@@ -16,26 +17,29 @@ export const GWP_TINTS = ['var(--teal)', 'var(--pink)', 'var(--orange)', 'var(--
 export const GWP_BOILER = 'Swipas is a local marketplace for secondhand items where every listing ends in 24 hours. Buyers swipe through items for sale nearby, make offers, and pay through escrow that is only released after they inspect the item in person. Swipas is based in Abuja, Nigeria.';
 
 export const GWP_BANNED: [string, string, string][] = [
-  ['sword', 'Weapons', 'Guns, ammunition, knives sold as weapons, explosives and replicas.'],
-  ['pill', 'Drugs and medicines', 'Prescription and illegal drugs, supplements with medical claims, drug paraphernalia.'],
-  ['wine', 'Alcohol and tobacco', 'Alcoholic drinks, cigarettes, vapes and e-liquids.'],
-  ['seal-warning', 'Counterfeits', 'Fakes, replicas and items that copy a brand without permission.'],
-  ['hand-grabbing', 'Stolen goods', 'Anything you can’t prove is yours to sell, including phones without proof of purchase.'],
-  ['paw-print', 'Animals', 'Live animals, wildlife products, ivory and animal parts.'],
-  ['flask', 'Hazardous materials', 'Chemicals, fuel, and fireworks.'],
-  ['identification-card', 'IDs and documents', 'Passports, licences, certificates, SIM cards and bank cards.'],
-  ['currency-btc', 'Money and accounts', 'Cash, gift cards, crypto, and social media or gaming accounts.'],
-  ['eye-closed', 'Adult content', 'Sexual products, services and explicit material.'],
-  ['first-aid-kit', 'Medical devices', 'Used needles, contact lenses and devices that need a prescription.'],
-  ['briefcase', 'Services and jobs', 'Swipas is for physical items only.'],
+  ['sword', 'Weapons', 'Firearms, ammunition, gun parts, explosives, fireworks, pepper spray, tasers, knives sold as weapons, and military or police equipment.'],
+  ['pill', 'Drugs and medicines', 'Illegal drugs, controlled substances, paraphernalia, prescription-only and pharmacy medicines, codeine and tramadol products, unregistered herbal remedies and injectables.'],
+  ['wine', 'Alcohol, tobacco and vapes', 'Alcoholic drinks, cigarettes, cigars, shisha, e-cigarettes and vape liquids.'],
+  ['hand-grabbing', 'Stolen or unverifiable goods', 'Stolen items, items with removed or altered serial or IMEI numbers, blacklisted or iCloud- or Google-locked phones, and lost property.'],
+  ['seal-warning', 'Counterfeits and pirated goods', 'Fake or replica branded goods, pirated software, films, music, games and books, and devices built to bypass copy protection.'],
+  ['identification-card', 'Money, IDs and documents', 'Cash, foreign currency, crypto, gift cards, vouchers, bank cards, other people’s SIM cards, IDs, passports, licences, certificates, official uniforms and badges.'],
+  ['at', 'Accounts and digital goods', 'Social media, game and streaming accounts or logins, followers and likes, and anyone’s personal data.'],
+  ['flask', 'Hazardous materials', 'Filled gas cylinders, fuel, chemicals, pesticides, radioactive or flammable materials, and recalled products.'],
+  ['first-aid-kit', 'Health and body', 'Human or animal body parts, blood, breast milk, used underwear, used cosmetics, contact lenses, and medical devices that need a licence.'],
+  ['paw-print', 'Animals and wildlife', 'Live animals, endangered or protected species and their products, ivory and animal skins.'],
+  ['eye-closed', 'Adult and offensive content', 'Pornography, sexual services, and items that promote hate, violence or terrorism.'],
+  ['bowl-food', 'Perishable food', 'Home-cooked or perishable food, expired or unlabelled food, and baby formula past its date.'],
+  ['car-profile', 'Vehicles and property', 'Cars, motorcycles and other titled vehicles, land, houses and rentals.'],
+  ['briefcase', 'Services, jobs and money schemes', 'Services, jobs, loans, investments, lotteries, raffles and gambling. Swipas is for physical items only.'],
+  ['broadcast', 'Licensed and government items', 'Items the law requires a licence to sell, government property, radio jammers, and surveillance or spy devices.'],
 ];
 
 export const GWP_RESTRICTED: [string, string][] = [
-  ['Phones and tablets', 'Add a photo showing the IMEI or serial number, so buyers can check it before they pay.'],
+  ['Phones and tablets', 'Add a photo showing the IMEI or serial number, so buyers can check it before they pay. The device must not be locked to another account.'],
   ['Baby car seats', 'Within the manufacturer’s expiry date and never in a crash.'],
   ['Cosmetics and skincare', 'Sealed and unused only.'],
-  ['Food', 'Packaged, sealed and in date. No home-cooked food.'],
-  ['Vehicle parts', 'No airbags. Plates and documents are prohibited.'],
+  ['Packaged food', 'Factory-sealed, labelled and in date. No home-cooked or perishable food.'],
+  ['Vehicle parts', 'Parts only. No airbags, and number plates and vehicle documents are prohibited.'],
 ];
 
 /** [name, role, colour, best find, fun fact] */
@@ -66,41 +70,71 @@ export const GWP_HIRING = false;
 export const GWP_SHOW_TEAM = false;
 export const GWP_ROLES: [string, string, string][] = [['Senior mobile engineer', 'Engineering', 'Abuja · Hybrid'], ['Operations associate', 'Operations', 'Abuja · On-site'], ['Customer support lead', 'Support', 'Abuja · Hybrid']];
 
-export interface LegalDoc { updated: string; summary: [string, string][]; sections: [string, string[]][] }
+/** A legal document. Paragraphs starting with • are bullet lists (items split by |), and
+ *  {{label|page}} is a link to another info page (privacy, policies, prohibited, terms, safety).
+ *  A section's optional third value starts a named group (the Policies page has three). */
+export type LegalSection = [string, string[], string?];
+export interface LegalDoc { updated: string; summary: [string, string][]; sections: LegalSection[] }
 export const GWP_TERMS: LegalDoc = {
-  updated: '1 November 2026',
+  updated: '7 December 2026',
   summary: [
     ['check-circle', 'You need to be 18 or older and use your real name.'],
     ['timer', 'Every listing ends 24 hours after it goes live. You can relist once.'],
-    ['lock-simple', 'Your payment is held safely until you’ve checked the item and released it.'],
+    ['lock-simple', 'Your payment is held in escrow until you’ve checked the item and released it.'],
     ['prohibit', 'Items on our Prohibited items list can’t be sold.'],
   ],
   sections: [
-    ['About these terms', ['These terms are an agreement between you and Swipas. They apply whenever you use the Swipas app or website to browse, buy or sell.', 'By creating an account you confirm that you have read these terms, our Privacy policy and our Prohibited items list.']],
-    ['Your account', ['You must be at least 18 years old and able to enter a binding contract under Nigerian law.', 'Use your real name and a phone number you control. One person, one account. You are responsible for anything that happens under your account, so keep your login details private.']],
-    ['Listing an item', ['You may only list items you own and have the right to sell. Photos must be of the actual item, and your description must be accurate, including any faults.', 'Every listing stays live for 24 hours. When the timer ends, the listing closes. You can relist an item once; after that it must be edited before it can go live again.', 'We may remove any listing that breaks these terms without notice.']],
-    ['Making and accepting offers', ['An offer is a proposal to buy at a stated price. When a seller accepts an offer, both people agree to meet at the agreed time and place to complete the sale.', 'Either side may cancel before payment is placed in escrow. Repeated cancellations may limit your account.']],
-    ['Payments and escrow', ['Buyers pay through Swipas. The money is held by our licensed payment partner and is not released to the seller until the buyer confirms the item is as described.', 'If the buyer does not release or dispute payment within 24 hours of the scheduled meetup, it is released to the seller automatically.', 'Do not pay or accept payment outside Swipas. Off-platform payments are not covered by escrow or our support.']],
-    ['Meetups', ['Meet in a public place during daylight hours where possible. Swipas suggests meeting spots but does not supervise meetups and is not a party to the sale.', 'Read the Safety centre before your first meetup.']],
-    ['Fees', ['Browsing and listing are free. A service fee is added to the buyer’s total at checkout and is shown before you pay. We will tell you before any fee changes take effect.']],
-    ['Conduct', ['Do not harass, threaten or discriminate against other users, share someone else’s personal details, create fake listings or reviews, or try to get around our fees or escrow.']],
+    ['About these terms', ['These terms are an agreement between you and Atelier Studio (RC 10011621), the company that runs Swipas (“Swipas”, “we”, “us”). They apply whenever you use the Swipas app or website to browse, buy or sell.', 'They include our {{Privacy policy|privacy}}, our {{Policies|policies}} (Acceptable use, Shipping, and Returns and refunds) and our {{Prohibited items|prohibited}} list. By creating an account you confirm that you have read and accept all of them. If they conflict, these terms apply.']],
+    ['Your account', ['You must be at least 18 years old and able to enter a binding contract under Nigerian law. Use your real name and a phone number you control. One person, one account, and you are responsible for anything that happens under it.', 'Our {{Acceptable use policy|policies}} sets out the full account, verification, listing and conduct rules.']],
+    ['How Swipas works', ['Sellers list items for 24 hours. Buyers make offers, and when a seller accepts an offer both people agree to meet at the agreed time and place to complete the sale.', 'Swipas provides the marketplace only. We are not the buyer or seller, we do not own or inspect items, and we are not a party to the sale between users. Items are handed over in person, as our {{Shipping policy|policies}} explains.']],
+    ['Payments and escrow', ['Buyers pay through Swipas. The money is held by our licensed escrow partner, not by Swipas, and is not released to the seller until the buyer confirms the item is as described.', 'If the buyer does not release or dispute payment within 24 hours of the scheduled meetup, it is released to the seller automatically. Refunds and disputes follow our {{Returns and refunds policy|policies}}.', 'Do not pay or accept payment outside Swipas. Off-platform payments are not covered by escrow, refunds, disputes or our support.']],
+    ['Fees', ['Browsing and listing are free. When an item sells, Swipas charges the seller a service fee of 5% of the sale price, with a minimum of ₦200 and a maximum of ₦10,000. The fee is taken from the payment when it is released, and unsold listings cost nothing.', 'Swipas Pro is an optional paid subscription with its own price and terms, shown before you subscribe. We will give you at least 14 days’ notice in the app before any fee change takes effect.']],
     ['Ratings', ['After a meetup, both people can leave a rating. Ratings must be honest and about the transaction. We may remove ratings that are abusive, irrelevant or made in exchange for something.']],
-    ['Suspension and closure', ['We may suspend or close an account that breaks these terms, puts other users at risk, or is linked to fraud. You can close your account at any time from Settings, once any open transactions are complete.']],
-    ['Our liability', ['Swipas provides the marketplace. We do not own, inspect or guarantee items listed by users. To the extent the law allows, we are not liable for indirect losses or for the conduct of other users. Nothing in these terms limits rights you have under the Federal Competition and Consumer Protection Act.']],
-    ['Disputes', ['If something goes wrong, open a dispute from the order screen before releasing payment. Our team will review messages, photos and meetup details and decide how escrowed funds are handled.', 'These terms are governed by the laws of the Federal Republic of Nigeria.']],
-    ['Changes to these terms', ['We will give you at least 14 days’ notice in the app before material changes take effect. If you keep using Swipas after that, the new terms apply.']],
-    ['Contact', ['Questions about these terms: support@swipas.com, or write to Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
+    ['Suspension and closure', ['We may remove listings, cancel transactions, hold payouts while we investigate, or suspend or close an account that breaks these terms or our policies, puts other users at risk, or is linked to fraud. You can close your account at any time from Settings, once any open transactions are complete.']],
+    ['Our liability', ['We do not guarantee the quality, safety, legality or authenticity of items, the accuracy of listings, or that users will complete a sale. Meetups are arranged and attended at users’ own risk.', 'To the extent the law allows, Swipas is not liable for indirect or consequential losses, loss of profit, or losses caused by other users. Our total liability for any claim is limited to the fees Swipas earned from the transaction in question.', 'Nothing in these terms limits rights you have under the Federal Competition and Consumer Protection Act 2018 or any other law that cannot be excluded.']],
+    ['Your responsibility to us', ['You agree to compensate Swipas for losses, claims and costs, including reasonable legal fees, caused by your breach of these terms or our policies, your listings, or your dealings with other users.']],
+    ['Governing law and disputes with Swipas', ['These terms are governed by the laws of the Federal Republic of Nigeria. If you have a dispute with Swipas, contact us first so we can try to resolve it within 30 days.', 'If it is not resolved, either side may refer it to mediation, and then to arbitration in Lagos under the Arbitration and Mediation Act 2023, before a single arbitrator. This does not stop either side from seeking urgent relief from a court, or stop you from complaining to a regulator.']],
+    ['Changes to these terms', ['We will give you at least 14 days’ notice in the app before material changes take effect, unless the law or a safety issue requires a faster change. If you keep using Swipas after that, the new terms apply.']],
+    ['General', ['•If any part of these terms is found unenforceable, the rest still applies.|If we do not enforce a term straight away, we can still enforce it later.|You may not transfer your rights under these terms. Swipas may transfer them as part of a merger, sale or reorganisation.|Records kept in the Swipas app, including chats, offers, payment and release records, may be used as evidence of what was agreed.']],
+    ['Contact', ['Questions about these terms, support and disputes: support@swipas.com.']],
   ],
 };
-export const GWP_PRIVACY: LegalDoc = {
-  updated: '11 December 2026',
+export const GWP_POLICIES: LegalDoc = {
+  updated: '7 December 2026',
+  summary: [
+    ['prohibit', 'List only items you own, describe them honestly, and follow our Prohibited items list.'],
+    ['map-pin', 'Swipas doesn’t ship. Every sale is handed over at an in-person meetup.'],
+    ['arrow-counter-clockwise', 'Check the item before you release payment. Once released, the sale is final.'],
+  ],
+  sections: [
+    ['Who can use Swipas', ['•You must be at least 18 and able to enter a binding contract under Nigerian law.|Use your real name and a Nigerian phone number you control. One person may hold one account.|Keep your login details private. You are responsible for everything done through your account.|Accounts may not be sold, transferred or shared.'], 'Acceptable use'],
+    ['Verifying your identity', ['To list higher-value items, receive payouts or unlock some features, you must verify your identity with a valid government ID (NIN slip or card, FRSC driver’s licence, Permanent Voter’s Card or international passport) and a live selfie. We check these through a licensed identity verification partner.', 'Payouts are made only to a Nigerian bank account in the verified account holder’s own name. We may ask for more information at any time, and may refuse, limit or close an account we cannot verify.']],
+    ['Listing rules', ['•List only items you own and have the legal right to sell.|Use photos of the actual item. Stock images, other people’s photos and edited photos that hide faults are not allowed.|Describe the item accurately, including its condition, faults, missing parts and whether it is genuine.|Price items at ₦2,000 or more, and honour the price if a buyer accepts it.|One item, or one set sold together, per listing. No duplicate listings.|Do not put phone numbers, bank details, links or social media handles in listings, photos or chats.']],
+    ['Conduct', ['You must not:', '•Commit or attempt fraud, including fake listings, fake payment alerts, bait-and-switch, or taking payment for items you don’t have.|Impersonate anyone, or use someone else’s ID, photos, bank account or phone number.|Harass, threaten, abuse or discriminate against any user, or share their personal details without permission.|Post fake reviews or ratings, or trade ratings for anything.|Ask anyone to pay outside Swipas, or try to avoid Swipas fees or escrow.|Use bots, scrapers or automated tools, or access systems, data or accounts you’re not authorised to access.|Upload malware, spam, or content that is unlawful, sexually explicit, violent or hateful.|Use Swipas for money laundering, terrorist financing or to move the proceeds of crime.']],
+    ['Prohibited items', ['Items on our {{Prohibited items|prohibited}} list can’t be listed, sold or bought on Swipas, even if they are free or part of a bundle. Anything illegal under Nigerian law is prohibited even if it isn’t on the list.', 'We may also remove items that are legal but unsafe, misleading, or against the spirit of a secondhand marketplace.']],
+    ['Enforcement', ['If we believe you have broken this policy or the law, we may, without notice:', '•Remove listings, messages, photos or ratings.|Cancel transactions and refund buyers from escrow.|Hold payouts while we investigate, for as long as is reasonably needed.|Limit, suspend or permanently close your account and any linked accounts.|Report activity to the Nigeria Police Force, the EFCC, the NFIU, the FCCPC or another authority, and share information with them where the law requires or allows.', 'You can appeal a decision by emailing support@swipas.com within 14 days.']],
+    ['Reporting', ['Report a listing, user or message from the app, or email support@swipas.com. If a listing infringes your trademark or copyright, send us the listing link, proof of your rights and your contact details. In an emergency, contact the police first.']],
+    ['How handover works', ['Swipas does not ship items. Every sale is completed in person at a meetup agreed in the app. Swipas does not collect, store, carry or deliver items, and does not provide or insure courier services.', '•The seller accepts an offer and the buyer pays through Swipas. The payment is held in escrow.|Buyer and seller agree a meetup time and place in the app. Swipas suggests public spots near both people.|At the meetup, the buyer inspects and tests the item before taking it.|If it’s as described, the buyer releases payment. If not, the buyer declines it and opens a dispute before releasing payment.'], 'Shipping'],
+    ['Meetup rules', ['•Meet only after the app shows payment held in escrow. Never hand over an item because of a transfer screenshot, SMS or email alert.|Meet in a busy public place during daylight hours where possible, and bring someone with you for high-value items.|Going to someone’s home, or inviting them to yours, is your choice and your risk. Agree it clearly in the chat first.|Turn up on time. Repeated no-shows or late cancellations may limit your account.|Keep all communication in the Swipas chat, so there is a record if something goes wrong.']],
+    ['Large and bulky items', ['For furniture, appliances, air conditioners and similar items, the listing should say whether the buyer must arrange collection, transport or removal. Unless the listing or chat says otherwise, the buyer arranges and pays for transport and any installation or removal.']],
+    ['Third-party delivery', ['If users choose a courier, rider or delivery company, they do so at their own risk. Escrow protection applies only when the buyer inspects the item and releases payment in the app. Swipas is not liable for loss, damage, delay or theft caused by any delivery service users arrange.']],
+    ['Where Swipas operates', ['Swipas is available in Nigeria only. Listings are shown to buyers nearby, based on the area each user chooses. We do not support cross-border sales.']],
+    ['When you get a full refund', ['The buyer checks the item at the meetup before releasing payment. Before release, the buyer gets a full refund when:', '•The seller cancels after the buyer has paid. The refund starts automatically within 24 hours.|The seller doesn’t turn up and doesn’t rearrange within 24 hours of the agreed meetup. The refund starts within 24 hours of the buyer reporting it.|The item is materially different from the listing: wrong item, undisclosed fault, missing parts, not working when the listing said it works, or counterfeit. The buyer declines it and opens a dispute; if we decide in the buyer’s favour, the refund is made within 5 business days.|Swipas removes the listing or cancels the transaction for a policy breach. The refund starts within 24 hours.'], 'Returns and refunds'],
+    ['How refunds are paid', ['Refunds go back to the buyer’s original payment method. Banks and card issuers may take a further 3 to 10 business days to show the money. Buyers pay nothing for a refund, and sellers pay no Swipas fee on a refunded sale.']],
+    ['When a refund isn’t available', ['Once payment is released, the sale is final and Swipas does not process returns. A refund is also not available when:', '•The buyer changes their mind about an item that matches its listing.|The fault was described in the listing, or was easy to see at the meetup.|The item was damaged, altered or used after the handover.|The buyer paid, or was paid, outside Swipas.|The buyer cancels after paying without a valid reason. We may refund at our discretion, and repeated cancellations may limit the account.']],
+    ['Automatic release', ['If the buyer does not release payment or open a dispute within 24 hours after the scheduled meetup, the payment is released to the seller automatically. Buyers who can’t attend must rearrange or cancel in the app before the meetup starts.']],
+    ['Disputes', ['•Open a dispute from the order screen before releasing payment, and say what is wrong.|Both people can add photos, videos and messages within 48 hours. The money stays in escrow until the dispute is decided.|Our team reviews the listing, chat history, meetup details and evidence, and aims to decide within 5 business days.|We decide whether the money goes to the seller, is refunded to the buyer, or is split. Our escrow partner then carries out that decision.', 'Our decision settles how the escrowed money is handled. It does not stop either person from using their rights under Nigerian law, including a complaint to the FCCPC. Giving false evidence or misusing disputes may lead to account closure.']],
+    ['Sellers’ responsibilities', ['•Describe every fault, and show it in the photos.|Bring the exact item listed, with any accessories, chargers or boxes the listing mentions.|Let the buyer test electronics and appliances at the meetup where it is safe to do so.|If a dispute is decided against you, the item stays with you, or you collect it back if the buyer has it.']],
+  ],
+};export const GWP_PRIVACY: LegalDoc = {
+  updated: '16 December 2026',
   summary: [
     ['eye-slash', 'Your phone number is never shown to other users.'],
     ['map-pin', 'We use your general area to show nearby listings. Never your exact address.'],
     ['currency-ngn', 'We never sell your personal data.'],
   ],
   sections: [
-    ['Who we are', ['Swipas is the data controller for personal data collected through the Swipas app and website. We process personal data in line with the Nigeria Data Protection Act 2023.']],
+    ['Who we are', ['Atelier Studio (RC 10011621), which runs Swipas, is the data controller for personal data collected through the Swipas app and website. We process personal data in line with the Nigeria Data Protection Act 2023.']],
     ['What we collect', ['Information you give us:', '•Name, phone number and email address|Profile photo, if you add one|Listings, photos, messages and offers|Ratings you give and receive', 'Information collected when you use Swipas:', '•Approximate location, when you allow it|Device type, app version and crash reports|Pages and listings you view, save or skip']],
     ['How we use it', ['•Run your account and show you listings nearby|Process payments and hold them in escrow|Keep the marketplace safe, including detecting fraud and prohibited items|Send transaction messages, such as offers and meetup reminders|Improve the app, using aggregated data where possible']],
     ['Location', ['We use your location to sort listings by distance and to suggest meeting spots. Other users see only the area you choose, such as “Wuse 2”, never your exact position. You can switch off location in your phone settings and pick an area manually instead.']],
@@ -111,6 +145,6 @@ export const GWP_PRIVACY: LegalDoc = {
     ['Security', ['Data is encrypted in transit and at rest. Staff access is limited to people who need it for their role and is logged.']],
     ['Children', ['Swipas is for people aged 18 and over. We delete accounts we learn belong to anyone younger.']],
     ['Changes', ['If we make material changes to this policy we will tell you in the app before they take effect.']],
-    ['Contact', ['Data protection officer: support@swipas.com, Block 12, Police Estate, Karsana South, Karsana, Abuja.']],
+    ['Contact', ['Questions about your data or this policy: support@swipas.com.']],
   ],
 };

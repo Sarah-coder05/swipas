@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page('/list-your-item', 0.7),
     page('/terms', 0.3),
     page('/privacy', 0.3),
+    page('/policies', 0.3),
     page('/delete-account', 0.2),
   ];
 }
