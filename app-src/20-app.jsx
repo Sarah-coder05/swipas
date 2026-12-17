@@ -168,12 +168,23 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
     setSaved(sv); setSeenSaved(sv); setMine(my); setDecided([]); setLiveV((v) => v + 1);
     liveOffers(); livePro();
   };
+  // Meetup changes in the last 24 hours (moves and cancellations of paid meetups). The database
+  // enforces the limit; this is what the screens show, and it's reloaded with the offers.
+  const [meetLog, setMeetLog] = useState([]);
+  const meetChange = () => {
+    const at = Date.now(), q = gzMeetQuota(meetLog, at);
+    if (!q.left) { toast({ msg: `Meetup change limit reached. Try again in ${gzMeetWait(q.resetIn)}.`, icon: 'lock-simple' }); return false; }
+    setMeetLog((l) => [...l, at]);
+    if (q.used + 1 === GZ_MEET_MAX - 1) setTimeout(() => toast({ msg: '1 meetup change left in the next 24 hours', icon: 'info' }), 2700);
+    return true;
+  };
   // Swipas Pro: the signed-in person's plan (16-pro.jsx). Also tells the feed who else is Pro.
   const livePro = () => gzLivePro().then((p) => { if (p !== undefined) setAcctState((s) => ({ ...s, pro: p })); });
   // Live offers and chat: load, compare with what we had, and tell the person what changed.
   const offPrev = useRef(null);
   const liveOffers = async () => {
     gzLiveWallet().then((w) => { if (w) setWallet(w); });
+    gzLiveMeetLog().then((l) => { if (l) setMeetLog(l); });
     const r = await gzLiveOffers(); if (!r) return;
     const prev = offPrev.current, nm = (id) => (GZ_SELLERS[id] ? GZ_SELLERS[id].name.split(' ')[0] : 'Someone');
     if (prev) r.threads.forEach((t) => {
@@ -226,7 +237,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   useEffect(() => { if (GZ_LIVE && !onb && liveReady) gzLiveFeed(f.km).then((feed) => { if (feed) { GZ_ITEMS.length = 0; GZ_ITEMS.push(...feed); setLiveV((v) => v + 1); } }); }, [f.km]);
   useEffect(() => { if (!GZ_LIVE) return; const h = () => { if (document.visibilityState === 'visible' && gzLive.profile) liveLoad(); }; document.addEventListener('visibilitychange', h); return () => document.removeEventListener('visibilitychange', h); }, []);
   const seenOffers = (oid) => (GZ_LIVE && gzLiveMarkSeen('o:' + oid), setSellOffers((xs) => xs.some((x) => x.id === oid && !x.seen) ? xs.map((x) => x.id === oid ? { ...x, seen: true } : x) : xs));
-  const app = { livePro, liveAct, liveOffers, seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, editId, setEditId, shareId, setShareId, updateListing, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
+  const app = { meetLog, meetChange, livePro, liveAct, liveOffers, seenOffers, platform, now, f, setF, deck, decided, decide, undo, swipes, saved, setSheet, threads, setThread: openThread, updateThread, toast, mine, publish, relist, setRelist, editId, setEditId, shareId, setShareId, updateListing, setHistory, acctState, setAcctState, setAcct, relistReq, askRelist, setTab, deleteThread, blockSeller, wallet, walletTx, sellOffers, setSellOffers, promos, setPromos, setListing, notifs, setNotifs, notify, meetupNotifs, openNotif, push, setNotifOpen, sellerConfirm, setReceipt, setMine, listMgr, setListMgr };
   const unread = threads.filter((x) => x.unread > 0).length + gzNewOffers(sellOffers);
   const th = threads.find((x) => x.id === thread);
   const sItem = sheet && sheet.item;

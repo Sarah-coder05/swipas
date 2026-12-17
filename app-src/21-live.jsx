@@ -320,9 +320,15 @@ async function gzLiveMakeOffer(listingId, amount, note) {
   if (error) return { ok: false, msg: /listing_not_live/.test(error.message) ? 'This listing has ended.' : /already_agreed/.test(error.message) ? 'You already have a deal on this item.' : /bad_amount/.test(error.message) ? 'Offer between ₦100 and the asking price.' : 'Could not send your offer. Check your connection and try again.' };
   return { ok: true, id: data };
 }
+/** When I moved or cancelled a paid meetup in the last 24 hours (ms), or null if it couldn't be read. */
+async function gzLiveMeetLog() {
+  const { data, error } = await gzSb().from('meet_changes').select('at').gt('at', new Date(Date.now() - 864e5).toISOString());
+  if (error) return null;   // before supabase/meetup-limit.sql is run
+  return data.map((r) => Date.parse(r.at));
+}
 async function gzLiveRespond(id, action, extra = {}) {
   const { error } = await gzSb().rpc('respond_offer', { p_id: id, p_action: action, p_amount: extra.amount || null, p_spot: extra.spot || null, p_when: extra.when || null });
-  if (error) return { ok: false, msg: /payment_held/.test(error.message) ? 'Money is held in escrow for this deal. Use the payment steps in the chat.' : /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
+  if (error) return { ok: false, msg: /meet_limit/.test(error.message) ? 'Meetup change limit reached. You can move or cancel meetups 3 times in 24 hours.' : /payment_held/.test(error.message) ? 'Money is held in escrow for this deal. Use the payment steps in the chat.' : /other_offer_accepted/.test(error.message) ? 'You already accepted another offer on this item.' : /bad_amount/.test(error.message) ? 'That amount is not allowed.' : 'That did not go through. Pull to refresh and try again.' };
   return { ok: true };
 }
 async function gzLiveSendMsg(offerId, body, replyTo) {
@@ -346,5 +352,5 @@ function gzLiveWatch(onChange) {
   return () => { clearTimeout(t); gzSb().removeChannel(ch); };
 }
 
-Object.assign(window, { gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen, gzLiveRate, gzLiveStats, SellerReviews });
+Object.assign(window, { gzLiveMeetLog, gzLiveOffers, gzLiveMakeOffer, gzLiveRespond, gzLiveSendMsg, gzLiveWatch, gzLiveMarkSeen, gzLiveRate, gzLiveStats, SellerReviews });
 Object.assign(window, { gzLiveView, gzSb, gzLive, gzLiveSendCode, gzLiveVerify, gzLiveLoadMe, gzLiveSaveProfile, gzLiveSignOut, gzLiveFeed, gzLiveSaved, gzLiveSwipe, gzLiveUnswipe, gzLiveSetSave, gzLivePhoto, gzLivePublish, gzLiveMine, gzLiveRelist, gzLiveEditListing });

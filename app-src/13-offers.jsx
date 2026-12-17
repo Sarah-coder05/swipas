@@ -1,5 +1,6 @@
 const GZ_BUYERS = { bisi: { name: 'Bisi K.', verified: true, rating: 4.9 }, emeka: { name: 'Emeka N.', verified: false, rating: 4.4 }, zainab: { name: 'Zainab Y.', verified: true, rating: 4.7 } };
-const GZ_OFF_ST = { new: { t: 'New offer', c: 'cobalt' }, countered: { t: 'Countered', c: 'warn' }, accepted: { t: 'Accepted', c: 'ok' }, booked: { t: 'Inspection booked', c: 'cobalt' }, confirmed: { t: 'Meetup confirmed', c: 'warn' }, paid: { t: 'Paid', c: 'ok' }, sold: { t: 'Sold', c: 'ok' }, declined: { t: 'Declined', c: 'dead' }, withdrawn: { t: 'Withdrawn', c: 'dead' } };
+const GZ_OFF_ST = { new: { t: 'New offer', c: 'cobalt' }, countered: { t: 'Countered', c: 'warn' }, accepted: { t: 'Accepted', c: 'ok' }, booked: { t: 'Inspection booked', c: 'cobalt' }, confirmed: { t: 'Meetup confirmed', c: 'warn' }, paid: { t: 'Paid', c: 'ok' }, sold: { t: 'Sold', c: 'ok' }, declined: { t: 'Declined', c: 'dead' }, withdrawn: { t: 'Withdrawn', c: 'dead' }, cancelled: { t: 'Meetup cancelled', c: 'dead' } };
+const GZ_RESCHED_WINS = ['Today 4–6 pm', 'Tomorrow 10 am–12 pm', 'Tomorrow 2–4 pm'];
 const GZ_PROMO_HRS = [2, 6, 12];
 const GZ_OFF_LIVE = ['accepted', 'booked', 'confirmed', 'paid'];
 const gzPct = (a, b) => Math.round((1 - a / b) * 100);
@@ -113,7 +114,8 @@ function ListingMoreSheet({ app, m, offers, onClose }) {
 
 function ListingOffersView({ app, m }) {
   const { now, sellOffers, setSellOffers, promos, setPromos, toast, setListing } = app;
-  const [counter, setCounter] = useState(null), [promo, setPromo] = useState(false), [more, setMore] = useState(false);
+  const [counter, setCounter] = useState(null), [promo, setPromo] = useState(false), [more, setMore] = useState(false), [resched, setResched] = useState(null), [cxl, setCxl] = useState(null);
+  const mq = gzMeetQuota(app.meetLog, now);
   const list = sellOffers.filter((o) => o.mineId === m.id).sort((a, b) => b.amt - a.amt);
   const P = promos[m.id] && promos[m.id].end > now ? promos[m.id] : null;
   const savers = m.saves || 0, exp = m.exp <= now, accepted = list.find((o) => GZ_OFF_LIVE.includes(o.status));
@@ -133,7 +135,7 @@ function ListingOffersView({ app, m }) {
         <div className="gz-label" style={{ marginTop: 12 }}>Offers from buyers{list.length ? ` (${list.length})` : ''}</div>
         {!list.length && <div className="gz-sm gz-mute">{exp ? 'No offers. Relist the item to get new offers.' : 'No offers yet. Send an offer to people who saved it to get things moving.'}</div>}
         {list.map((o) => { const fn = o.buyer.name.split(' ')[0], st = GZ_OFF_ST[o.status], deal = GZ_OFF_LIVE.includes(o.status) && o.counter ? o.counter : o.amt, off = gzPct(deal, m.price); return (
-          <div key={o.id} style={{ border: '1px solid var(--hairline-light)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, opacity: o.status === 'declined' ? 0.55 : 1 }}>
+          <div key={o.id} style={{ border: '1px solid var(--hairline-light)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, opacity: o.status === 'declined' || o.status === 'cancelled' ? 0.55 : 1 }}>
             <div className="gz-row" style={{ gap: 12 }}>
               <Avatar name={o.buyer.name} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}><div className="gz-row" style={{ gap: 6, fontWeight: 600, fontSize: 15 }}>{o.buyer.name}{o.buyer.verified && <Ic n="seal-check" fill s={16} style={{ color: 'var(--cobalt)' }} />}</div><div className="gz-cap gz-mute">{o.buyer.rating ? o.buyer.rating + ' rating' : 'New on Swipas'} · {o.when}</div></div>
@@ -144,6 +146,14 @@ function ListingOffersView({ app, m }) {
             {o.sold && <div className="gz-cap gz-mute">Closed automatically. The item sold to another buyer.</div>}
             {o.status === 'countered' && <div className="gz-cap gz-mute">You countered at {gzNaira(o.counter)}. Waiting for {fn}.</div>}
             {['booked', 'confirmed'].includes(o.status) && o.meet && <div className="gz-row" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="map-pin" fill s={20} style={{ flexShrink: 0 }} /><div><div className="gz-sm" style={{ fontWeight: 600 }}>{o.meet.spot}</div><div className="gz-cap gz-mute">{o.meet.when}</div><div className="gz-row gz-cap" style={{ gap: 6, marginTop: 6, color: 'var(--success)' }}><Ic n="shield-check" fill s={14} /><span>{gzNaira(deal)} secured in escrow</span></div></div></div>}
+            {['booked', 'confirmed'].includes(o.status) && o.meet && (!o.live || (o.escrow && o.escrow.state === 'held' && !o.escrow.handedOver)) && <>
+              <MeetQuotaNote q={mq} />
+              <div className="gz-row" style={{ gap: 8 }}>
+                <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={!mq.left || busy} onClick={() => setResched({ o, spot: Math.max(0, GZ_SPOTS.indexOf(o.meet.spot)), win: 0 })}><Ic n="calendar-dots" s={18} />Reschedule</button>
+                <button className="gz-btn outline" style={{ flex: 1, height: 44, fontSize: 15 }} disabled={!mq.left || busy} onClick={() => setCxl(o)}><Ic n="x-circle" s={18} />Cancel meetup</button>
+              </div>
+            </>}
+            {o.status === 'cancelled' && <div className="gz-cap gz-mute">You cancelled this meetup. {fn} has been refunded {gzNaira(deal)} from escrow.</div>}
             {o.status === 'booked' && <button className="gz-btn primary block" style={{ height: 44, fontSize: 15 }} onClick={() => app.sellerConfirm(o.id)}>Confirm meetup</button>}
             {o.status === 'confirmed' && <div className="gz-cap gz-mute">{o.live ? `Meet ${fn}, let them check the item, and get paid. Then mark it as sold.` : `Waiting for ${fn} to inspect the item and release payment. Only hand it over once you see it released.`}</div>}
             {o.status === 'paid' && <div className="gz-row gz-cap" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-soft)', alignItems: 'flex-start' }}><Ic n="check-circle" fill s={18} style={{ flexShrink: 0, color: 'var(--success)' }} /><span>{fn} released {gzNaira(deal)} from escrow. Your payout is on its way to your bank account.</span></div>}
@@ -177,6 +187,44 @@ function ListingOffersView({ app, m }) {
         )}
       </div></div>
       {counter && <CounterSheet o={counter} m={m} onClose={() => setCounter(null)} onSend={(amt) => { if (counter.live) { const id = counter.id; setCounter(null); act(id, 'counter', { amount: amt }, `Countered at ${gzNaira(amt)}`); return; } upd(counter.id, { status: 'countered', counter: amt }); toast({ msg: `Countered at ${gzNaira(amt)}`, icon: 'arrows-left-right' }); const id = counter.id; setCounter(null); setTimeout(() => { upd(id, { status: 'accepted' }); toast({ msg: `${counter.buyer.name.split(' ')[0]} accepted ${gzNaira(amt)}`, icon: 'check-circle' }); }, 4000); }} />}
+      {resched && (() => { const o = resched.o, fn = o.buyer.name.split(' ')[0], wins = m.windows && m.windows.length ? m.windows : GZ_RESCHED_WINS; return (
+        <Sheet onClose={() => setResched(null)}>
+          <div className="gz-display" style={{ fontSize: 22, marginBottom: 4 }}>Reschedule meetup</div>
+          <p className="gz-sm gz-mute" style={{ margin: '0 0 14px' }}>Pick a new place and time. {fn} will be told straight away, and the payment stays in escrow.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>{GZ_SPOTS.map((p, i) => <button key={p} className={'gz-opt' + (resched.spot === i ? ' on' : '')} onClick={() => setResched({ ...resched, spot: i })}><span className="gz-radio"></span><span className="gz-sm">{p}</span></button>)}</div>
+          <div className="gz-row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>{wins.map((w, i) => <button key={w} className={'gz-chip' + (resched.win === i ? ' on' : '')} onClick={() => setResched({ ...resched, win: i })}>{w}</button>)}</div>
+          <MeetQuotaNote q={mq} style={{ marginBottom: 12 }} />
+          <div className="gz-cap gz-mute" style={{ marginBottom: 12 }}>You can change or cancel meetups {GZ_MEET_MAX} times in 24 hours.{mq.left ? ` ${mq.left} left.` : ''}</div>
+          <button className="gz-btn primary block" disabled={!mq.left || busy} onClick={() => {
+            if (!app.meetChange()) return;
+            const meet = { spot: GZ_SPOTS[resched.spot], when: wins[resched.win] };
+            setResched(null);
+            if (o.live) return act(o.id, 'reschedule', meet, `Meetup moved. ${fn} has been told.`);
+            upd(o.id, { meet, status: 'booked' }); toast({ msg: `Meetup moved. ${fn} has been told.`, icon: 'calendar-dots' });
+          }}>Update meetup</button>
+        </Sheet>
+      ); })()}
+      {cxl && (() => { const o = cxl, fn = o.buyer.name.split(' ')[0], amt = o.counter || o.amt, holder = o.live && o.escrow ? gzHolder(o.escrow.method) : ''; return (
+        <Sheet onClose={() => setCxl(null)}>
+          <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
+            <span className="gz-iconbtn" style={{ width: 56, height: 56, margin: '0 auto 12px', background: 'var(--surface-soft)', color: 'var(--danger-text)' }}><Ic n="x-circle" s={26} /></span>
+            <div className="gz-display" style={{ fontSize: 22, marginBottom: 6 }}>Cancel this meetup?</div>
+            <p className="gz-sm gz-mute" style={{ margin: '0 auto 16px', maxWidth: 300 }}>{holder ? `${holder} will review it and refund ${fn} ${gzNaira(amt)} from escrow.` : `${fn} will be refunded ${gzNaira(amt)} from escrow and your listing goes back to taking offers.`} Frequent cancellations can limit your account.</p>
+            <MeetQuotaNote q={mq} style={{ marginBottom: 16, textAlign: 'left' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button className="gz-btn primary block" disabled={!mq.left || busy} onClick={async () => {
+                if (!app.meetChange()) return;
+                setCxl(null);
+                if (!o.live) { upd(o.id, { status: 'cancelled' }); toast({ msg: `Meetup cancelled. ${fn} has been refunded.`, icon: 'x-circle' }); return; }
+                setBusy(true); const r = await gzPayApi('refund', { paymentId: o.escrow.id, reason: 'Seller cancelled the meetup' }); setBusy(false);
+                toast(r.ok ? { msg: holder ? `Meetup cancelled. ${holder} will review it and refund ${fn}.` : `Meetup cancelled. ${fn} has been refunded.`, icon: 'x-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
+                app.liveOffers();
+              }}>Cancel meetup</button>
+              <button className="gz-btn block" onClick={() => setCxl(null)}>Keep meetup</button>
+            </div>
+          </div>
+        </Sheet>
+      ); })()}
       {more && <ListingMoreSheet app={app} m={m} offers={list.length} onClose={() => setMore(false)} />}
       {promo && <PromoSheet m={m} savers={savers} onClose={() => setPromo(false)} onSend={({ amt, pct, hrs }) => { setPromos((x) => ({ ...x, [m.id]: { amt, pct, sent: savers, end: Date.now() + hrs * GZ_H } })); setPromo(false); toast({ msg: `Offer sent to ${savers} buyers`, icon: 'megaphone' }); }} />}
     </div>

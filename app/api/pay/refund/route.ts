@@ -21,6 +21,15 @@ export async function POST(req: Request) {
   if (!by) return reply(req, { ok: false, error: 'not_allowed' }, 403);
   const why = typeof reason === 'string' ? reason.slice(0, 200) : '';
 
+  // A seller calling off a paid meetup counts towards the meetup change limit (3 in 24 hours,
+  // supabase/meetup-limit.sql). The buyer walking away at the inspection doesn't.
+  if (by === 'seller' && p.status === 'held' && !p.handed_over_at) {
+    const { error: lim } = await db().rpc('meet_take', { p_user: me.id, p_offer: p.offer_id, p_kind: 'cancel' });
+    if (lim && /meet_limit/.test(lim.message)) return reply(req, { ok: false, error: 'meet_limit' }, 429);
+    // Before meetup-limit.sql is run the function doesn't exist yet: carry on without the limit.
+    if (lim && !/meet_take|does not exist|schema cache/.test(lim.message)) return reply(req, { ok: false, error: dbError(lim.message) }, 400);
+  }
+
   if (p.method === 'pandascrow' || p.method === 'payscrow') {
     // Same rules as the database, checked before anything is cancelled at the escrow service.
     if (p.status !== 'held' || (by === 'buyer' && p.handed_over_at)) return reply(req, { ok: false, error: p.status !== 'held' ? 'not_held' : 'not_allowed' }, 400);

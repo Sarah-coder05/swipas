@@ -70,6 +70,7 @@ async function gzAccountDelete() {
   return r;
 }
 const GZ_PAY_ERR = {
+  meet_limit: 'Meetup change limit reached. You can move or cancel meetups 3 times in 24 hours.',
   offline: 'No connection. Check your internet and try again.',
   not_configured: 'Payments are not switched on yet. Try again later.',
   not_ready: 'Pick a meetup spot and time first.',

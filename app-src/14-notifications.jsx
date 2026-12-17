@@ -53,4 +53,25 @@ const gzMeetSeq = (t, meet, amt, reschedule) => {
     { d: 17000, icon: 'map-pin-area', title: `You're at ${spot}`, body: `Let ${fn} know you've arrived, then inspect the item before you release payment.`, act: "I've arrived", arrive: true },
   ];
 };
-Object.assign(window, { PushBanner, NotifCenter, gzMeetSeq });
+// Meetup changes: once a meetup is paid for, each person can move or cancel meetups 3 times in
+// 24 hours (enforced by the database: supabase/meetup-limit.sql).
+const GZ_MEET_MAX = 3, GZ_MEET_WIN = 24 * GZ_H;
+const gzMeetQuota = (log, now) => {
+  const recent = (log || []).filter((x) => now - x < GZ_MEET_WIN).sort((a, b) => a - b);
+  return { used: recent.length, left: Math.max(0, GZ_MEET_MAX - recent.length), resetIn: recent.length ? Math.max(0, recent[0] + GZ_MEET_WIN - now) : 0 };
+};
+const gzMeetWait = (ms) => { const t = Math.max(1, Math.ceil(ms / GZ_M)), h = Math.floor(t / 60), m = t % 60; return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`; };
+function MeetQuotaNote({ q, style }) {
+  if (q.used < 2) return null;
+  const out = q.left === 0;
+  return (
+    <div role="status" className="gz-row" style={{ gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, var(--warning, #f5a524) 9%, var(--white, #fff))', color: 'var(--black, #191c1f)', textAlign: 'left', ...style }}>
+      <Ic n={out ? 'lock-simple' : 'info'} s={18} style={{ flexShrink: 0, marginTop: 1, color: '#a35a00' }} />
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 1, lineHeight: 1.4 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{out ? 'Meetup change limit reached' : '1 meetup change left'}</span>
+        <span className="gz-cap" style={{ color: 'var(--text-secondary)' }}>{out ? `You can reschedule or cancel again in ${gzMeetWait(q.resetIn)}.` : `You've made ${q.used} changes in the last 24 hours. This resets in ${gzMeetWait(q.resetIn)}.`}</span>
+      </span>
+    </div>
+  );
+}
+Object.assign(window, { PushBanner, NotifCenter, gzMeetSeq, GZ_MEET_MAX, gzMeetQuota, gzMeetWait, MeetQuotaNote });
