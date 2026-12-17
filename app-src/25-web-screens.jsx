@@ -57,6 +57,9 @@ function GzxDiscover({ app, S, mobile }) {
   const qq = q.trim().toLowerCase();
   const [condMore, setCondMore] = useState(false);
   const swRef = useRef(null), [swH, setSwH] = useState(null);
+  // While the distance changes, the range map pops up over Browse, then fades 1.8 s after you let go.
+  const [mapOn, setMapOn] = useState(false), [mapDrag, setMapDrag] = useState(false), mapT = useRef(null), mapFirst = useRef(true);
+  useEffect(() => { if (mapFirst.current) { mapFirst.current = false; return; } setMapOn(true); clearTimeout(mapT.current); if (!mapDrag) mapT.current = setTimeout(() => setMapOn(false), 1800); return () => clearTimeout(mapT.current); }, [app.f.km, mapDrag]);
   useEffect(() => {
     if (!mobile || view !== 'swipe') return;
     const fit = () => { const el = swRef.current; if (!el) return; const sc = el.closest('.gzx-mscroll'); const cTop = sc ? sc.getBoundingClientRect().top : 0, cH = sc ? sc.clientHeight : window.innerHeight, st = sc ? sc.scrollTop : window.scrollY; const top = el.getBoundingClientRect().top - cTop + st; const nav = document.querySelector('.gzx-bnav'); setSwH(Math.max(420, Math.round(cH - (nav ? nav.offsetHeight : 68) - top - 8))); };
@@ -95,8 +98,9 @@ function GzxDiscover({ app, S, mobile }) {
     <div className="gzx-spot-copy"><span className="gzx-spot-tag"><Ic n="timer" s={16} />Ending soon</span><h2>Last call nearby</h2><p>These listings come down in the next few hours. Make an offer before they go.</p><button className="gzx-spot-btn" onClick={() => setF({ ...f, km: gzStateKm(), sort: 'Ending soon' })}>See all ending soon<Ic n="arrow-right" s={16} /></button></div>
     <div className="gzx-spot-row">{soon.map((it) => <button key={it.id} className="gzx-spot-card" onClick={() => app.setSheet({ type: 'detail', item: it })} aria-label={it.title}><div className="gzx-spot-ph"><Photo item={it} /><div className="t"><Left exp={it.exp} now={app.now} pill /></div></div><div className="b"><b>{gzNaira(it.price)}</b><span>{it.title}</span><em><Left exp={it.exp} now={app.now} /></em></div></button>)}</div>
   </div></div>;
+  const rangeMap = <GzxRangeMap km={f.km} items={S.filterFn({ ...f, km: gzStateKm() }).filter((i) => !hidden.includes(i.id))} />;
   const swipe = <div className="gzx-swipewrap">
-    {qq && !app.deck.some((i) => (i.title + ' ' + i.cat + ' ' + i.area).toLowerCase().includes(qq)) ? <div className="gzx-empty" style={{ flex: 1 }}><Ic n="magnifying-glass" s={32} /><b>Nothing live matches that</b><span>Try another word or clear your search.</span><button className="gz-btn primary" onClick={() => setQ('')}>Clear search</button></div> : <div className="gz web gzx-swipe" ref={swRef} style={mobile && swH ? { height: swH } : undefined}><DiscoverScreen app={qq ? { ...app, deck: app.deck.filter((i) => (i.title + ' ' + i.cat + ' ' + i.area).toLowerCase().includes(qq)) } : app} /></div>}
+    {qq && !app.deck.some((i) => (i.title + ' ' + i.cat + ' ' + i.area).toLowerCase().includes(qq)) ? <div className="gzx-empty" style={{ flex: 1 }}><Ic n="magnifying-glass" s={32} /><b>Nothing live matches that</b><span>Try another word or clear your search.</span><button className="gz-btn primary" onClick={() => setQ('')}>Clear search</button></div> : <div className="gz web gzx-swipe" ref={swRef} style={mobile && swH ? { height: swH } : undefined}>{!mobile && <div className={'gzx-mapin' + (mapOn ? ' on' : '')} aria-hidden={!mapOn}>{rangeMap}</div>}<DiscoverScreen app={qq ? { ...app, deck: app.deck.filter((i) => (i.title + ' ' + i.cat + ' ' + i.area).toLowerCase().includes(qq)) } : app} /></div>}
     {!mobile && <div className="gzx-howto">
       {[['arrow-right', 'Save', 'Drag the card right or press the heart.'], ['arrow-left', 'Pass', 'Drag left or press the cross.'], ['arrow-up', 'Make an offer', 'Drag up or press the offer button.'], ['cursor-click', 'See details', 'Click the card for photos and the seller.']].map(([ic, t, d]) => <div key={t}><span className="k"><Ic n={ic} /></span><span><b>{t}</b>{d}</span></div>)}
     </div>}
@@ -116,7 +120,8 @@ function GzxDiscover({ app, S, mobile }) {
       <aside className="gzx-filters" aria-label="Filters">
         <div className="gzx-fg"><h4>Location</h4><button className="gzx-locbtn" onClick={() => app.setSheet({ type: 'loc' })}><Ic n="map-pin" fill s={18} /><span>{gzxLoc(f)}</span><Ic n="caret-right" s={14} /></button></div>
         <div className="gzx-fg"><h4>Category</h4><div className="gzx-catlist">{GZ_CATS.map((c) => <button key={c} className={f.cat === c ? 'on' : ''} aria-pressed={f.cat === c} onClick={() => setF({ ...f, cat: c })}>{c === 'All' ? 'All categories' : c}<span className="n">{S.filterFn({ ...f, cat: c }).filter((i) => !hidden.includes(i.id)).length}</span></button>)}</div></div>
-        <div className="gzx-fg"><DistancePicker km={f.km} setKm={(km) => setF({ ...f, km })} /></div>
+        <div className="gzx-fg"><DistancePicker km={f.km} setKm={(km) => setF({ ...f, km })} onDrag={setMapDrag} /></div>
+        {view === 'grid' && <div className={'gzx-mapfloat' + (mapOn ? ' on' : '')} aria-hidden={!mapOn}>{rangeMap}</div>}
         <div className="gzx-fg"><h4>Condition</h4><div className="gzx-condl">{['Any', 'Like new', 'Good', 'Fair'].slice(0, condMore || ['Good', 'Fair'].includes(f.cond) ? 4 : 2).map((c) => <button key={c} className={f.cond === c ? 'on' : ''} aria-pressed={f.cond === c} onClick={() => setF({ ...f, cond: c })}>{c}</button>)}</div>{!['Good', 'Fair'].includes(f.cond) && <button className="gzx-link" style={{ marginTop: 8 }} onClick={() => setCondMore(!condMore)} aria-expanded={condMore}><span>{condMore ? 'Show less' : 'Show more'}</span><Ic n={condMore ? 'caret-up' : 'caret-down'} s={14} /></button>}</div>
         {(active > 0 || f.cat !== 'All') && <button className="gzx-link" style={{ alignSelf: 'flex-start' }} onClick={() => setF({ cat: 'All', km: 5, sort: 'Nearest', cond: 'Any' })}><Ic n="arrow-counter-clockwise" s={16} /><span>Reset filters</span></button>}
       </aside>

@@ -415,3 +415,16 @@ a{color:var(--link,#376cd5);text-decoration:none}a:hover{text-decoration:underli
 .gzx .gz-pw-plan.on::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2.5px;background:conic-gradient(from var(--gzx-a),rgba(183,166,234,.3) 0deg,rgba(183,166,234,.3) 190deg,#494fdf 240deg,#2f35b8 285deg,#7b3fe4 325deg,#c9b8ff 350deg,rgba(183,166,234,.3) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gzxSpin 4s linear infinite;pointer-events:none}
 .gzx .gz-pw-tag{z-index:2}
 @media (prefers-reduced-motion:reduce){.gzx .gz-pw-plan.on::after{animation:none;--gzx-a:90deg} }
+
+/* Range map (light): inside the swipe card, or floating over the grid while the distance changes */
+.gzx-mapfloat{position:sticky;top:110px;height:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
+.gzx-mapfloat .gzx-map{flex-shrink:0;margin-top:12px;width:440px;max-width:calc(100% - 32px);border-radius:28px;box-shadow:0 30px 70px -24px rgba(40,46,140,.35),0 0 0 1px var(--hairline-light,#e2e2e7);opacity:0;transform:translateY(-12px) scale(.94);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.gzx-mapfloat.on .gzx-map{opacity:1;transform:none}
+.gzx-swipe{position:relative}
+.gzx-mapin{position:absolute;inset:0;z-index:30;border-radius:inherit;overflow:hidden;opacity:0;transform:scale(.97);pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.gzx-mapin.on{opacity:1;transform:none}
+.gzx-mapin .gzx-map{height:100%;display:flex;flex-direction:column}
+.gzx-mapin .gzx-map-stage{flex:1;height:auto;min-height:0}
+@media (prefers-reduced-motion:reduce){.gzx-map,.gzx-mapin,.gzx-map-range,.gzx-map-pin{transition:opacity .2s}.gzx-map-me .pulse,.gzx-map-n{animation:none} }
+/* Deck end on the web: map + message + actions inside the swipe card */
+.gzx-swipe:has(.gzx-deckend) .gzx-mapin{display:none}

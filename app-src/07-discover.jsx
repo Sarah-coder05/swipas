@@ -59,7 +59,7 @@ function GrabHand({ side, reach, stage, dx }) {
   );
 }
 
-function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint, onWiden, nextKm }) {
+function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint, onWiden, nextKm, km }) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [fly, setFly] = useState(null);
   const [photo, setPhoto] = useState(0);
@@ -124,7 +124,8 @@ function Deck({ items, now, onDecide, onOffer, onOpen, onUndo, canUndo, showHint
   return (
     <>
       <div className="gz-deck">
-        {!top && (
+        {!top && km != null && <GzxDeckEnd km={km} nextKm={nextKm} canUndo={canUndo} onUndo={onUndo} onWiden={onWiden} />}
+        {!top && km == null && (
           <div style={{ position: 'absolute', inset: 0, borderRadius: 20, border: '1px dashed rgba(25,28,31,.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32, textAlign: 'center' }}>
             <Ic n="check-circle" s={44} style={{ color: 'var(--text-secondary)' }} />
             <div className="gz-display" style={{ fontSize: 22 }}>You've seen everything nearby</div>
@@ -266,7 +267,7 @@ const gzKmHint = (k, all) => {
   return m < 60 ? `Around ${m} min by car` : `Around ${(Math.round(m / 6) / 10).toString()} hr by car`;
 };
 
-function DistancePicker({ km, setKm }) {
+function DistancePicker({ km, setKm, onDrag }) {
   const max = gzStateKm(), sc = gzKmScale(max), val = Math.min(Math.max(1, km), max);
   const [typing, setTyping] = useState(false), [txt, setTxt] = useState(String(val)), [note, setNote] = useState('');
   const done = () => {
@@ -276,7 +277,9 @@ function DistancePicker({ km, setKm }) {
     if (n > max) { setKm(max); setNote(`Abuja ends about ${max} km from you, so that's as far as Swipas looks.`); return; }
     setKm(n); setNote('');
   };
-  const pct = sc.toPos(val) * 100;
+  const t = sc.toPos(val), all = val >= max, [drag, setDrag] = useState(false);
+  const ends = (x) => { setDrag(x); onDrag && onDrag(x); };
+  const N = 34;
   return (
     <div className="gz-field"><div className="gz-between" style={{ alignItems: 'center' }}>
       <span className="gz-label">Distance</span>
@@ -289,14 +292,80 @@ function DistancePicker({ km, setKm }) {
         <button className={'gz-chip gz-chip-soft' + (val >= max ? ' on' : '')} onClick={() => { setKm(max); setNote(''); }}>All</button>
       </span>
     </div>
-      <input className="gz-range" type="range" min={0} max={1000} value={Math.round(pct * 10)} style={{ '--p': pct + '%' }} aria-label="Distance" aria-valuetext={gzKmLabel(val)}
-        onChange={(e) => { setKm(sc.toKm(+e.target.value / 1000)); setNote(''); }} />
-      <div className="gz-ticks">{sc.ticks.map((k) => <span key={k} style={{ left: sc.toPos(k) * 100 + '%' }}>{k === max ? 'All' : k}</span>)}</div>
+      <div className={'gz-kmbars' + (all ? ' all' : '') + (drag ? ' drag' : '')}>
+        <div className="gz-kmbars-track" aria-hidden="true">{Array.from({ length: N }, (_, i) => { const x = i / (N - 1), on = all || x <= t + 0.0001; return <i key={i} className={on ? 'on' : ''} style={{ height: on ? Math.round(16 + 30 * x * (0.55 + 0.45 * t)) : 14, transitionDelay: Math.abs(x - t) * 120 + 'ms' }}></i>; })}</div>
+        {!all && <span className="gz-kmbars-thumb" style={{ left: `calc(10px + (100% - 20px) * ${t})` }} aria-hidden="true"></span>}
+        <input type="range" min={0} max={1000} step={1} value={Math.round(t * 1000)} aria-label="Distance" aria-valuetext={gzKmLabel(val)}
+          onPointerDown={() => ends(true)} onPointerUp={() => ends(false)} onPointerCancel={() => ends(false)} onBlur={() => ends(false)}
+          onChange={(e) => { setKm(sc.toKm(+e.target.value / 1000)); setNote(''); }} />
+        <div className="gz-km-ticks">{sc.ticks.map((k) => <button key={k} style={{ left: sc.toPos(k) * 100 + '%' }} className={val === k ? 'on' : ''} onClick={() => { setKm(k); setNote(''); }}>{k === max ? 'All' : k}</button>)}</div>
+      </div>
       <div className="gz-km-hint" aria-live="polite"><Ic n={val >= max ? 'globe-hemisphere-west' : val <= 3 ? 'person-simple-walk' : 'car-simple'} s={14} />{gzKmHint(val, val >= max)}</div>
       {note && <div className="gz-cap gz-mute">{note}</div>}
     </div>
   );
 }
+// Range map: your location, the reach, and listings popping in as the distance reaches them.
+// Shown over Browse while the distance changes (web) and at the end of the swipe deck (both).
+const GZX_MAP_AREAS = [['Wuse 2', 20, 0.1], ['Jabi', 200, 0.32], ['Utako', 150, 0.44], ['Maitama', 300, 0.52], ['Garki', 95, 0.6], ['Asokoro', 35, 0.74], ['Gwarinpa', 240, 0.84], ['Lugbe', 125, 0.92]];
+// Map scale: the first 10 km fill three quarters of the radius; 10 km to the edge of Abuja fill the rest.
+const gzxMapR = (k, max) => k <= 10 ? 0.75 * Math.sqrt(Math.max(k, 0) / 10) : 0.75 + 0.25 * Math.log(k / 10) / Math.log(Math.max(11, max) / 10);
+const GZX_PIN_COLS = ['#f6cc55', '#c3cf5d', '#e17aa5', '#7f9cf5', '#f59e6b', '#6cc4b0'];
+const gzxAng = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 3600; return h / 10; };
+function GzxRangeMap({ km, items, foot }) {
+  const st = useRef(null), [R, setR] = useState(180);
+  useEffect(() => { const el = st.current; if (!el || !window.ResizeObserver) return; const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; setR(Math.max(90, Math.min(180, w / 2 - 24, h / 2 - 20))); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  const max = gzStateKm(), all = km >= max, t = all ? 1.04 : gzxMapR(km, max), r = Math.max(24, t * R);
+  const pins = items.filter((i) => !String(i.id).includes('~')).slice(0, 14);
+  const inN = all ? items.length : items.filter((i) => i.km <= km).length;
+  const where = all ? 'across Abuja' : `within ${km} km`;
+  return (
+    <div className="gzx-map" role="img" aria-label={`Map: ${inN} listings ${all ? 'across Abuja' : 'within ' + km + ' km of you'}`}>
+      <div className="gzx-map-stage" ref={st}>
+        <span className="gzx-map-roads" aria-hidden="true"><i style={{ top: '38%', transform: 'rotate(-14deg)' }}></i><i style={{ top: '66%', transform: 'rotate(9deg)' }}></i><i className="v" style={{ left: '32%', transform: 'rotate(12deg)' }}></i><i className="v" style={{ left: '70%', transform: 'rotate(-8deg)' }}></i><i className="thin" style={{ top: '18%', transform: 'rotate(4deg)' }}></i><i className="thin" style={{ top: '84%', transform: 'rotate(-5deg)' }}></i></span>
+        {[0.25, 0.5, 0.75, 1].map((x) => <span key={x} className="gzx-map-guide" style={{ width: x * R * 2, height: x * R * 2 }} aria-hidden="true"></span>)}
+        {GZX_MAP_AREAS.map(([n, a, d]) => <span key={n} className="gzx-map-area" style={{ left: `calc(50% + ${(Math.cos(a * Math.PI / 180) * d * R).toFixed(1)}px)`, top: `calc(50% + ${(Math.sin(a * Math.PI / 180) * d * R).toFixed(1)}px)` }} aria-hidden="true">{n}</span>)}
+        <span className="gzx-map-range" style={{ width: r * 2, height: r * 2 }} aria-hidden="true"></span>
+        {pins.map((it, n) => { const on = all || it.km <= km, a = ((n * 137.5 + gzxAng(it.id) % 25) % 360) * Math.PI / 180, d = Math.min(R - 8, Math.max(34, gzxMapR(Math.min(it.km, max), max) * R)); return (
+          <span key={it.id} className={'gzx-map-pin' + (on ? ' on' : '')} style={{ '--pin': GZX_PIN_COLS[n % GZX_PIN_COLS.length], left: `calc(50% + ${(Math.cos(a) * d).toFixed(1)}px)`, top: `calc(50% + ${(Math.sin(a) * d).toFixed(1)}px)`, transitionDelay: on ? (gzxAng(it.id) % 4) * 40 + 'ms' : '0ms' }} aria-hidden="true">
+            <span className="drop"><span className="ph">{it.img ? <img src={it.img} alt="" /> : <Ic n={it.icon || 'tag'} s={12} />}</span></span>
+          </span>
+        ); })}
+        <span className="gzx-map-me" aria-hidden="true"><i className="pulse"></i><i className="pulse two"></i><i className="dot"></i></span>
+      </div>
+      {foot ? <>
+        <span className="gzx-map-badge" aria-hidden="true"><b key={inN}>{inN}</b>{where}</span>
+        {foot}
+      </> : <div className="gzx-map-foot">
+        <span key={inN} className="gzx-map-n">{inN}</span>
+        <span className="gzx-map-cap"><b>{inN === 1 ? 'listing' : 'listings'} {all ? 'across Abuja' : 'in range'}</b><em>{all ? 'Everything live today' : `Within ${km} km of ${GZ_ME.area.split(',')[0]}`}</em></span>
+      </div>}
+    </div>
+  );
+}
+
+// End of the swipe deck: the range map with the "seen everything" message built in. Widen grows the range before the new listings load.
+function GzxDeckEnd({ km, nextKm, canUndo, onUndo, onWiden }) {
+  const [grow, setGrow] = useState(null), tm = useRef(null);
+  useEffect(() => () => clearTimeout(tm.current), []);
+  const max = gzStateKm(), items = GZ_ALL.filter((i) => !String(i.id).includes('~'));
+  const widen = () => { if (!nextKm || grow) return; setGrow(nextKm); tm.current = setTimeout(() => { onWiden(); setGrow(null); }, 950); };
+  return (
+    <div className="gzx-deckend">
+      <GzxRangeMap km={grow || km} items={items} foot={
+        <div className="gzx-deckend-copy">
+          <div className="gz-display" style={{ fontSize: 22, lineHeight: 1.15 }}>{grow ? (grow >= max ? 'Looking across all of Abuja…' : `Looking further, up to ${grow} km…`) : "You've seen everything nearby"}</div>
+          <div className="gz-sm gz-mute">{grow ? 'New listings will appear in a moment.' : 'New listings appear all day. Widen your distance to see more.'}</div>
+          <div className="gz-row" style={{ marginTop: 6, gap: 8, flexWrap: 'wrap' }}>
+            {canUndo && <button className="gz-btn outline" style={{ flex: 1, whiteSpace: 'nowrap', padding: '0 18px' }} onClick={onUndo} disabled={!!grow}>Undo last</button>}
+            {nextKm ? <button className="gz-btn primary" style={{ flex: 1.4, whiteSpace: 'nowrap', padding: '0 18px' }} onClick={widen} disabled={!!grow}><Ic n="arrows-out-simple" s={18} />{nextKm >= max ? 'Widen to all of Abuja' : `Widen to ${nextKm} km`}</button> : <button className="gz-btn primary" style={{ flex: 1.4, whiteSpace: 'nowrap', padding: '0 18px' }} disabled>Showing all of Abuja</button>}
+          </div>
+        </div>
+      } />
+    </div>
+  );
+}
+
 function LocationSheet({ f, setF, onClose }) {
   const cur = GZ_ME.area.split(',')[0];
   const [a, setA] = useState(cur), [km, setKm] = useState(f.km), [q, setQ] = useState(''), [gps, setGps] = useState(false);
@@ -358,11 +427,11 @@ function DiscoverScreen({ app }) {
         onDecide={decide} onUndo={undo}
         onOffer={(it) => setSheet({ type: 'offer', item: it })}
         onOpen={(it) => setSheet({ type: 'detail', item: it })}
-        nextKm={wideKm} onWiden={() => wideKm && setF({ ...f, km: wideKm })} />
+        km={f.km} nextKm={wideKm} onWiden={() => wideKm && setF({ ...f, km: wideKm })} />
     </>
   );
 }
-Object.assign(window, { SwipeCard, Deck, DetailSheet, OfferSheet, FilterSheet, LocationSheet, DiscoverScreen });
+Object.assign(window, { GzxRangeMap, GzxDeckEnd, SwipeCard, Deck, DetailSheet, OfferSheet, FilterSheet, LocationSheet, DiscoverScreen });
 
 const GZ_REPORT = [
   { id: 'scam', t: 'Looks like a scam', d: 'Asks for payment upfront or off the app', icon: 'warning-octagon' },
