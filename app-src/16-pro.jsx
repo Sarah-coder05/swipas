@@ -66,7 +66,7 @@ function ProFeatureList({ on }) {
 }
 
 // The Pro page: dark paywall in Swipas colours, with a plan picker.
-function ProPaywall({ app, planK, setPlanK, onClose, onNext }) {
+function ProPaywall({ app, planK, setPlanK, onClose, onNext, onCode }) {
   const plan = gzProPlan(planK), full = GZ_PRO_PRICE * plan.months;
   const [info, setInfo] = useState(null);
   const ios = app.platform === 'ios';
@@ -128,6 +128,7 @@ function ProPaywall({ app, planK, setPlanK, onClose, onNext }) {
           <button className="gz-pw-link" onClick={() => setInfo('compare')}>Free vs Pro</button>
           <button className="gz-pw-link" onClick={() => setInfo('billing')}>How billing works</button>
         </div>
+        {onCode && <button className="gz-btn block" style={{ marginTop: 10, height: 48, fontSize: 15 }} onClick={onCode}><Ic n="ticket" s={18} />Use promo code</button>}
       </div>
       {info && (
         <Sheet onClose={() => setInfo(null)}>{(close) => <div style={{ color: 'var(--ink)' }}>{info === 'compare' ? <>
@@ -166,7 +167,7 @@ function ProPaywall({ app, planK, setPlanK, onClose, onNext }) {
 // The signed-in person's plan from the server, in the shape acctState.pro uses (null when not Pro).
 const gzProFromSub = (x) => {
   if (!x || Date.parse(x.period_end) <= Date.now()) return null;
-  return { since: Date.parse(x.since), renews: Date.parse(x.period_end), method: x.method, plan: x.plan, auto: x.auto, card: x.card_label || '', err: x.renew_error || '' };
+  return { since: Date.parse(x.since), renews: Date.parse(x.period_end), method: x.method, plan: x.plan, auto: x.auto, card: x.card_label || '', err: x.renew_error || '', trial: !!x.trial };
 };
 async function gzLivePro() {
   const r = await gzApi('pro/status');
@@ -201,12 +202,36 @@ async function gzLiveProBuy(app, plan, method) {
   return { ok: true, pro, tx };
 }
 
+/** Starts a free month with the person's welcome code: checks it, ₦50 card check in Paystack, then waits for it. */
+const GZ_TRIAL_ERR = {
+  bad_code: 'That code doesn’t match your account. Check the code in your welcome email.',
+  code_used: 'You’ve already used your welcome code.',
+  code_expired: 'This code has expired. Codes last 30 days from the welcome email.',
+  already_pro: 'You already have Swipas Pro.',
+  card_not_reusable: 'That card can’t be charged again for Pro. Try a different card. Your ₦50 is being refunded.',
+  card_failed: 'The card check didn’t go through. Try again or use another card.',
+};
+async function gzLiveProTrial(code) {
+  const r = await gzApi('pro/trial', { code: code.trim(), web: !!GZ_WEB });
+  if (!r.ok) return { ok: false, msg: GZ_TRIAL_ERR[r.error] || gzProErr(r) };
+  const res = await gzPaystackPopup(r.accessCode, r.url);
+  if (res === 'away') return { ok: false, away: true };
+  if (res !== 'paid') return { ok: false, msg: res === 'cancelled' ? 'Card check cancelled. Nothing was taken.' : GZ_TRIAL_ERR.card_failed };
+  for (let i = 0; i < 15; i++) {
+    const st = await gzApi('pro/trial?ref=' + encodeURIComponent(r.reference));
+    if (st.ok && st.status === 'paid') return { ok: true, pro: gzProFromSub(st.sub) };
+    if (st.ok && st.status === 'failed') return { ok: false, msg: GZ_TRIAL_ERR[st.error] || GZ_TRIAL_ERR.card_failed };
+    await new Promise((z) => setTimeout(z, 2000));
+  }
+  return { ok: false, msg: 'Paystack is still confirming your card. Your free month starts as soon as it’s confirmed.' };
+}
 function ProView({ app }) {
   const { acctState: st, setAcctState, wallet, toast } = app;
   const [step, setStep] = useState(st.pro ? 'manage' : 'plan');
   const [planK, setPlanK] = useState('m3'), plan = gzProPlan(planK), full = GZ_PRO_PRICE * plan.months;
   const [method, setMethod] = useState('wallet');
   const [pin, setPin] = useState(''), [tx, setTx] = useState(null), [ask, setAsk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(''), [codeErr, setCodeErr] = useState('');
   const exit = () => app.setAcct(null);
   const order = ['plan', 'method', 'pay'], i = order.indexOf(step === 'working' ? 'pay' : step);
   const sub = i >= 0 ? (i + 1) + ' of 3' : '', prog = i >= 0 ? (i + 1) / 3 : 1;
@@ -247,7 +272,51 @@ function ProView({ app }) {
     if (close) close();
   };
 
-  if (step === 'plan') return <ProPaywall app={app} planK={planK} setPlanK={setPlanK} onClose={exit} onNext={() => { setErr(''); setStep('method'); }} />;
+  if (step === 'plan') return <ProPaywall app={app} planK={planK} setPlanK={setPlanK} onClose={exit} onNext={() => { setErr(''); setStep('method'); }} onCode={() => { setCodeErr(''); setStep('code'); }} />;
+
+  // Promo code: the person's own welcome code gives a free month (card needed; ₦3,000 a month after).
+  // Same end as the server (supabase/pro-trial.sql): 07:00 UTC, when the daily job charges, on the day a month from now.
+  const trialEndAt = (() => { const d = new Date(Date.now() + 31 * 864e5); d.setUTCHours(7, 0, 0, 0); return +d; })();
+  const trialEnd = gzProDate(trialEndAt), codeOk = /^\s*SW-?[A-Z0-9]{5}\s*$/i.test(code);
+  const useCode = async () => {
+    setCodeErr('');
+    if (!GZ_LIVE) {
+      const now = Date.now();
+      setAcctState((s) => ({ ...s, pro: { since: now, renews: trialEndAt, method: 'card', plan: 'm1', auto: true, card: 'Visa ·· 4081', trial: true } }));
+      setStep('codedone'); return;
+    }
+    setBusy(true);
+    const r = await gzLiveProTrial(code);
+    setBusy(false);
+    if (r.away) return;
+    if (!r.ok) { setCodeErr(r.msg); return; }
+    setAcctState((s) => ({ ...s, pro: r.pro }));
+    setStep('codedone');
+  };
+  if (step === 'code') return (
+    <FlowShell app={app} title="Use promo code" sub="" prog={1} onBack={() => setStep('plan')} foot={<button className="gz-btn primary block" disabled={!codeOk || busy} onClick={useCode}>{busy ? 'Checking…' : 'Add card and start free month'}</button>}>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>Enter the code from your welcome email for a free month of Swipas Pro. It only works on your account.</p>
+      <label className="gz-label" htmlFor="gz-pro-code">Promo code</label>
+      <input id="gz-pro-code" className="gz-input" style={{ marginTop: 8, textTransform: 'uppercase', letterSpacing: 2, fontWeight: 600, borderColor: codeErr ? 'var(--danger-text)' : undefined }} autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={9} placeholder="SW-7K3QX"
+        value={code} onChange={(e) => { setCode(e.target.value.replace(/\s/g, '').toUpperCase()); setCodeErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && codeOk && !busy) useCode(); }} aria-invalid={!!codeErr} aria-describedby={codeErr ? 'gz-pro-code-err' : undefined} />
+      {codeErr && <div id="gz-pro-code-err" role="alert" className="gz-cap" style={{ color: 'var(--danger-text)', marginTop: 8 }}>{codeErr}</div>}
+      <div style={{ ...acctCard, marginTop: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {[['Free month', 'Today – ' + trialEnd], ['Card check', gzNaira(50) + ', refunded straight away'], ['After that', gzNaira(GZ_PRO_PRICE) + ' a month until you cancel'], ['Reminder', 'Email 3 days before you pay']].map(([k, v]) => <div key={k} className="gz-between gz-sm" style={{ gap: 12 }}><span className="gz-mute">{k}</span><span style={{ fontWeight: 600, textAlign: 'right' }}>{v}</span></div>)}
+      </div>
+      <p className="gz-cap gz-mute" style={{ margin: '16px 0 0' }}>Cancel any time before {trialEnd} from this screen and you won’t be charged. By starting, you agree to the <a href="https://www.swipas.com/policies" target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Swipas Pro terms</a>.</p>
+      {GZ_LIVE && <div className="gz-row gz-cap gz-mute" style={{ justifyContent: 'center', gap: 6, marginTop: 20 }}><Ic n="lock-simple" s={14} />Card details go to Paystack, never to Swipas</div>}
+    </FlowShell>
+  );
+  if (step === 'codedone') return (
+    <FlowShell app={app} sub="" prog={1} onBack={exit} foot={<>
+      <button className="gz-btn primary block" onClick={() => { exit(); app.setTab('sell'); }}>List an item with no timer</button>
+      <button className="gz-btn block" onClick={() => setStep('manage')}>Manage plan</button>
+    </>}>
+      <GzDone success icon="crown-simple" h="Your free month has started" p={`Pro is on until ${gzProDate(st.pro ? st.pro.renews : Date.now() + 30 * 864e5)}. We’ll email you 3 days before your first ${gzNaira(GZ_PRO_PRICE)} payment. The ${gzNaira(50)} card check is on its way back to you.`}>
+        <div style={{ marginTop: 16, display: 'flex', justifyContent: 'center' }}><span className="gz-row" style={{ gap: 6, fontWeight: 600, fontSize: 17 }}>{GZ_ME.name}<ProBadge /></span></div>
+      </GzDone>
+    </FlowShell>
+  );
 
   if (step === 'method') return (
     <FlowShell app={app} title="How do you want to pay?" sub={sub} prog={prog} onBack={() => setStep('plan')} foot={<button className="gz-btn primary block" disabled={method === 'wallet' && short} onClick={() => { setPin(''); setErr(''); setStep(GZ_LIVE && method === 'card' ? 'working' : 'pay'); }}>Continue</button>}>
@@ -316,15 +385,16 @@ function ProView({ app }) {
     <AcctShell app={app} title="Swipas Pro">
       <div className="gz-pro-hero" style={{ padding: 20 }}>
         <div className="gz-between" style={{ alignItems: 'center' }}><span className="gz-pro-ic"><Ic n="crown-simple" fill s={22} /></span><ProBadge /></div>
-        <div className="gz-display" style={{ fontSize: 22, marginTop: 12 }}>{p.auto ? 'Your plan is active' : 'Your plan is ending'}</div>
-        <div style={{ fontSize: 14, color: 'rgba(255,255,255,.8)', marginTop: 2 }}>{p.auto ? `${gzProPlan(p.plan).label} · ${gzNaira(gzProPlan(p.plan).price)} renews ${gzProDate(p.renews)}` : `Pro stays on until ${gzProDate(p.renews)}`}</div>
+        <div className="gz-display" style={{ fontSize: 22, marginTop: 12 }}>{p.trial ? (p.auto ? 'Your free month' : 'Your free month is ending') : p.auto ? 'Your plan is active' : 'Your plan is ending'}</div>
+        <div style={{ fontSize: 14, color: 'rgba(255,255,255,.8)', marginTop: 2 }}>{p.trial && p.auto ? `Free until ${gzProDate(p.renews)}, then ${gzNaira(GZ_PRO_PRICE)} a month` : p.auto ? `${gzProPlan(p.plan).label} · ${gzNaira(gzProPlan(p.plan).price)} renews ${gzProDate(p.renews)}` : `Pro stays on until ${gzProDate(p.renews)}`}</div>
       </div>
       {p.err && p.auto && <div className="gz-row gz-cap" role="alert" style={{ gap: 8, alignItems: 'flex-start', marginTop: 12, padding: 14, borderRadius: 16, background: 'var(--surface-soft)' }}><Ic n="warning-circle" s={18} style={{ flexShrink: 0, color: 'var(--danger-text)' }} /><span>We couldn't renew your plan: {p.err}. We'll try again, or pay now from the Pro page.</span></div>}
+      {p.trial && p.auto && p.renews - Date.now() < 3 * 864e5 && <div className="gz-row gz-cap" role="status" style={{ gap: 8, alignItems: 'flex-start', marginTop: 12, padding: 14, borderRadius: 16, background: 'var(--surface-soft)' }}><Ic n="calendar-dots" s={18} style={{ flexShrink: 0 }} /><span>Your free month ends on {gzProDate(p.renews)}. We’ll charge {gzNaira(GZ_PRO_PRICE)} to {p.card || 'your card'} that day. Cancel before then and you won’t be charged.</span></div>}
       <div className="gz-label" style={{ margin: '24px 0 14px' }}>Your Pro features</div>
       <ProFeatureList on />
       <div className="gz-label" style={{ margin: '28px 0 8px' }}>Billing</div>
       <div style={{ ...acctCard, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {[['Plan', 'Swipas Pro, ' + gzProPlan(p.plan).label], ['Member since', gzProDate(p.since)], ['Paid with', paidWith], [p.auto ? 'Next payment' : 'Ends', gzProDate(p.renews)]].map(([k, v]) => <div key={k} className="gz-between gz-sm"><span className="gz-mute">{k}</span><span style={{ fontWeight: 600 }}>{v}</span></div>)}
+        {[['Plan', 'Swipas Pro, ' + (p.trial ? 'free month' : gzProPlan(p.plan).label)], ['Member since', gzProDate(p.since)], [p.trial ? 'Card on file' : 'Paid with', paidWith], [p.auto ? (p.trial ? 'First payment' : 'Next payment') : 'Ends', (p.auto && p.trial ? gzNaira(GZ_PRO_PRICE) + ' on ' : '') + gzProDate(p.renews)]].map(([k, v]) => <div key={k} className="gz-between gz-sm"><span className="gz-mute">{k}</span><span style={{ fontWeight: 600 }}>{v}</span></div>)}
       </div>
       <div className="gz-between" style={{ ...acctCard, marginTop: 8, alignItems: 'center' }}>
         <div><div style={{ fontWeight: 600, fontSize: 15 }}>Auto-renew</div><div className="gz-cap gz-mute">{p.auto ? 'Renews every ' + (gzProPlan(p.plan).months === 1 ? 'month' : gzProPlan(p.plan).label) + ' so Pro never lapses' : 'Off. Pro ends on ' + gzProDate(p.renews)}</div></div>
@@ -335,7 +405,7 @@ function ProView({ app }) {
         <Sheet onClose={() => setAsk(false)}>{(close) => <>
           <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
             <div className="gz-display" style={{ fontSize: 22, marginBottom: 6 }}>Cancel Swipas Pro?</div>
-            <div className="gz-sm gz-mute" style={{ marginBottom: 20 }}>You keep Pro until {gzProDate(p.renews)}. After that your badge goes and your listings get the 24-hour timer again.</div>
+            <div className="gz-sm gz-mute" style={{ marginBottom: 20 }}>You keep Pro until {gzProDate(p.renews)}{p.trial ? ' and you won’t be charged' : ''}. After that your badge goes and your listings get the 24-hour timer again.</div>
           </div>
           <button className="gz-btn block" disabled={busy} style={{ height: 56, fontSize: 17, background: 'var(--danger)', color: '#fff' }} onClick={() => setAuto(false, close)}>Cancel Pro</button>
           <button className="gz-btn block" style={{ marginTop: 6, height: 52, fontSize: 16 }} onClick={close}>Keep Pro</button>

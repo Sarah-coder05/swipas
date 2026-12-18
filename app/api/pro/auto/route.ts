@@ -13,6 +13,6 @@ export async function POST(req: Request) {
   if (typeof on !== 'boolean') return reply(req, { ok: false, error: 'bad_request' }, 400);
   const { data, error } = await db().rpc('pro_set_auto', { p_user: me.id, p_on: on }).single();
   if (error || !data) return reply(req, { ok: false, error: /not_pro/.test(error?.message ?? '') ? 'not_pro' : 'server_error' }, 400);
-  const { plan, method, since, period_end, auto, card_label, renew_error } = data as Record<string, unknown>;
-  return reply(req, { ok: true, sub: { plan, method, since, period_end, auto, card_label, renew_error } });
+  const { plan, method, since, period_end, auto, card_label, renew_error, trial } = data as Record<string, unknown>;
+  return reply(req, { ok: true, sub: { plan, method, since, period_end, auto, card_label, renew_error, trial } });
 }

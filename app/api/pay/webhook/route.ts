@@ -4,7 +4,7 @@
 // Every event is checked against our secret key before anything happens.
 import { NextResponse } from 'next/server';
 import { confirmCheckout, db, webhookIsGenuine } from '@/lib/pay';
-import { confirmProCheckout, isProReference } from '@/lib/pro';
+import { confirmProCheckout, confirmProTrial, isProReference, isProTrialReference } from '@/lib/pro';
 
 type Event = { event: string; data: { reference?: string; amount?: number; transfer_code?: string; reason?: string } };
 
@@ -16,7 +16,10 @@ export async function POST(req: Request) {
   const ref = e.data?.reference ?? '';
 
   try {
-    if (e.event === 'charge.success' && isProReference(ref)) {
+    if (e.event === 'charge.success' && isProTrialReference(ref)) {
+      // The ₦50 card check for a free month of Pro: starts it, then refunds the ₦50.
+      await confirmProTrial(ref);
+    } else if (e.event === 'charge.success' && isProReference(ref)) {
       // Swipas Pro (card checkout or renewal): checked with Paystack before Pro switches on.
       await confirmProCheckout(ref);
     } else if (e.event === 'charge.success' && ref) {

@@ -20,6 +20,6 @@ export async function GET(req: Request) {
     }
     ({ data: payment } = await db().from('pro_payments').select('id,plan,amount,method,reference,status,card_label,period_start,period_end,paid_at').eq('id', p.id).single());
   }
-  const { data: sub } = await db().from('pro_subs').select('plan,method,since,period_end,auto,card_label,renew_error').eq('user_id', me.id).maybeSingle();
+  const { data: sub } = await db().from('pro_subs').select('plan,method,since,period_end,auto,card_label,renew_error,trial').eq('user_id', me.id).maybeSingle();
   return reply(req, { ok: true, sub, payment });
 }

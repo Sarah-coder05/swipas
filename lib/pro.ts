@@ -84,3 +84,79 @@ export async function renewPro() {
   const { data: lapsed } = await db().rpc('pro_lapse');
   return { renewed, failed, lapsedListings: (lapsed as number | null) ?? 0 };
 }
+
+/* ── Free month with a welcome code (supabase/pro-trial.sql) ─────────────── */
+
+/** References for the ₦50 card check, e.g. PROT-9F3K2A7QXM1AB2 (not "PRO-", so they never count as a Pro payment). */
+export const proTrialReference = () => 'PROT-' + proReference().slice(4);
+export const isProTrialReference = (ref: string) => ref.startsWith('PROT-');
+export const PRO_TRIAL_CHECK_NAIRA = 50;
+
+/**
+ * Checks a ₦50 card check with Paystack. If it went through with a card we can charge again, the
+ * free month starts and the ₦50 is refunded. Returns the check's status.
+ */
+export async function confirmProTrial(reference: string): Promise<'pending' | 'paid' | 'failed'> {
+  // Already settled (the webhook and the app's check can both get here): don't refund twice.
+  const { data: k } = await db().from('pro_trial_checks').select('status').eq('reference', reference).maybeSingle<{ status: string }>();
+  if (!k) throw new Error('unknown_reference');
+  if (k.status !== 'pending') return k.status === 'failed' ? 'failed' : 'paid';
+  const v = await paystack<Verified>('/transaction/verify/' + encodeURIComponent(reference));
+  if (!v.status) return 'pending';
+  if (v.data?.status === 'failed' || v.data?.status === 'abandoned') {
+    await db().rpc('pro_trial_check_done', { p_reference: reference, p_status: 'failed', p_error: 'The card check didn’t go through' });
+    return 'failed';
+  }
+  if (v.data?.status !== 'success') return 'pending';
+  const a = v.data.authorization;
+  const keep = a?.reusable && a.channel === 'card' ? a.authorization_code ?? null : null;
+  const { error } = await db().rpc('pro_trial_begin', { p_reference: reference, p_amount_kobo: v.data.amount, p_card_auth: keep, p_card_label: cardLabel(a) });
+  // Refund the ₦50 either way: started (card saved) or refused (that card can't be charged again).
+  const r = await paystack('/refund', { method: 'POST', body: { transaction: reference } });
+  if (error) {
+    await db().rpc('pro_trial_check_done', { p_reference: reference, p_status: 'failed', p_error: /card_not_reusable/.test(error.message) ? 'card_not_reusable' : error.message });
+    if (/card_not_reusable/.test(error.message)) return 'failed';
+    throw new Error(error.message);
+  }
+  if (r.status) await db().rpc('pro_trial_check_done', { p_reference: reference, p_status: 'refunded' });
+  else console.error('pro trial: ₦50 refund failed', reference, r.message);
+  return 'paid';
+}
+
+type Unsent = { user_id: string; code: string; email: string; name: string | null };
+
+/** Emails codes that haven't gone out yet (everyone's, or one person's). Returns how many were sent. */
+export async function sendProCodes(user?: string) {
+  if (!process.env.RESEND_API_KEY) return 0;
+  const { proCodeEmail, proSendBatch } = await import('./email/pro');
+  let sent = 0;
+  for (let round = 0; round < 50; round++) {
+    const { data, error } = await db().rpc('pro_codes_unsent', { p_user: user ?? null, p_limit: 100 });
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as Unsent[];
+    if (!rows.length) break;
+    const expires = new Date(Date.now() + 30 * 864e5);
+    const n = await proSendBatch(rows.map((r) => proCodeEmail(r, expires)));
+    const ids = rows.map((r) => r.user_id);
+    if (n !== rows.length) { await db().rpc('pro_code_email_failed', { p_users: ids, p_error: 'Resend did not accept the batch' }); break; }
+    await db().rpc('pro_code_emailed', { p_users: ids });
+    sent += n;
+    if (user || rows.length < 100) break;
+  }
+  return sent;
+}
+
+type Reminder = { user_id: string; email: string; name: string | null; period_end: string; card_label: string | null };
+
+/** The "your free month ends in 3 days" emails. Returns how many were sent. */
+export async function sendProTrialReminders() {
+  if (!process.env.RESEND_API_KEY) return 0;
+  const { proTrialReminderEmail, proSendBatch } = await import('./email/pro');
+  const { data, error } = await db().rpc('pro_trial_reminders_due');
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Reminder[];
+  if (!rows.length) return 0;
+  const n = await proSendBatch(rows.map(proTrialReminderEmail));
+  if (n === rows.length) await db().rpc('pro_trial_reminded', { p_users: rows.map((r) => r.user_id) });
+  return n;
+}

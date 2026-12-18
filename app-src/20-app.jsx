@@ -227,7 +227,9 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
   const liveAct = (id, action, extra, okMsg) => gzLiveRespond(id, action, extra).then((r) => { toast(r.ok ? { msg: okMsg, icon: 'check-circle' } : { msg: r.msg, icon: 'warning-circle' }); liveOffers(); return r.ok; });
   useEffect(() => { if (!GZ_LIVE) return; if (onb) { offPrev.current = null; return; } if (!liveReady) return; liveOffers(); return gzLiveWatch(liveOffers); }, [onb, liveReady]);
   const gzLiveAfterOnb = async (r) => {
-    if (r && !r.existing) await gzLiveSaveProfile({ name: r.fullName, zoneId: r.zoneId, zoneName: r.zone, cats: r.cats });
+    // A new account: save it, then email their Swipas Pro welcome code if one was made (only while
+    // the welcome codes switch is on, supabase/pro-trial.sql).
+    if (r && !r.existing && await gzLiveSaveProfile({ name: r.fullName, zoneId: r.zoneId, zoneName: r.zone, cats: r.cats })) gzApi('pro/welcome', {});
     liveLoad();
   };
   useEffect(() => {
