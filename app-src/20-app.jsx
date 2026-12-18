@@ -211,7 +211,7 @@ function SwipasApp({ platform, start = 'discover', invite = false, newUser = tru
         if (t.role === 'seller' && es === 'held') notify({ icon: 'shield-check', title: `${who} secured ${gzNaira(t.escrow.amt)}`, body: `It's in escrow for ${title}. You're paid when they release it at the meetup.`, ...base });
         else if (t.role === 'seller' && es === 'released') notify({ icon: 'hand-coins', title: `${gzNaira(t.escrow.sellerGets)} released to you`, body: `For ${title}, after the Swipas fee.`, ...base });
         else if (t.role === 'seller' && es === 'disputed') notify({ icon: 'shield-warning', title: `${who} reported a problem`, body: `The money for ${title} stays in escrow while support looks into it.`, ...base });
-        else if (es === 'refunded') notify({ icon: 'arrow-counter-clockwise', title: t.role === 'buyer' ? `${gzNaira(t.escrow.amt)} is in your wallet` : `Deal called off`, body: `For ${title}.`, ...base });
+        else if (es === 'refunded') notify({ icon: 'arrow-counter-clockwise', title: t.role === 'buyer' ? (t.escrow.method === 'payscrow' ? `${gzNaira(t.escrow.amt)} refunded to your Payscrow wallet` : `${gzNaira(t.escrow.amt)} is in your wallet`) : `Deal called off`, body: t.role === 'buyer' && t.escrow.method === 'payscrow' ? `For ${title}. Withdraw it to your bank from Payscrow, free.` : `For ${title}.`, ...base });
         else said = false;
       }
       if (!said && t.role === 'buyer' && t.confirmed && !p.confirmed) { said = true; notify({ icon: 'calendar-check', title: `${who} confirmed the meetup`, body: `${t.meet.spot}, ${t.meet.when.toLowerCase()}.`, ...base }); }

@@ -105,6 +105,7 @@
 .ph.ph-copyright:before { content: "\e54a"; }
 .ph.ph-couch:before { content: "\e7f6"; }
 .ph.ph-credit-card:before { content: "\e1d2"; }
+.ph.ph-crown-simple:before { content: "\e616"; }
 .ph.ph-currency-ngn:before { content: "\eb52"; }
 .ph.ph-cursor:before { content: "\e1dc"; }
 .ph.ph-desk:before { content: "\ed16"; }
@@ -153,6 +154,7 @@
 .ph.ph-instagram-logo:before { content: "\e2d0"; }
 .ph.ph-key:before { content: "\e2d6"; }
 .ph.ph-lamp:before { content: "\e638"; }
+.ph.ph-layout:before { content: "\e6d6"; }
 .ph.ph-lightning:before { content: "\e2de"; }
 .ph.ph-link:before { content: "\e2e2"; }
 .ph.ph-linkedin-logo:before { content: "\e2ee"; }
@@ -365,6 +367,7 @@
 .ph-fill.ph-copyright:before { content: "\e54a"; }
 .ph-fill.ph-couch:before { content: "\e7f6"; }
 .ph-fill.ph-credit-card:before { content: "\e1d2"; }
+.ph-fill.ph-crown-simple:before { content: "\e616"; }
 .ph-fill.ph-currency-ngn:before { content: "\eb52"; }
 .ph-fill.ph-cursor:before { content: "\e1dc"; }
 .ph-fill.ph-desk:before { content: "\ed16"; }
@@ -413,6 +416,7 @@
 .ph-fill.ph-instagram-logo:before { content: "\e2d0"; }
 .ph-fill.ph-key:before { content: "\e2d6"; }
 .ph-fill.ph-lamp:before { content: "\e638"; }
+.ph-fill.ph-layout:before { content: "\e6d6"; }
 .ph-fill.ph-lightning:before { content: "\e2de"; }
 .ph-fill.ph-link:before { content: "\e2e2"; }
 .ph-fill.ph-linkedin-logo:before { content: "\e2ee"; }
@@ -625,6 +629,7 @@
 .ph-bold.ph-copyright:before { content: "\e54a"; }
 .ph-bold.ph-couch:before { content: "\e7f6"; }
 .ph-bold.ph-credit-card:before { content: "\e1d2"; }
+.ph-bold.ph-crown-simple:before { content: "\e616"; }
 .ph-bold.ph-currency-ngn:before { content: "\eb52"; }
 .ph-bold.ph-cursor:before { content: "\e1dc"; }
 .ph-bold.ph-desk:before { content: "\ed16"; }
@@ -673,6 +678,7 @@
 .ph-bold.ph-instagram-logo:before { content: "\e2d0"; }
 .ph-bold.ph-key:before { content: "\e2d6"; }
 .ph-bold.ph-lamp:before { content: "\e638"; }
+.ph-bold.ph-layout:before { content: "\e6d6"; }
 .ph-bold.ph-lightning:before { content: "\e2de"; }
 .ph-bold.ph-link:before { content: "\e2e2"; }
 .ph-bold.ph-linkedin-logo:before { content: "\e2ee"; }

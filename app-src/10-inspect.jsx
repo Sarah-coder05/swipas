@@ -310,7 +310,7 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
     setLiveBusy(true);
     const r = await gzPayApi(afterHandover ? 'dispute' : 'refund', afterHandover ? { paymentId: t.escrow.id, note: reason } : { paymentId: t.escrow.id, reason });
     setLiveBusy(false);
-    app.toast(r.ok ? { msg: afterHandover ? `Problem reported. The money stays in escrow while ${pzd ? holder : 'support'} looks into it.` : pzd ? `Done. ${holder} will review it and refund your ${gzNaira(held)}. They'll email you.` : `${gzNaira(held)} is back in your Swipas wallet`, icon: r.ok ? 'arrow-counter-clockwise' : 'warning-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
+    app.toast(r.ok ? { msg: afterHandover ? `Problem reported. The money stays in escrow while ${pzd ? holder : 'support'} looks into it.` : pzd ? (psc ? `Done. Payscrow will review it and refund your ${gzNaira(held)} to your Payscrow wallet. You can withdraw it to your bank for free. They'll email you.` : `Done. ${holder} will review it and refund your ${gzNaira(held)}. They'll email you.`) : `${gzNaira(held)} is back in your Swipas wallet`, icon: r.ok ? 'arrow-counter-clockwise' : 'warning-circle' } : { msg: gzPayErr(r), icon: 'warning-circle' });
     if (r.ok) { app.liveOffers(); onExit(); }
   };
   const [step, setStep] = useState('inspect'), [chk, setChk] = useState([]), [issue, setIssue] = useState(null), [amt, setAmt] = useState(held), [edit, setEdit] = useState(false);
@@ -372,7 +372,7 @@ function EscrowRelease({ app, t, it, s, onExit, onPaid }) {
   if (step === 'code') return (
     <FlowShell app={app} title="Enter your release code" sub={sub} prog={prog} onBack={back}
       foot={<button className="gz-btn primary block" disabled={(psc ? code.length < 4 : code.length !== 6) || codeBusy} onClick={() => { liveRes.current = gzPayApi('release', { paymentId: t.escrow.id, otp: code }); setStep('working'); }}>Release {gzNaira(held)}</button>}>
-      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{psc ? `Payscrow sent your release code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone when you paid. Enter it to release ${gzNaira(held)} to ${fn}. Can't find it? Email support@swipas.com.` : codeBusy ? `Asking ${holder} to send your code…` : `${holder} sent a 6-digit code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone. Enter it to release ${gzNaira(held)} to ${fn}.`}</p>
+      <p className="gz-mute" style={{ margin: '0 0 20px', fontSize: 15 }}>{psc ? `Payscrow sent your release code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone when you paid. Enter it to release ${gzNaira(held)} to ${fn}. It was also on the payment page after you paid. Can't find it? Only Payscrow can send it again: email info@payscrow.net.` : codeBusy ? `Asking ${holder} to send your code…` : `${holder} sent a 6-digit code to ${(gzLive.me && gzLive.me.email) || 'your email'} and your phone. Enter it to release ${gzNaira(held)} to ${fn}.`}</p>
       <input className="gz-input" inputMode={psc ? 'text' : 'numeric'} autoCapitalize="characters" autoComplete="one-time-code" aria-label="Release code" maxLength={psc ? 10 : 6} value={code} autoFocus
         onChange={(e) => { setCode(psc ? e.target.value.replace(/[^0-9A-Za-z]/g, '').slice(0, 10) : e.target.value.replace(/\D/g, '').slice(0, 6)); setCodeErr(''); }} placeholder={psc ? 'Release code' : '6-digit code'}
         style={{ fontSize: 28, letterSpacing: 8, textAlign: 'center', fontWeight: 600 }} />
