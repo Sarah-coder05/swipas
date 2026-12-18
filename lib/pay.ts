@@ -15,11 +15,15 @@ const PAYSTACK = 'https://api.paystack.co';
  * (lib/payscrow.ts); else Pandascrow (lib/pandascrow.ts); else the older Paystack escrow
  * (PAYSTACK_SECRET_KEY). Payments already started keep the method they were made with.
  */
+// Who holds new marketplace payments. Swipas never holds buyers' money itself: holding third-party
+// funds needs a CBN licence (Paystack asked for proof on 12 Dec 2026). So Paystack (money held by
+// Swipas, older setup) is only used for new deals if PAY_PAYSTACK_ESCROW=1 is set on purpose.
+// Paystack stays on for Swipas Pro, and for finishing payments made the older way.
 export const payProvider = (): 'payscrow' | 'pandascrow' | 'paystack' | null =>
-  psConfigured() ? 'payscrow' : pzConfigured() ? 'pandascrow' : process.env.PAYSTACK_SECRET_KEY ? 'paystack' : null;
+  psConfigured() ? 'payscrow' : pzConfigured() ? 'pandascrow' : process.env.PAYSTACK_SECRET_KEY && process.env.PAY_PAYSTACK_ESCROW === '1' ? 'paystack' : null;
 
-/** Set in Vercel: SUPABASE_SECRET_KEY, plus the Payscrow keys (or Pandascrow's, or PAYSTACK_SECRET_KEY). */
-export const payConfigured = () => !!process.env.SUPABASE_SECRET_KEY && payProvider() !== null;
+/** Set in Vercel: SUPABASE_SECRET_KEY, plus the Payscrow keys. Older Paystack payments still settle with PAYSTACK_SECRET_KEY. */
+export const payConfigured = () => !!process.env.SUPABASE_SECRET_KEY && (payProvider() !== null || !!process.env.PAYSTACK_SECRET_KEY);
 
 let admin: SupabaseClient | null = null;
 /** Supabase with the secret key: can call the payment functions. Never send it to a browser. */

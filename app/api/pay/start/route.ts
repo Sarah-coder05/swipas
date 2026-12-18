@@ -18,9 +18,15 @@ export async function POST(req: Request) {
   const { offerId, method, spot, when, web, phone } = await readJson<{ offerId: string; method: string; spot: string; when: string; web: boolean; phone: string }>(req);
   if (typeof offerId !== 'string' || !['payscrow', 'pandascrow', 'paystack', 'wallet'].includes(method as string)) return reply(req, { ok: false, error: 'bad_request' }, 400);
   // New payments go to whoever holds the money now (an app that hasn't updated may still ask for Paystack).
+  // Payscrow's notifications go back to the site that made the order (www.swipas.com, or a Vercel
+  // preview while testing). Not to a computer's localhost, which Payscrow can't reach.
+  const origin = new URL(req.url).origin, site = origin.startsWith('https://') ? origin : 'https://www.swipas.com';
   const provider = payProvider();
+  // No escrow service set up: no new payments (Swipas doesn't hold buyers' money itself).
+  if (!provider) return reply(req, { ok: false, error: 'not_configured' }, 503);
   if (method !== 'wallet' && method !== provider) return reply(req, { ok: false, error: 'update_app' }, 400);
-  if (method === 'wallet' && (provider === 'pandascrow' || provider === 'payscrow')) return reply(req, { ok: false, error: 'update_app' }, 400);
+  // Paying from the Swipas wallet means Swipas holds the money, so only in the older Paystack setup.
+  if (method === 'wallet' && provider !== 'paystack') return reply(req, { ok: false, error: 'update_app' }, 400);
 
   // Payscrow and Pandascrow pay the seller's bank straight from escrow, so they need the account up front.
   let bank: { bank_code: string; bank_name: string; account_number: string; account_name: string } | null = null;
@@ -76,7 +82,7 @@ export async function POST(req: Request) {
         buyer: { name: nameOf(me.id), email: me.email, phone: phones!.buyer },
         sellerBank: { bankCode: bank!.bank_code, accountNumber: bank!.account_number, accountName: bank!.account_name },
         sellerGets: split.sellerGets, swipasShare: split.swipasShare,
-        returnUrl: done, webhookUrl: 'https://www.swipas.com/api/pay/payscrow',
+        returnUrl: done, webhookUrl: site + '/api/pay/payscrow',
       });
       await db().rpc('pay_ps_created', { p_payment: pay.id, p_number: made.transactionNumber, p_url: made.paymentLink,
         p_fee: Math.round(pay.amount - split.sellerGets), p_seller: Math.floor(split.sellerGets) });
